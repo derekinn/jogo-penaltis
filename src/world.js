@@ -375,7 +375,7 @@ export class World {
     this.rainU = { uT: this.uT, uP: { value: new THREE.Vector3() } };
     this.rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.rainU, vertexShader: 'attribute float e;uniform float uT;uniform vec3 uP;varying float o;void main(){vec3 B=vec3(26.,13.,26.);vec3 p=position*B;p.y-=uT*(15.+6.*fract(position.x*31.));p.x-=uT*1.6;p=mod(p-uP,B)-B*.5+uP;p.y=max(p.y,0.);p.y+=e*.42;p.x+=e*.04;o=.12+.22*(1.-e);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float o;void main(){gl_FragColor=vec4(.82,.88,1.,o);}' })); this.rain.frustumCulled = false; this.scene.add(this.rain);
   }
-  setShadow(size) { const s = this.sun.shadow; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; s.bias = -0.0004; s.normalBias = 0.025; s.radius = size > 1100 ? 2.4 : 1.4; }
+  setShadow(size) { const s = this.sun.shadow; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; s.bias = -0.0009; s.normalBias = 0.034; s.radius = size > 1100 ? 1.8 : 1.3; }
   // Centraliza sombra e grama detalhada na região da jogada
   focus(ball) {
     this.center.set(ball.x, 0, ball.z); const c = this.sun.shadow.camera, mid = ball.z * 0.5, ext = Math.max(9, ball.z * 0.62 + 3.5), T = this.sun.target.position.set(ball.x * 0.4, 0, mid);
