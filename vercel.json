@@ -3,5 +3,18 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "mkdir -p dist && node build.mjs src/main.js dist/index.html",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "na-gaveta-nine.vercel.app"
+        }
+      ],
+      "destination": "https://golnagaveta.vercel.app/:path*",
+      "permanent": false
+    }
+  ]
 }

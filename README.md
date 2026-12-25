@@ -2,7 +2,7 @@
 
 Jogo 3D de pênaltis e faltas em um único arquivo HTML, sem servidor.
 
-**Jogar:** https://na-gaveta-nine.vercel.app
+**Jogar:** https://golnagaveta.vercel.app
 
 ## Montar
 
