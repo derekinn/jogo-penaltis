@@ -37,4 +37,6 @@ Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre ba
 
 `node build.mjs site` gera `dist/` com ícones, imagem do link e `sw.js`, que guarda o jogo para abrir sem internet. Os ícones e a imagem saem de `node arte/gera.mjs`. No iPhone, o aplicativo da tela inicial tem memória separada do Safari, então a instalação leva o código do progresso no endereço.
 
+No iOS 26, o aplicativo nasce mais baixo que a tela e o sistema embaça a barra de status e uns 40 px abaixo dela. `src/tela.js` devolve a altura e desce o placar; `node test/tela.mjs 393x793|393x852|852x393` confere, e `IPHONE=1` liga as margens do iPhone em qualquer outro roteiro.
+
 `node test/instala.mjs android|iphone` testa a instalação e `node test/som.mjs som|vibra|narra` testa som, vibração e narração.

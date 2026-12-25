@@ -32,7 +32,7 @@ export class Game {
     this.keeper = new Keeper(); this.bp = { x: 0, y: R, z: 11 }; this.ball = makeBall(this.bp); this.bq = new THREE.Quaternion(); this.men = []; this.wall = [];
     this.bm = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshStandardMaterial({ roughness: 0.34, envMapIntensity: 0.75 })); this.bm.castShadow = true; this.scene.add(this.bm);
     this.tier = this.pickTier(); this.fps = { n: 0, t: 0 }; this.pr = 1; this.envKey = ''; this.gfx();
-    this.dress(); this.applyEnv(); this.resize(); this.input(); addEventListener('resize', () => this.resize());
+    this.dress(); this.applyEnv(); this.resize(); this.input(); addEventListener('resize', () => this.resize()); new ResizeObserver(() => { if (this.canvas.clientWidth !== this.w || this.canvas.clientHeight !== this.h) this.resize(); }).observe(this.canvas);
   }
   // ───── qualidade gráfica ─────
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
@@ -44,7 +44,7 @@ export class Game {
     if (this.next && (this.phase === 'aim' || this.phase === 'menu') && !this.g) { const n = this.next; this.next = null; this.setTier(n); }
   }
   resize() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.q.pr) * this.pr; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fx.pts.material.uniforms.h.value = h * pr;
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, pr = Math.min(devicePixelRatio || 1, this.q.pr) * this.pr; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fx.pts.material.uniforms.h.value = h * pr;
     this.comp?.dispose?.(); this.comp = null;
     if (this.q.bloom) { const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: this.tier === 'high' ? 4 : 2 }); const c = (this.comp = new EffectComposer(this.r, rt)); c.setPixelRatio(pr); c.setSize(w, h); c.addPass(new RenderPass(this.scene, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.25, 0.5, 0.95); c.addPass(this.bloom); c.addPass(new OutputPass()); this.setBloom(); }
     if (this.phase === 'aim') this.aimCam(true); this.ui.resized?.();

@@ -7,11 +7,12 @@ import { setVol, music, sfx } from './audio.js';
 import { vibra } from './vibra.js';
 import { amigo } from './amigo.js';
 import { instala } from './instala.js';
+import { tela } from './tela.js';
 import { $ } from './util.js';
 
 const nextFrame = () => new Promise((r) => setTimeout(r, 30));
 async function boot() {
-  instala.iniciar();
+  instala.iniciar(); tela.iniciar();
   const bar = $('#load i'), step = async (p) => { bar.style.width = p + '%'; await nextFrame(); };
   const s = store.load();
   store.vestir();
