@@ -48,7 +48,7 @@ export class FX {
     const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (H.length > this.TL) H.pop(); } else if (H.length) { H.pop(); H.pop(); }
     this.trail.visible = H.length > 2 && !!col; if (this.trail.visible) this.ribbon(H, this.TL, this.tp, this.tc, this.trail, cam, (u) => 0.095 * (1 - u), (u, o) => { if (col[0] === 'rainbow') C.setHSL((u * 1.2 + clock) % 1, 1, 0.55); else C.copy(A.set(col[0])).lerp(B.set(col[1]), clamp(u * 1.5)); o[0] = C.r; o[1] = C.g; o[2] = C.b; o[3] = 0.62 * Math.pow(1 - u, 1.4); });
     if (this.bar.visible) { this.barF = Math.max(0, this.barF - dt * 1.6); this.bar.material.opacity = 0.62 + 0.2 * Math.sin(clock * 3.4) + 0.2 * this.barF; const s = 1 + this.barF * 1.3; this.bar.scale.set(s, 1, s); }
-    for (const t of this.targets) { t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }
+    for (const t of this.targets) { if (t.amp && !t.hit) t.m.position.x = t.x = t.x0 + Math.sin(clock * Math.PI * 2 / t.per) * t.amp; t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }
   }
   ribbon(H, L, pos, col, mesh, cam, wf, cf) {
     const o = [0, 0, 0, 0], n = H.length;
@@ -70,7 +70,7 @@ export class FX {
   setBar(on) { this.bar.visible = !!on; this.barF = 0; } flashBar() { this.barF = 1; }
   hideAim() { this.aim.visible = this.ret.visible = this.dot.visible = false; }
   setLock(p) { this.lock.visible = this.lock2.visible = !!p; if (p) { this.lock.position.set(p.x, p.y, 0.03); this.lock2.position.copy(this.lock.position); } }
-  addTarget(x, y, r) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({ map: this.tt, transparent: true, side: THREE.DoubleSide, opacity: 0.94 })); m.position.set(x, y, -0.02); m.renderOrder = 4; this.scene.add(m); this.targets.push({ x, y, r, m }); }
+  addTarget(x, y, r, amp = 0, per = 4) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({ map: this.tt, transparent: true, side: THREE.DoubleSide, opacity: 0.94 })); m.position.set(x, y, -0.02); m.renderOrder = 4; this.scene.add(m); this.targets.push({ x, y, r, m, x0: x, amp, per }); }
   clearTargets() { for (const t of this.targets) { t.m.removeFromParent(); t.m.geometry.dispose(); t.m.material.dispose(); } this.targets = []; }
 }
 const E = new THREE.Euler(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), D = new THREE.Vector3(), A = new THREE.Color(), B = new THREE.Color(), C = new THREE.Color();

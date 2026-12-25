@@ -70,6 +70,7 @@ const BALL = {
   melancia: (d) => { const a = Math.atan2(d[2], d[0]) * 8 + Math.sin(d[1] * 14) * 0.7 + Math.sin(d[1] * 31) * 0.3, k = Math.sin(a); return k > 0.2 ? [22, 74, 34] : k > -0.1 ? [52, 122, 52] : [128, 184, 82]; },
   neon: (d) => { const p = panels(d); return p.edge < 0.02 ? [90, 255, 170] : p.pent ? [18, 90, 80] : [12, 26, 40]; },
   galaxia: (d) => { const n = Math.sin(d[0] * 5 + Math.sin(d[1] * 7) * 2) * Math.cos(d[2] * 6 + d[1] * 3), st = Math.sin(d[0] * 91.7) * Math.sin(d[1] * 87.1) * Math.sin(d[2] * 95.3); if (st > 0.86) return [255, 255, 255]; return [58 + 110 * clamp(n), 26 + 40 * clamp(-n), 110 + 90 * Math.abs(n)]; },
+  lenda: (d) => { const p = panels(d); return p.edge < 0.02 ? [255, 206, 60] : p.pent ? [255, 214, 90] : [16 + 26 * clamp(d[1]), 14, 34 + 40 * clamp(d[1])]; },
   ouro: (d) => { const p = panels(d), s = clamp(p.edge / 0.014); return (p.pent ? [170, 112, 14] : [250, 196, 52]).map((v) => v * (0.5 + 0.5 * s)); },
 };
 const ballCache = {};

@@ -1,4 +1,5 @@
 // Catálogo: goleiros, times, itens da loja, desafios, missões e conquistas.
+import { MAIS } from './desafios.js';
 export const KEEPERS = [
   { id: 'tiao', name: 'Tião Muralha', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Regular, sem brilho e sem susto.', look: { skin: 3, hair: 'short', hairC: '#1a1210', beard: 'full', acc: 'none' }, kit: { a: '#e8622c', b: '#25262b', pat: 'solid', shorts: '#25262b', socks: '#e8622c' } },
   { id: 'iara', name: 'Iara Relâmpago', reflex: 88, reach: 54, pos: 60, price: 600, bio: 'Reage antes de todo mundo, mas alcança menos.', look: { skin: 2, hair: 'pony', hairC: '#2a1710', beard: 'none', acc: 'band' }, kit: { a: '#f4d11e', b: '#0c7a5b', pat: 'chevron', shorts: '#0c7a5b', socks: '#f4d11e' } },
@@ -35,6 +36,7 @@ export const SHOP = {
     { id: 'preta', name: 'Preta clássica', price: 0, a: '#18181b', b: '#ffffff' }, { id: 'branca', name: 'Branca', price: 100, a: '#f4f4f2', b: '#1d3fc4' },
     { id: 'canario', name: 'Canário', price: 250, a: '#ffd21f', b: '#0f8a56' }, { id: 'vulcao', name: 'Vulcão', price: 350, a: '#ff4a1f', b: '#ffd21f' },
     { id: 'chiclete', name: 'Chiclete', price: 450, a: '#ff6fa8', b: '#19b3c4' }, { id: 'ouro', name: 'Pé de ouro', price: 1500, level: 8, a: '#d9a520', b: '#fff3c9' },
+    { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', a: '#4b1fa8', b: '#ff8a1f' },
   ],
   hair: [
     { id: 'short', name: 'Curto', price: 0 }, { id: 'buzz', name: 'Raspado', price: 0 }, { id: 'none', name: 'Careca', price: 0 }, { id: 'pony', name: 'Rabo de cavalo', price: 0 },
@@ -51,10 +53,12 @@ export const SHOP = {
     { id: 'classica', name: 'Clássica 70', price: 0 }, { id: 'capotao', name: 'Capotão', price: 200 }, { id: 'canarinho', name: 'Canarinho', price: 300 },
     { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 600 },
     { id: 'neon', name: 'Vaga-lume', price: 900, level: 5 }, { id: 'galaxia', name: 'Galáxia', price: 1200, level: 7 }, { id: 'ouro', name: 'Bola de ouro', price: 3500, level: 11 },
+    { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda' },
   ],
   trail: [
     { id: 'none', name: 'Sem rastro', price: 0 }, { id: 'vento', name: 'Vento', price: 0, c: ['#ffffff', '#cfe6ff'] }, { id: 'fogo', name: 'Fogo', price: 400, c: ['#ffd21f', '#ff3a12'] },
     { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 550, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1500, level: 8, c: ['rainbow', 'rainbow'] },
+    { id: 'raio', name: 'Raio roxo', premio: 'Passe da rodada 10 na Sobrevivência', c: ['#f3e2ff', '#8a2bff'] },
   ],
   grass: [
     { id: 'listrado', name: 'Listrado', price: 0 }, { id: 'xadrez', name: 'Xadrez', price: 200 }, { id: 'diagonal', name: 'Diagonal', price: 250 },
@@ -80,7 +84,7 @@ export const TIMES = [{ id: 'dia', name: 'Tarde de sol' }, { id: 'poente', name:
 export const WEATHERS = [{ id: 'limpo', name: 'Céu limpo' }, { id: 'nublado', name: 'Nublado' }, { id: 'chuva', name: 'Chuva' }, { id: 'neblina', name: 'Neblina' }];
 export const WINDS = [{ id: 'nenhum', name: 'Sem vento', v: 0 }, { id: 'fraco', name: 'Fraco', v: 4 }, { id: 'forte', name: 'Forte', v: 9 }];
 
-// Desafios: setup descreve a cobrança; ok(k) recebe o resumo do chute.
+// Desafios: setup descreve a cobrança; ok(k) recebe o resumo do chute. Os capítulos 2 e 3 estão em desafios.js.
 const pen = { x: 0, z: 11 };
 export const CHALLENGES = [
   { id: 'c1', name: 'Quebrando o gelo', desc: 'Faça 1 gol de pênalti.', ball: pen, lv: 0, k: 'tiao', tries: 3, need: 1, ok: (k) => k.goal, prize: 60 },
@@ -101,6 +105,7 @@ export const CHALLENGES = [
   { id: 'c16', name: 'Vento contra', desc: 'Faça 2 gols com vento forte de lado.', ball: { x: 0, z: 23 }, wall: 4, lv: 2, k: 'valdir', wind: 9, tries: 7, need: 2, ok: (k) => k.goal, prize: 380 },
   { id: 'c17', name: 'Duas gavetas', desc: 'Coloque 2 bolas no ângulo contra goleiro profissional.', ball: pen, lv: 3, k: 'beto', tries: 7, need: 2, ok: (k) => k.goal && k.gaveta, prize: 450 },
   { id: 'c18', name: 'A Redoma', desc: 'Faça 2 gols de falta em Áurea Redoma.', ball: { x: -3, z: 21 }, wall: 5, lv: 2, k: 'aurea', env: { time: 'noite', weather: 'limpo' }, tries: 8, need: 2, ok: (k) => k.goal, prize: 800 },
+  ...MAIS,
 ];
 
 export const MISSIONS = [
@@ -128,8 +133,11 @@ export const ACHIEVEMENTS = [
   { id: 'a14', name: 'Paredão', desc: 'Defenda 15 cobranças', p: (s) => [s.mySaves, 15], c: 200 },
   { id: 'a15', name: 'Mata-mata', desc: 'Vença 5 disputas de pênaltis', p: (s) => [s.wins, 5], c: 250 },
   { id: 'a16', name: 'Taça na mão', desc: 'Conquiste a copa', p: (s) => [s.cups, 1], c: 600 },
-  { id: 'a17', name: 'Mestre dos desafios', desc: 'Complete os 18 desafios', p: (s, st) => [Object.keys(st.challenges).length, 18], c: 1000 },
+  { id: 'a17', name: 'Mestre dos desafios', desc: 'Complete os 18 desafios da Base', p: (s, st) => [Object.keys(st.challenges).length, 18], c: 1000 },
   { id: 'a18', name: 'Resistente', desc: 'Chegue à fase 10 na série de faltas', p: (s) => [s.bestSeries, 10], c: 400 },
   { id: 'a19', name: 'Metalúrgico', desc: 'Acerte o travessão 30 vezes no desafio', p: (s, st) => [st.trave?.n || 0, 30], c: 250 },
   { id: 'a20', name: 'Régua no pé', desc: 'Acerte 10 no mesmo desafio do travessão', p: (s, st) => [st.trave?.rec || 0, 10], c: 400 },
+  { id: 'a21', name: 'Lenda da gaveta', desc: 'Complete os 48 desafios', p: (s, st) => [Object.keys(st.challenges).length, 48], c: 2500 },
+  { id: 'a22', name: 'Caçador de estrelas', desc: 'Junte 100 estrelas nos desafios', p: (s, st) => [Object.values(st.challenges).reduce((a, v) => a + v, 0), 100], c: 1200 },
+  { id: 'a23', name: 'Casca grossa', desc: 'Passe da rodada 15 na Sobrevivência', p: (s, st) => [st.sobre?.rec || 0, 15], c: 800 },
 ];

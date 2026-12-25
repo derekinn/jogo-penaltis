@@ -1,6 +1,7 @@
 // Progresso salvo em localStorage: moedas, XP, itens, estatísticas, missões e conquistas.
 import { SHOP, MISSIONS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById } from './data.js';
 import { SHOT_IDS } from './shots.js';
+import { CAPITULOS } from './desafios.js';
 import { mulberry, clamp } from './util.js';
 
 const KEY = 'folha-seca-v1';   // nome antigo do jogo: não mudar, ou o progresso salvo se perde
@@ -45,6 +46,7 @@ export const store = {
       o.dia = { meio: lance(Y.meio, /^[01]{1,4}$/) ? { d: Y.meio.d, l: Y.meio.l, p: int(Y.meio.p, 0, 0, 1e5) } : null, hist: H, rec: int(Y.rec), n: int(Y.n) };
     }
     if (x.trave) { const T = obj(x.trave); o.trave = { n: int(T.n, 0, 0, 1e6), rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8) }; }
+    if (x.sobre) { const T = obj(x.sobre); o.sobre = { rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8), n: int(T.n, 0, 0, 1e6) }; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
@@ -55,8 +57,10 @@ export const store = {
   add(coins, xp) { const a = this.level().l; this.s.coins += Math.round(coins); this.s.xp += Math.round(xp); const b = this.level().l, ev = []; for (let l = a + 1; l <= b; l++) { const c = 40 + l * 10; this.s.coins += c; ev.push({ kind: 'level', l, c }); } this.save(); return ev; },
   // loja
   item(cat, id) { return cat === 'keeper' ? keeperById(id) : SHOP[cat].find((i) => i.id === id); },
-  has(cat, id) { const i = this.item(cat, id); return !!i && (!i.price || (this.s.owned[cat] || []).includes(id)); },
-  buy(cat, id) { const i = this.item(cat, id); if (!i || this.has(cat, id)) return 'has'; if (i.level && this.level().l < i.level) return 'level'; if (this.s.coins < i.price) return 'coins'; this.s.coins -= i.price; (this.s.owned[cat] ||= []).push(id); this.save(); return 'ok'; },
+  has(cat, id) { const i = this.item(cat, id); return !!i && ((!i.price && !i.premio) || (this.s.owned[cat] || []).includes(id)); },
+  buy(cat, id) { const i = this.item(cat, id); if (!i || this.has(cat, id)) return 'has'; if (i.premio) return 'premio'; if (i.level && this.level().l < i.level) return 'level'; if (this.s.coins < i.price) return 'coins'; this.s.coins -= i.price; (this.s.owned[cat] ||= []).push(id); this.save(); return 'ok'; },
+  // prêmios que não se compram: capítulos completos e Sobrevivência
+  premios() { const out = [], da = (cat, id) => { if (this.has(cat, id)) return; (this.s.owned[cat] ||= []).push(id); out.push({ kind: 'info', t: `Prêmio na loja: ${this.item(cat, id).name}` }); }; for (const c of CAPITULOS) if (c.premio && CHALLENGES.slice(c.de, c.ate).every((x) => this.s.challenges[x.id])) da(...c.premio); if ((this.s.sobre?.rec || 0) >= 10) da('trail', 'raio'); return out; },
   // missões do dia (sorteadas pela data local)
   today() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; },
   daily() { const t = this.today(); if (this.s.daily.day === t) return; const r = mulberry([...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)), pool = [...MISSIONS], list = []; while (list.length < 3) list.push({ id: pool.splice((r() * pool.length) | 0, 1)[0].id, n: 0, got: false }); this.s.daily = { day: t, list }; this.save(); },

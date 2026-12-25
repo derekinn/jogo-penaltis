@@ -26,7 +26,8 @@ export function momento(g) {
     if (tenta(!def) === 'win') t = def ? 'dGanha' : 'ganha'; else if (tenta(def) === 'lose') t = def ? 'dPerde' : 'perde'; decisivo = !!t;
   }
   if (s.kind === 'serie' || s.kind === 'trave') { const b = g.recorde(), n = s.kind === 'trave' ? s.goals : s.stage; if (s.lives === 1) { t = 'perde'; decisivo = true; } else if (b > 1 && n === b) t = 'recorde'; }
-  if (s.kind === 'desafio') { const f = s.ch.need - s.got; if (s.left === f) { t = f === 1 && s.left === 1 ? 'ultima' : 'perde'; decisivo = true; } else if (f === 1 && s.ch.need > 1) t = 'falta1'; }
+  if (s.kind === 'sobre') { const b = g.recorde(); if (s.lives === 1) { t = 'perde'; decisivo = true; } else if (s.ch?.chefe) decisivo = true; else if (b > 1 && s.stage - 1 === b) t = 'recorde'; }
+  if (s.kind === 'desafio' && !s.ch.tempo) { const f = s.ch.need - s.got; if (s.left === f) { t = f === 1 && s.left === 1 ? 'ultima' : 'perde'; decisivo = true; } else if (f === 1 && s.ch.need > 1) t = 'falta1'; }
   if (s.kind === 'amigo') {
     const resto = 5 - s.eu.length, a = s.am.d && s.am.d.lances.split('1').length - 1; if (resto === 1) t = 'ultima';
     if (s.am.d && s.goals + resto >= a && s.goals + resto - 1 < a) { t = 'perde'; decisivo = true; } else if (s.am.d && s.goals === a) { t = 'ganha'; decisivo = true; }
@@ -43,6 +44,7 @@ export function antes(g, m) {
 export function raspou(k) { return !k.goal && !k.saved && !k.wall && !k.post && Math.hypot(Math.max(0, Math.abs(k.x) - GOAL.hw), Math.max(0, k.y - GOAL.h)) < 0.6; }
 export function depois(k, { seq = 0, held = false } = {}) {
   const m = k.trave; if (m) { if (m.acertou && seq >= 3 && seq <= 10) return `${POR[seq]} seguidas no travessão!`; return diz(m.acertou ? (m.cheio ? 'tCheio' : 'tAcerto') : m.falta < 0.35 ? 'tQuase' : m.curta || m.lado || m.falta > 1.6 ? 'tLonge' : m.acima ? 'tCima' : 'tBaixo'); }
+  if (k.serve && !k.goal) return diz('tAcerto');
   if (k.goal) { if (seq >= 3 && seq <= 10 && seq !== 4) return `${POR[seq]} gols seguidos!`; return diz(k.gaveta ? 'gaveta' : k.type === 'cavadinha' ? 'cavadinha' : k.under ? 'porBaixo' : k.viaPost ? 'travGol' : k.dist > 27 ? 'distante' : k.type === 'folha' ? 'folha' : k.bend > 1 ? 'curva' : k.kmh > 108 ? 'forte' : 'gol'); }
   return diz(k.saved ? (held ? 'encaixou' : 'pegou') : k.wall ? 'barreira' : k.post ? 'trave' : raspou(k) ? 'raspou' : k.y > GOAL.h + 1 ? 'isolou' : 'fora');
 }

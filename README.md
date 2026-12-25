@@ -39,6 +39,14 @@ Sem goleiro e sem barreira: só conta a bola que bate no travessão. A mira sobe
 
 `node test/travessao.mjs jogo|erros|telas [390x780]` testa. `node test/travessao-taxa.mjs` simula séries inteiras e mostra a dificuldade: rode ao mexer no balanço.
 
+## Desafios e Sobrevivência
+
+São 48 desafios em três capítulos. Os 18 da Base estão em `src/data.js`; os 30 dos capítulos Profissional e Lenda, em `src/desafios.js`, onde também estão explicadas as regras que uma cobrança aceita (relógio, alvo que anda, lugar por acerto, goleiro que melhora, vento sorteado, mira que balança, sem linha, chutes sem repetir, travessão). Completar um capítulo libera um item da loja que não se compra: itens com `premio` no lugar de `price`, entregues por `store.premios()`.
+
+Sobrevivência (`src/sobrevive.js`) sorteia uma tarefa por rodada, cada vez mais difícil. São três vidas, um chefe a cada cinco rodadas e uma vantagem para escolher depois dele. O recorde fica em `store.s.sobre`. As telas dos dois estão em `src/desafios-tela.js`.
+
+`node test/desafios-tela.mjs regras|sobre|telas [390x780]` testa. `node test/desafios.mjs taxa 18 28 20` põe um robô com erro de mira de gente para jogar os desafios 19 a 28 vinte vezes cada e mostra quanto ele ganha; `node test/desafios.mjs sobre 6` mostra até que rodada ele chega. Rode ao mexer na dificuldade.
+
 ## Desafio entre amigos
 
 Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre bate as mesmas, contra o mesmo goleiro; vale a primeira tentativa de cada aparelho, e o empate em gols é decidido nos pontos. O jogo está em `src/amigo.js`, as telas em `src/amigo-tela.js` e o banco em `supabase/migrations/`. O banco guarda só apelido, cor da camisa e resultado, por 60 dias. O resultado é calculado no aparelho, então dá para fraudar: serve para brincar entre amigos, não para prêmio.
