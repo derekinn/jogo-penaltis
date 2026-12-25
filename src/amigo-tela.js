@@ -1,6 +1,7 @@
 // Telas do desafio entre amigos. Entram na interface por Object.assign em ui.js.
 import { amigo, gols, compara, goleiroDe, N } from './amigo.js';
 import { nuvem } from './nuvem.js';
+import { turma } from './turma.js';
 import { store } from './store.js';
 import { sfx } from './audio.js';
 import { keeperById } from './data.js';
@@ -20,7 +21,7 @@ const recusa = (e) => (e.message === 'nao_achei' ? 'Este desafio não existe mai
 
 export const telaAmigo = {
   amInicia() {
-    if (!nuvem.ligada) return; amigo.mudou = () => { if (this.g?.ses) return; if (this.stack[this.stack.length - 1] === 'amigo') { if (document.activeElement?.id !== 'amNome' && $('#modal').hidden) this.amScreen(); } else this.amAvisa(); };
+    if (!nuvem.ligada) return; amigo.mudou = () => { if (this.g?.ses) return; if (this.stack[this.stack.length - 1] === 'amigo') { if (this.sel.aba !== 'turma' && document.activeElement?.id !== 'amNome' && $('#modal').hidden) this.amScreen(); } else this.amAvisa(); };
     const ve = () => { const c = amigo.doLink(); if (!c) return; history.replaceState(null, '', location.pathname + location.search + (location.hash.startsWith('#debug') ? '#debug' : '')); if (this.g.ses) { this.linkD = c; this.toasts([{ kind: 'info', t: 'O desafio abre quando você sair deste jogo' }]); } else this.amAbre(c); };
     addEventListener('hashchange', ve); amigo.iniciar(); ve();
   },
@@ -33,9 +34,10 @@ export const telaAmigo = {
   // ───── criar e acompanhar ─────
   amScreen() {
     this.g.menu('stadium'); const s = (this.sel.am ||= { modo: 'pen', nivel: 1 });
-    if (!nuvem.ligada) return this.panel('Desafiar amigo', '<p>O desafio por link funciona em <strong>golnagaveta.vercel.app</strong>.</p>');
+    if (!nuvem.ligada) return this.panel('Amigos', '<p>O desafio por link funciona em <strong>golnagaveta.vercel.app</strong>.</p>');
+    this.sel.aba ||= turma.lista.length && !amigo.novos() ? 'turma' : 'desafio'; if (this.sel.aba === 'turma') return this.tuScreen();
     const m = amigo.d.meio, novo = (d) => { const v = amigo.d.meus.find((x) => x.c === d.codigo); return v && d.total > v.visto; };
-    this.panel('Desafiar amigo', `${m ? `<div class="am"><h3>Desafio de ${quem(m.d, 'um amigo')}</h3><p class="sub">Você parou na cobrança ${m.lances.length + 1} de ${N}.</p><button class="btn blue" data-act="amSegue">Continuar</button></div>` : ''}
+    this.panel('Amigos', `${this.seg('amAba', 'desafio', [['turma', 'Turma'], ['desafio', 'Desafiar']])}${m ? `<div class="am"><h3>Desafio de ${quem(m.d, 'um amigo')}</h3><p class="sub">Você parou na cobrança ${m.lances.length + 1} de ${N}.</p><button class="btn blue" data-act="amSegue">Continuar</button></div>` : ''}
       <p style="margin:0">Bata ${N} cobranças e mande o link. Quem abrir bate as mesmas${s.modo === 'trave' ? '' : ', contra o mesmo goleiro'}, e o jogo diz quem ganhou.</p>${campoNome()}
       <div><h3>Cobranças</h3>${this.seg('amModo', s.modo, [['pen', 'Pênaltis'], ['falta', 'Faltas'], ['trave', 'Travessão']])}${s.modo === 'trave' ? '<p class="sub" style="margin:8px 0 0">Sem goleiro. Vale acertar o travessão, e gol não conta. A mira sobe e desce: solte na hora certa.</p>' : ''}</div>
       ${s.modo === 'trave' ? '' : `<div><h3>Goleiro</h3>${this.seg('amNivel', s.nivel, LEVELS.map((l) => [l.id, l.name]))}<p class="sub" style="margin:8px 0 0">${keeperById(goleiroDe(s.nivel)).name} no gol.</p></div>`}
@@ -62,7 +64,7 @@ export const telaAmigo = {
     const m = amigo.meio(c); this.modal(`<h2>${quem(d)} desafiou você</h2><div class="res"><b>${de5(d.lances)}</b><span>é a marca a bater</span></div><p>${contra(d)}. Você bate as mesmas ${N} cobranças, e vale a primeira tentativa. ${d.modo === 'trave' ? 'Vale acertar o travessão, e no empate decidem os pontos.' : 'No empate em gols, decidem os pontos.'}</p>${campoNome()}<div class="acts"><button class="btn" data-act="amAceita">${m ? `Continuar na cobrança ${m.lances.length + 1}` : 'Aceitar desafio'}</button><button class="btn alt" data-act="closeModal">Agora não</button></div><p class="sub" style="margin:0">Quem tiver o link vê seu nome e seu resultado.</p>`, () => this.closeModal());
     this.amLiga(); $('[data-act=amAceita]').focus({ preventScroll: true });
   },
-  amTenta(c) { this.amAbre(c); }, amNovo() { this.closeModal(); this.stack = []; this.open('amigo'); },
+  amTenta(c) { this.amAbre(c); }, amNovo() { this.closeModal(); this.sel.aba = 'desafio'; this.stack = []; this.open('amigo'); },
   amAceita() { this.amNomeia(); const d = this.amD; this.amJoga({ ...d, d }); },
 
   // ───── fim ─────

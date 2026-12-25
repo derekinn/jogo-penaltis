@@ -13,6 +13,9 @@ import { instala } from './instala.js';
 import { amigo, gols, N } from './amigo.js';
 import { telaAmigo } from './amigo-tela.js';
 import { telaDia } from './dia-tela.js';
+import { telaEmba } from './emba-tela.js';
+import { telaTurma } from './turma-tela.js';
+import { turma } from './turma.js';
 import { telaDesafios } from './desafios-tela.js';
 import { telaTravessao } from './travessao-tela.js';
 
@@ -36,17 +39,17 @@ export class UI {
   touch() { unlock(); }
   // ───── navegação ─────
   home() {
-    this.stack = []; this.revert(); this.panelOpen = false; $('#panel').hidden = true; $('#modal').hidden = true; $('#hud').hidden = true; $('#menu').classList.remove('off'); $('#wallet').hidden = false; $('#splash').innerHTML = ''; this.g.menu('home'); this.wallet(); this.edSes = null;
+    this.emFecha(); this.stack = []; this.revert(); this.panelOpen = false; $('#panel').hidden = true; $('#modal').hidden = true; $('#hud').hidden = true; $('#menu').classList.remove('off'); $('#wallet').hidden = false; $('#splash').innerHTML = ''; this.g.menu('home'); this.wallet(); this.edSes = null;
     const n = store.s.daily.list.filter((m) => !m.got && m.n >= store.mission(m).n).length;
-    this.diaCartao(); this.trCartao(); $('#nav').innerHTML = [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['train', 'Treino'], ['shop', 'Vestiário e loja'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n ? `<em>${n}</em>` : v === 'amigo' ? this.amSelo() : v === 'chs' ? this.chSelo() : ''}</button>`).join('');
+    this.diaCartao(); this.trCartao(); this.emCartao(); $('#nav').innerHTML = [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['train', 'Treino'], ['shop', 'Vestiário e loja'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n ? `<em>${n}</em>` : v === 'amigo' ? this.amSelo() : v === 'chs' ? this.chSelo() : ''}</button>`).join('');
     $('#mInfo').innerHTML = `<h2>Missões de hoje</h2>${this.missions()}`; $('#wball').innerHTML = `<image href="${ballThumb(store.has('ball', store.s.equip.ball) ? store.s.equip.ball : 'classica')}" x="-30" y="-30" width="60" height="60"/>`; this.nuvemCasa();
   }
   open(v) { this.stack.push(v); this.render(); }
-  back() { if (!$('#modal').hidden && this.mBack) return this.mBack(); if (this.edSes) return this.applyEdit(); this.revert(); this.stack.pop(); this.stack.length ? this.render() : this.home(); }
+  back() { if (!$('#modal').hidden && this.mBack) return this.mBack(); if (this.ajP) return this.ajFecha(); if (this.edSes) return this.applyEdit(); this.revert(); this.stack.pop(); this.stack.length ? this.render() : this.home(); }
   panel(title, body, { foot = '', tabs = '', full = false } = {}) {
-    const p = $('#panel'), y = this.lastT === title ? $('.pb', p)?.scrollTop : 0; p.className = full ? 'full' : ''; p.innerHTML = `<header class="ph">${BACK}<h2>${title}</h2></header>${tabs}<div class="pb">${body}</div>${foot ? `<footer class="pf">${foot}</footer>` : ''}`; if (p.hidden) p.hidden = false; $('#menu').classList.add('off'); this.panelOpen = !full; if (y) $('.pb', p).scrollTop = y; this.lastT = title; this.wallet(); $('#wallet').hidden = full && innerWidth < 1100;
+    this.emFecha(); const p = $('#panel'), y = this.lastT === title ? $('.pb', p)?.scrollTop : 0; p.className = full ? 'full' : ''; p.innerHTML = `<header class="ph">${BACK}<h2>${title}</h2></header>${tabs}<div class="pb">${body}</div>${foot ? `<footer class="pf">${foot}</footer>` : ''}`; if (p.hidden) p.hidden = false; $('#menu').classList.add('off'); this.panelOpen = !full; if (y) $('.pb', p).scrollTop = y; this.lastT = title; this.wallet(); $('#wallet').hidden = full && innerWidth < 1100;
   }
-  render() { const v = this.stack[this.stack.length - 1]; ({ pen: () => this.penScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), dia: () => this.diaScreen(), trave: () => this.trScreen(), sobre: () => this.sbScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
+  render() { const v = this.stack[this.stack.length - 1]; ({ pen: () => this.penScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), dia: () => this.diaScreen(), trave: () => this.trScreen(), sobre: () => this.sbScreen(), emba: () => this.emScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
   wallet() { const l = store.level(); $('#wallet').innerHTML = `<span><i class="coin"></i>${fmt(store.s.coins)}</span><span class="lv">Nível ${l.l}<i style="width:${l.x / l.need * 100}%"></i></span>`; }
   missions() { return `<div class="mis">${store.s.daily.list.map((m) => { const d = store.mission(m), ok = m.n >= d.n; return `<div><span>${d.t}</span>${m.got ? '<span class="got">Recebida</span>' : ok ? `<button data-act="claim" data-v="${m.id}">Receber ${d.c}</button>` : `<span>${m.n}/${d.n}</span>`}<div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div></div>`; }).join('')}</div>`; }
   claim(id) { const r = store.claim(id); if (!r) return; sfx.coin(5); this.toasts([{ kind: 'coin', c: r.c, t: 'Missão recebida' }, ...r.ev]); this.stack.length ? this.render() : this.home(); }
@@ -66,7 +69,7 @@ export class UI {
   cupTeam() { const r = (store.s.cup || { r: 0 }).r; return [TEAMS[0], TEAMS[1], TEAMS[3], TEAMS[5]][r]; }
   setLevel(v) { this.sel.level = +v; if (this.cfg) { this.cfg.level = +v; this.saveCfg(); } this.render(); } setMode(v) { this.sel.mode = v; this.render(); } setOpp(v) { this.sel.opp = +v; this.render(); } setDef(v) { store.s.set.defend = !!+v; store.save(); this.render(); }
   playPen() { const s = this.sel; if (s.mode === 'copa') { const r = (store.s.cup ||= { r: 0 }).r, t = this.cupTeam(); this.play({ kind: 'pen', team: t, keeper: t.k, level: r, cup: r }); } else this.play({ kind: 'pen', team: TEAMS[s.opp], keeper: TEAMS[s.opp].k, level: s.level }); }
-  play(cfg) { this.revert(); this.wipe(() => { $('#panel').hidden = true; $('#menu').classList.add('off'); $('#wallet').hidden = true; $('#modal').hidden = true; $('#hud').hidden = false; $('#splash').innerHTML = ''; this.panelOpen = false; this.g.fresh = true; this.g.start(cfg); }); }
+  play(cfg) { this.emFecha(); this.revert(); this.wipe(() => { $('#panel').hidden = true; $('#menu').classList.add('off'); $('#wallet').hidden = true; $('#modal').hidden = true; $('#hud').hidden = false; $('#splash').innerHTML = ''; this.panelOpen = false; this.g.fresh = true; this.g.start(cfg); }); }
 
   // ───── faltas ─────
   fkScreen() {
@@ -198,9 +201,9 @@ export class UI {
       <div><h3>Replay automático</h3>${this.seg('setReplay', s.replay, [['always', 'Sempre'], ['best', 'Só golaços'], ['never', 'Nunca']])}</div>
       <div><h3>Gráficos</h3>${this.seg('setQ', s.quality, [['auto', 'Automático'], ['low', 'Leve'], ['med', 'Médio'], ['high', 'Alto']])}</div>
       <div class="row"><span>Tremor de câmera</span>${this.sw('tShake', s.shake)}</div><div class="row"><span>Narração em texto</span>${this.sw('tNarra', s.narra)}</div>${vibra.existe ? `<div class="row"><span>Vibração</span>${this.sw('tVib', s.vib)}</div>${ehIOS ? '<p class="sub" style="margin:0">Do iOS 26.5 em diante, o iPhone não deixa sites vibrarem.</p>' : ''}` : ''}
-      ${this.nuvemBloco()}
+      ${this.g.ses ? '' : this.nuvemBloco()}
       ${instala.da() && !this.g.ses ? '<button class="btn blue" data-act="instalar">Colocar na tela inicial</button>' : ''}
-      <div class="opt"><button class="btn blue" data-act="help">Como jogar</button>${document.documentElement.requestFullscreen && !instala.app ? '<button class="btn alt" data-act="full">Tela cheia</button>' : ''}<button class="btn alt" data-act="wipeSave">Apagar progresso</button></div>${store.ok ? '' : '<p class="sub">Este navegador não deixou salvar. O progresso vale só até fechar a página.</p>'}`);
+      <div class="opt"><button class="btn blue" data-act="help">Como jogar</button>${document.documentElement.requestFullscreen && !instala.app ? '<button class="btn alt" data-act="full">Tela cheia</button>' : ''}${this.g.ses ? '' : '<button class="btn alt" data-act="wipeSave">Apagar progresso</button>'}</div>${store.ok ? '' : '<p class="sub">Este navegador não deixou salvar. O progresso vale só até fechar a página.</p>'}`);
     for (const k of ['master', 'sfx', 'crowd', 'music']) { const i = $('#v_' + k); i.oninput = () => { s[k] = +i.value; i.nextElementSibling.textContent = Math.round(s[k] * 100) + '%'; setVol({ [k]: s[k] }); store.save(); }; if (k !== 'music') i.onchange = () => sfx.kick(0.5); }
   }
   tMute() { const s = store.s.set; s.mute = !s.mute; setVol({ mute: s.mute }); store.save(); this.setScreen(); } tMusic() { const s = store.s.set; s.musicOn = !s.musicOn; music.set(s.musicOn); store.save(); this.setScreen(); } tShake() { const s = store.s.set; s.shake = !s.shake; store.save(); this.setScreen(); }
@@ -213,19 +216,19 @@ export class UI {
     this.modal(c ? `<h2>Apagar progresso?</h2><p>Moedas, itens, recordes e desafios deste aparelho voltam ao zero.</p><p>Na nuvem, o progresso de <strong class="cod">${c}</strong> continua guardado e você pode voltar a ele com o código. Se apagar da nuvem também, não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="wipeYes">Apagar só deste aparelho</button><button class="btn alt" data-act="wipeYes" data-v="nuvem">Apagar daqui e da nuvem</button></div>`
       : `<h2>Apagar tudo?</h2><p>Moedas, itens, recordes e desafios voltam ao zero. Não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="wipeYes">Apagar progresso</button></div>`, () => this.closeModal());
   }
-  wipeYes(v) { if (v === 'nuvem') amigo.esquece(); nuvem.soltar(v === 'nuvem'); store.reset(); this.closeModal(); this.recarregar(); setVol(store.s.set); music.set(store.s.set.musicOn); this.setScreen(); }
+  wipeYes(v) { if (v === 'nuvem') { amigo.esquece(); turma.esquece(); } nuvem.soltar(v === 'nuvem'); store.reset(); this.closeModal(); this.recarregar(); setVol(store.s.set); music.set(store.s.set.musicOn); this.setScreen(); }
   // o progresso inteiro mudou: refaz personagem, estádio e o que estiver na tela
   recarregar() { this.trying = null; this.cfg = null; this.g.dress(); this.g.applyEnv(); this.contactBall(); this.wallet(); }
 
   // ───── progresso na nuvem ─────
   nuvemInicia() {
-    nuvem.livre = () => !this.trying; nuvem.mudou = () => { this.nuvemPinta(); this.nuvemCasa(); };
+    nuvem.livre = () => !this.trying && !this.g?.em; nuvem.mudou = () => { this.nuvemPinta(); this.nuvemCasa(); };
     nuvem.trocou = (veio) => { if (veio && this.g.ses) this.refaz = true; else if (veio) { this.recarregar(); if ($('#modal').hidden) this.stack.length ? this.render() : this.home(); } else this.nuvemCasa(); };
     let c = nuvem.doLink(); if (/gol=/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + (location.hash.startsWith('#debug') ? '#debug' : ''));
     nuvem.iniciar(); if (instala.app && nuvem.ligada) { if (c && c === nuvem.d.link) c = ''; else if (c) { nuvem.d.link = c; nuvem.guardar(); } }   // o ícone do iPhone abre sempre com o mesmo código: vale só na primeira vez
     instala.mudou = () => { if (this.stack[this.stack.length - 1] === 'settings') this.setScreen(); if ($('#inst') && instala.app) this.instFecha(); }; if (!c) this.primeiraVez();
     if (c && nuvem.ligada && c !== nuvem.d.codigo) this.codigoAbre(c); else if (c && nuvem.ligada) this.toasts([{ kind: 'info', t: 'Este aparelho já usa esse código' }]);
-    this.amInicia(); this.diaInicia();
+    this.amInicia(); this.tuInicia(); this.diaInicia();
   }
   // ───── tela inicial ─────
   // No iPhone o aplicativo tem memória própria, separada do Safari: o progresso vai junto pelo código no endereço.
@@ -250,7 +253,7 @@ export class UI {
   nuvemCasa() {
     if (this.g?.ses || !$('#modal').hidden || (this.stack.length && this.stack[0] !== 'settings')) return;
     if (this.refaz) { this.refaz = false; this.recarregar(); }
-    if (this.linkD) return this.amAbre(this.linkD);
+    if (this.linkD) return this.amAbre(this.linkD); if (this.linkT) return this.tuAbre(this.linkT);
     if (nuvem.conflito && this.adiou !== nuvem.conflito) return this.escolha(nuvem.conflito, false);
     if (!this.stack.length && !store.s.set.inst && store.s.st.kicks >= 5 && instala.da() && matchMedia('(pointer:coarse)').matches) return this.instalar();
     if (nuvem.aviso && !this.stack.length) { const t = nuvem.aviso; nuvem.aviso = ''; this.toasts([{ kind: 'info', t }]); }
@@ -297,14 +300,17 @@ export class UI {
 
   // ───── modais ─────
   modal(html, back, side) { const m = $('#modal'); m.className = side ? 'side' : ''; m.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; this.mBack = back; $('button', m)?.focus({ preventScroll: true }); }
-  closeModal() { $('#modal').hidden = true; this.mBack = null; if (this.g.paused) this.pauseMenu(); }
+  closeModal() { $('#modal').hidden = true; this.mBack = null; if (this.g.paused && !this.ajP) this.pauseMenu(); }
+  // ajustes no meio do jogo: o jogo fica parado e voltar leva à pausa
+  ajustesP() { $('#modal').hidden = true; this.mBack = null; this.ajP = true; $('#hud').hidden = true; this.setScreen(); $('#wallet').hidden = true; $('#panel button')?.focus({ preventScroll: true }); }
+  ajFecha() { this.ajP = false; $('#panel').hidden = true; this.panelOpen = false; $('#hud').hidden = false; this.hud(this.g); this.pauseMenu(); }
   pause() { const g = this.g; if (!g.ses || g.phase === 'over' || this.busy) return; g.cancel(); g.paused = true; this.pauseMenu(); }
-  pauseMenu() { const s = this.g.ses, st = store.s.set; this.modal(`<h2>Jogo pausado</h2><div class="acts"><button class="btn" data-act="resume">Continuar</button>${s.kind === 'amigo' || s.kind === 'dia' ? '' : '<button class="btn alt" data-act="restart">Recomeçar</button>'}<button class="btn alt" data-act="help">Como jogar</button><button class="btn alt" data-act="muteP">${st.mute ? 'Ligar o som' : 'Silenciar'}</button><button class="btn alt" data-act="quit">Sair para o menu</button></div>`, () => this.resume()); void s; }
+  pauseMenu() { const s = this.g.ses, st = store.s.set; this.modal(`<h2>Jogo pausado</h2><div class="acts"><button class="btn" data-act="resume">Continuar</button>${s.kind === 'amigo' || s.kind === 'dia' ? '' : '<button class="btn alt" data-act="restart">Recomeçar</button>'}<button class="btn alt" data-act="ajustesP">Ajustes</button><button class="btn alt" data-act="help">Como jogar</button><button class="btn alt" data-act="muteP">${st.mute ? 'Ligar o som' : 'Silenciar'}</button><button class="btn alt" data-act="quit">Sair para o menu</button></div>`, () => this.resume()); void s; }
   resume() { $('#modal').hidden = true; this.mBack = null; this.g.paused = false; } muteP() { const s = store.s.set; s.mute = !s.mute; setVol({ mute: s.mute }); store.save(); this.pauseMenu(); }
   restart() { this.resume(); this.wipe(() => { $('#splash').innerHTML = ''; this.hudOn(); this.g.restart(); }); } quit() { const c = this.g.ses?.cup != null; void c; this.resume(); this.wipe(() => { this.g.quit(); this.home(); }); }
   hudOn() { $('#hud').hidden = false; $('#modal').hidden = true; $('#wallet').hidden = true; }
   over(g, win) {
-    const s = g.ses; $('#hud').hidden = true; $('#splash').innerHTML = ''; $('#wallet').hidden = innerWidth < 700; this.wallet(); const gain = `<div class="gain"><span><i class="coin"></i>+${fmt(s.coins)} moedas</span><span>+${fmt(store.s.xp - s.xp0)} de experiência</span></div>`; let h = '', next = '';
+    const s = g.ses; if (s.kind === 'trave' || s.kind === 'sobre') turma.atualiza(); $('#hud').hidden = true; $('#splash').innerHTML = ''; $('#wallet').hidden = innerWidth < 700; this.wallet(); const gain = `<div class="gain"><span><i class="coin"></i>+${fmt(s.coins)} moedas</span><span>+${fmt(store.s.xp - s.xp0)} de experiência</span></div>`; let h = '', next = '';
     if (s.kind === 'pen') { const a = s.so.me.filter(Boolean).length, b = s.so.op.filter(Boolean).length; h = `<h2>${win ? (s.cup === 3 ? 'Campeão da copa' : 'Vitória nos pênaltis') : 'Derrota nos pênaltis'}</h2><div class="res"><b>${a} a ${b}</b><span>contra ${s.team.name}</span></div>`; if (s.cup != null) { const c = (store.s.cup ||= { r: 0 }); if (win) { c.r = s.cup >= 3 ? 0 : s.cup + 1; if (s.cup < 3) next = `<button class="btn" data-act="nextCup">Jogar ${CUP[c.r].toLowerCase()}</button>`; } else c.r = 0; store.save(); if (!win) h += '<p>A copa recomeça nas oitavas.</p>'; } }
     if (s.kind === 'serie') h = `<h2>${s.record ? 'Novo recorde' : 'Fim da série'}</h2><div class="res"><b>Fase ${s.stage}</b><span>${fmt(s.points)} pontos</span></div><p>${s.goals} ${s.goals === 1 ? 'gol' : 'gols'} em ${s.kicks} cobranças.</p>`;
     if (s.kind === 'trave') [h, next] = this.trFim(s); if (s.kind === 'sobre') h = this.sbFim(s);
@@ -377,8 +383,8 @@ export class UI {
   // ───── teclado ─────
   key(e) {
     const g = this.g; if (!g) return; const typing = /INPUT/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range'; unlock();
-    if (e.key === 'Escape') { e.preventDefault(); if (typing) document.activeElement.blur(); else if (!$('#modal').hidden) this.mBack?.(); else if (g.ses && !this.edSes) this.pause(); else if (this.stack.length) { sfx.back(); this.back(); } return; } if (typing) return;
-    const play = g.ses && !this.edSes && $('#modal').hidden, k = e.key.toLowerCase();
+    if (e.key === 'Escape') { e.preventDefault(); if (typing) document.activeElement.blur(); else if (!$('#modal').hidden) this.mBack?.(); else if (this.ajP) this.ajFecha(); else if (g.ses && !this.edSes) this.pause(); else if (this.stack.length) { sfx.back(); this.back(); } return; } if (typing) return;
+    const play = g.ses && !this.edSes && !this.ajP && $('#modal').hidden, k = e.key.toLowerCase(); if (g.em && $('#modal').hidden && k === ' ') { e.preventDefault(); if (!e.repeat) this.emToca(); return; }
     if (play) {
       if (/^[1-6]$/.test(k) && g.phase === 'aim') this.shot(SHOT_IDS[+k - 1]); if (k === 'r') this.replay(); if (k === 'f') this.foot(); if (k === 'c') g.resetView(); const A = { ArrowLeft: [-0.09, 0], ArrowRight: [0.09, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07], '+': [0, 0, 0.9], '=': [0, 0, 0.9], '-': [0, 0, 1.11] }[e.key]; if (A && g.phase === 'aim') { e.preventDefault(); g.turn(...A, ...(A.length < 3 ? [1] : []), 8); } if (k === ' ' || k === 'enter') { if (g.phase === 'replay') { e.preventDefault(); g.endReplay(); } else if (g.phase === 'result' && g.t > 0.5) { e.preventDefault(); g.after(true); } }
       const d = { w: [0, 0.2], s: [0, -0.2], a: [-0.2, 0], d: [0.2, 0] }[k]; if (d && g.phase === 'aim') { let x = g.contact.x + d[0], y = g.contact.y + d[1]; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.contactSet(Math.abs(x) < 0.05 ? 0 : x, Math.abs(y) < 0.05 ? 0 : y); } return;
@@ -388,4 +394,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaDesafios);
+Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaDesafios, telaTurma, telaEmba);

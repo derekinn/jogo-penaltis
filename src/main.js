@@ -8,6 +8,7 @@ import { vibra } from './vibra.js';
 import { amigo } from './amigo.js';
 import { instala } from './instala.js';
 import { dia } from './dia.js';
+import { turma } from './turma.js';
 import { tela } from './tela.js';
 import { $ } from './util.js';
 
@@ -23,8 +24,8 @@ async function boot() {
   try { game = new Game($('#c'), ui); } catch (err) { console.error(err); $('#load').innerHTML = '<p>Este navegador não abriu o modo 3D (WebGL).<br>Ative a aceleração de hardware ou tente em outro navegador.</p>'; return; }
   await step(85); ui.attach(game); ui.contactBall(); game.frame(0.016); await step(100); $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 700); ui.nuvemInicia();
   let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); const dt = Math.max(0.001, (t - last) / 1000); last = t; game.frame(Math.min(dt, 0.5)); ui.tick(t); }; requestAnimationFrame(loop);
-  addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
+  addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
   for (const n of ['touchmove', 'gesturestart']) document.addEventListener(n, (ev) => { if (!ev.target.closest?.('.pb,.tabs,.box')) ev.preventDefault(); }, { passive: false });
-  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, dia, __sfx: { sfx } });
+  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, dia, turma, __sfx: { sfx } });
 }
 boot();

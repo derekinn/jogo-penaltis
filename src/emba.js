@@ -1,0 +1,45 @@
+// Embaixadinhas: um toque na tela, um toque do pé na bola. Só as regras e o tempo da bola; o desenho está em game.js e human.js.
+import { store } from './store.js';
+import { clamp, lerp } from './util.js';
+
+export const PE = 0.42, CHAO = 0.11, CERTO = 0.05; const G = 9.8;   // altura em que o pé encontra a bola, bola no chão, folga do toque perfeito (s)
+export const janela = (n) => { const k = clamp(n / 90); return { cedo: lerp(0.18, 0.11, k), tarde: lerp(0.115, 0.08, k) }; };
+export const moedas = (n) => Math.min(80, Math.floor(n / 2));
+
+export class Emba {
+  constructor(rnd = Math.random) { this.rnd = rnd; this.estado = 'pronto'; this.zera(); this.lanca(0.84); }
+  zera() { this.y = PE; this.vy = 0; this.lado = 0; this.n = 0; this.tt = 0; this.trava = 0; this.up = [0, 0]; this.pisa = [0, 0]; this.certos = 0; this.fim = 0; this.parado = false; }
+  // manda a bola para cima de modo que ela volte ao pé daqui a T segundos
+  lanca(T) { this.T = T; this.tt = this.passou = 0; this.vy = (PE - this.y) / T + G * T / 2; }
+  // quanto falta para a bola chegar ao pé. Negativo: já passou
+  chega() { return this.vy < 0 && this.y < PE ? -this.passou : (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * G * (this.y - PE)))) / G; }
+  chuta(pe) { this.pisa[pe] = 0.13; }
+  bate(q) {
+    const r = this.rnd, v = Math.min(0.03 + this.n * 0.006, 0.28); this.chuta(this.lado); this.lado = 1 - this.lado;
+    this.lanca(clamp(0.86 + (r() * 1.9 - 1) * v + (q === 'certo' ? 0 : (r() - 0.5) * 0.18), 0.56, 1.12));
+  }
+  // devolve o que aconteceu: comeca, certo, cedo, tarde, ar (chutou o vento) ou nada
+  toca() {
+    if (this.parado) { this.parado = false; return ''; }
+    if (this.estado === 'pronto' || (this.estado === 'caiu' && this.fim > 0.7)) { this.zera(); this.guardado = false; this.estado = 'vai'; this.chuta(1); this.lanca(1.05); return 'comeca'; }
+    if (this.estado !== 'vai' || this.trava > 0) return '';
+    const t = this.chega(), w = janela(this.n); if (this.vy > 0 || t > w.cedo || t < -w.tarde) { this.trava = 0.2; this.chuta(this.lado); return 'ar'; }
+    const q = Math.abs(t) <= CERTO ? 'certo' : t > 0 ? 'cedo' : 'tarde'; this.n++; if (q === 'certo') this.certos++; this.bate(q); return q;
+  }
+  // devolve 'caiu' na hora em que a bola escapa e 'quica' nos quiques seguintes
+  anda(dt) {
+    if (this.parado) return ''; let o = ''; this.tt += dt; this.trava = Math.max(0, this.trava - dt); this.y += this.vy * dt - G * dt * dt / 2; this.vy -= G * dt; if (this.vy < 0 && this.y < PE) this.passou += dt;
+    for (const i of [0, 1]) { this.pisa[i] = Math.max(0, this.pisa[i] - dt); this.up[i] = this.pisa[i] > 0 ? Math.min(1, this.up[i] + dt * 22) : Math.max(0, this.up[i] - dt * 5); }
+    if (this.estado === 'pronto') { const t = this.chega(); if (t < 0.12) this.pisa[this.lado] = Math.max(this.pisa[this.lado], 0.05); if (t <= 0) { this.y = PE; this.bate('certo'); } }
+    else if (this.estado === 'vai') { if (this.passou > janela(this.n).tarde) { this.estado = 'caiu'; this.fim = 0; o = 'caiu'; } }
+    else this.fim += dt;
+    if (this.y < CHAO) { this.y = CHAO; if (this.estado === 'caiu') { if (this.vy < -0.8) { this.vy *= -0.55; o ||= 'quica'; } else this.vy = 0; } }
+    return o;
+  }
+  // de 0 (longe) a 1 (hora de bater), para o aro na tela
+  perto() { return this.vy > 0 && this.chega() > 0.42 ? 0 : clamp(1 - this.chega() / 0.42); }
+}
+export const embaixada = {
+  s() { return store.s.emba || { rec: 0, n: 0 }; },
+  fim(n) { const t = (store.s.emba = this.s()), novo = n > t.rec; t.rec = Math.max(t.rec, n); t.n += n; return novo; },
+};

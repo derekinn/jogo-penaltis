@@ -96,12 +96,15 @@ export class Kicker {
   reset(ball, foot = 'R', yaw = 0) { this.ball = ball; this.foot = foot; this.yaw = yaw; this.pw = 1; this.mode = 'idle'; this.t = 0; this.cel = null; }
   // Embaixadinhas (menu e vestiário). Devolve a posição da bola.
   juggle(clock, x, z, yaw) {
-    const T = 0.82, k = (clock / T) % 1, alt = Math.floor(clock / T) % 2, h = this.h, K = alt ? 'L' : 'R', g = alt ? 1 : -1, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx;
+    const T = 0.82, k = (clock / T) % 1, alt = Math.floor(clock / T) % 2, g = alt ? 1 : -1, next = smooth((k - 0.6) / 0.4), volta = 1 - smooth(k / 0.3);
+    return this.embaixa(x, z, yaw, lerp(g, -g, smooth(k)), 0.42 + 4 * 0.42 * k * (1 - k), alt ? volta : next, alt ? next : volta, Math.sin(clock / T * Math.PI) * 0.06);
+  }
+  // lado: 1 = bola no pé esquerdo, -1 = no direito. upL e upR: quanto cada pé está levantado, de 0 a 1
+  embaixa(x, z, yaw, lado, by, upL, upR, sway) {
+    const h = this.h, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx, side = lado * 0.11, bx = x + fx * 0.36 + rx * side, bz = z + fz * 0.36 + rz * side;
     this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
-    const next = smooth((k - 0.6) / 0.4), side = lerp(g, -g, smooth(k)) * 0.11, bx = x + fx * 0.36 + rx * side, bz = z + fz * 0.36 + rz * side, by = 0.4 + 4 * 0.42 * k * (1 - k) + 0.02;
-    const sway = Math.sin(clock / T * Math.PI) * 0.06;
     h.set({ hy: 0.93, hx: -sway * 0.7, spine: [0.1, 0, sway], chest: [0.1, sway, 0], head: [0.34, 0, 0], armL: [0.1, 0, 0.62 + sway], armR: [0.1, 0, -0.62 + sway], foreL: [-0.6, 0, 0], foreR: [-0.6, 0, 0], thighL: [-0.04, 0, 0.07], thighR: [-0.04, 0, -0.07], shinL: [0.12, 0, 0], shinR: [0.12, 0, 0] });
-    for (const [s, gs] of [['L', 1], ['R', -1]]) { const up = s === K ? 1 - smooth(k / 0.3) : next, px = x + rx * gs * 0.11 + fx * 0.3 * up, pz = z + rz * gs * 0.11 + fz * 0.3 * up; h.ik('leg', s, V(px, 0.09 + 0.2 * up, pz), V(px + fx * 2, 0.8, pz + fz * 2)); h.flat(s, yaw + gs * 0.12, 0.35 * up); }
+    for (const [s, gs] of [['L', 1], ['R', -1]]) { const up = s === 'L' ? upL : upR, px = x + rx * gs * 0.11 + fx * 0.3 * up, pz = z + rz * gs * 0.11 + fz * 0.3 * up; h.ik('leg', s, V(px, 0.09 + 0.2 * up, pz), V(px + fx * 2, 0.8, pz + fz * 2)); h.flat(s, yaw + gs * 0.12, 0.35 * up); }
     return { x: bx, y: by, z: bz };
   }
   // Vestiário: antebraços à frente do corpo, para ver munhequeira, braçadeira e manga

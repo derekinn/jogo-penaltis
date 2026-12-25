@@ -53,6 +53,16 @@ Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre ba
 
 `node test/amigo.mjs ciclo|depois|rede|link|falta|trave` testa com um servidor de mentira (com `real` no fim, usa o Supabase e apaga o que criou). `node test/desafio-banco.mjs` testa as regras direto no banco.
 
+## Ranking da turma
+
+Uma turma junta até 50 aparelhos por link (`/#t=CÓDIGO`) ou código digitado; cada aparelho entra em até três. A tabela mostra o desafio do dia, a soma da semana (de segunda a domingo) e os recordes de travessão, sobrevivência e embaixadinhas. As regras do cliente estão em `src/turma.js`, as telas em `src/turma-tela.js`. Cada atualização manda os últimos oito dias, então resultado feito sem internet sobe na vez seguinte. Como no desafio entre amigos, o resultado é calculado no aparelho.
+
+`node test/turma.mjs ciclo|depois|fim|telas [390x780]` testa com um servidor de mentira (com `real` no fim, usa o Supabase e apaga o que criou; se for interrompido, sobra uma turma de teste no banco). `node test/turma-banco.mjs` testa as regras direto no banco.
+
+## Embaixadinhas
+
+Tocar no jogador do menu abre o jogo de embaixadinhas: um toque na tela é um toque do pé na bola. O tempo da bola e a folga do toque estão em `src/emba.js` (a folga diminui até o toque 90 e a altura fica menos previsível), as telas em `src/emba-tela.js`. O recorde fica em `store.s.emba`. `node test/embaixada.mjs jogo|pausa|telas [390x780]` testa, junto com os ajustes abertos na pausa; `node test/embaixada-taxa.mjs 200` simula jogadores e mostra a dificuldade.
+
 ## Aplicativo
 
 `node build.mjs site` gera `dist/` com ícones, imagem do link e `sw.js`, que guarda o jogo para abrir sem internet. Os ícones e a imagem saem de `node arte/gera.mjs`. No iPhone, o aplicativo da tela inicial tem memória separada do Safari, então a instalação leva o código do progresso no endereço.
