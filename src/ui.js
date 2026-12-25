@@ -10,6 +10,8 @@ import { drawPattern, ballThumb, ballCanvas } from './tex.js';
 import { sfx, setVol, music, unlock } from './audio.js';
 import { vibra, ehIOS } from './vibra.js';
 import { instala } from './instala.js';
+import { amigo, gols, N } from './amigo.js';
+import { telaAmigo } from './amigo-tela.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
 const stars = (n) => `<span class="stars" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}">${STAR}</svg>`).join('')}</span>`;
@@ -33,7 +35,7 @@ export class UI {
   home() {
     this.stack = []; this.revert(); this.panelOpen = false; $('#panel').hidden = true; $('#modal').hidden = true; $('#hud').hidden = true; $('#menu').classList.remove('off'); $('#wallet').hidden = false; $('#splash').innerHTML = ''; this.g.menu('home'); this.wallet(); this.edSes = null;
     const n = store.s.daily.list.filter((m) => !m.got && m.n >= store.mission(m).n).length;
-    $('#nav').innerHTML = [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['chs', 'Desafios'], ['train', 'Treino'], ['shop', 'Vestiário e loja'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n ? `<em>${n}</em>` : ''}</button>`).join('');
+    $('#nav').innerHTML = [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['train', 'Treino'], ['shop', 'Vestiário e loja'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n ? `<em>${n}</em>` : v === 'amigo' ? this.amSelo() : ''}</button>`).join('');
     $('#mInfo').innerHTML = `<h2>Missões de hoje</h2>${this.missions()}`; $('#wball').innerHTML = `<image href="${ballThumb(store.has('ball', store.s.equip.ball) ? store.s.equip.ball : 'classica')}" x="-30" y="-30" width="60" height="60"/>`; this.nuvemCasa();
   }
   open(v) { this.stack.push(v); this.render(); }
@@ -41,7 +43,7 @@ export class UI {
   panel(title, body, { foot = '', tabs = '', full = false } = {}) {
     const p = $('#panel'), y = this.lastT === title ? $('.pb', p)?.scrollTop : 0; p.className = full ? 'full' : ''; p.innerHTML = `<header class="ph">${BACK}<h2>${title}</h2></header>${tabs}<div class="pb">${body}</div>${foot ? `<footer class="pf">${foot}</footer>` : ''}`; if (p.hidden) p.hidden = false; $('#menu').classList.add('off'); this.panelOpen = !full; if (y) $('.pb', p).scrollTop = y; this.lastT = title; this.wallet(); $('#wallet').hidden = full && innerWidth < 1100;
   }
-  render() { const v = this.stack[this.stack.length - 1]; ({ pen: () => this.penScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
+  render() { const v = this.stack[this.stack.length - 1]; ({ pen: () => this.penScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
   wallet() { const l = store.level(); $('#wallet').innerHTML = `<span><i class="coin"></i>${fmt(store.s.coins)}</span><span class="lv">Nível ${l.l}<i style="width:${l.x / l.need * 100}%"></i></span>`; }
   missions() { return `<div class="mis">${store.s.daily.list.map((m) => { const d = store.mission(m), ok = m.n >= d.n; return `<div><span>${d.t}</span>${m.got ? '<span class="got">Recebida</span>' : ok ? `<button data-act="claim" data-v="${m.id}">Receber ${d.c}</button>` : `<span>${m.n}/${d.n}</span>`}<div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div></div>`; }).join('')}</div>`; }
   claim(id) { const r = store.claim(id); if (!r) return; sfx.coin(5); this.toasts([{ kind: 'coin', c: r.c, t: 'Missão recebida' }, ...r.ev]); this.stack.length ? this.render() : this.home(); }
@@ -212,7 +214,7 @@ export class UI {
     this.modal(c ? `<h2>Apagar progresso?</h2><p>Moedas, itens, recordes e desafios deste aparelho voltam ao zero.</p><p>Na nuvem, o progresso de <strong class="cod">${c}</strong> continua guardado e você pode voltar a ele com o código. Se apagar da nuvem também, não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="wipeYes">Apagar só deste aparelho</button><button class="btn alt" data-act="wipeYes" data-v="nuvem">Apagar daqui e da nuvem</button></div>`
       : `<h2>Apagar tudo?</h2><p>Moedas, itens, recordes e desafios voltam ao zero. Não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="wipeYes">Apagar progresso</button></div>`, () => this.closeModal());
   }
-  wipeYes(v) { nuvem.soltar(v === 'nuvem'); store.reset(); this.closeModal(); this.recarregar(); setVol(store.s.set); music.set(store.s.set.musicOn); this.setScreen(); }
+  wipeYes(v) { if (v === 'nuvem') amigo.esquece(); nuvem.soltar(v === 'nuvem'); store.reset(); this.closeModal(); this.recarregar(); setVol(store.s.set); music.set(store.s.set.musicOn); this.setScreen(); }
   // o progresso inteiro mudou: refaz personagem, estádio e o que estiver na tela
   recarregar() { this.trying = null; this.cfg = null; this.g.dress(); this.g.applyEnv(); this.contactBall(); this.wallet(); }
 
@@ -224,6 +226,7 @@ export class UI {
     nuvem.iniciar(); if (instala.app && nuvem.ligada) { if (c && c === nuvem.d.link) c = ''; else if (c) { nuvem.d.link = c; nuvem.guardar(); } }   // o ícone do iPhone abre sempre com o mesmo código: vale só na primeira vez
     instala.mudou = () => { if (this.stack[this.stack.length - 1] === 'settings') this.setScreen(); if ($('#inst') && instala.app) this.instFecha(); }; if (!c) this.primeiraVez();
     if (c && nuvem.ligada && c !== nuvem.d.codigo) this.codigoAbre(c); else if (c && nuvem.ligada) this.toasts([{ kind: 'info', t: 'Este aparelho já usa esse código' }]);
+    this.amInicia();
   }
   // ───── tela inicial ─────
   // No iPhone o aplicativo tem memória própria, separada do Safari: o progresso vai junto pelo código no endereço.
@@ -248,6 +251,7 @@ export class UI {
   nuvemCasa() {
     if (this.g?.ses || !$('#modal').hidden || (this.stack.length && this.stack[0] !== 'settings')) return;
     if (this.refaz) { this.refaz = false; this.recarregar(); }
+    if (this.linkD) return this.amAbre(this.linkD);
     if (nuvem.conflito && this.adiou !== nuvem.conflito) return this.escolha(nuvem.conflito, false);
     if (!this.stack.length && !store.s.set.inst && store.s.st.kicks >= 5 && instala.da() && matchMedia('(pointer:coarse)').matches) return this.instalar();
     if (nuvem.aviso && !this.stack.length) { const t = nuvem.aviso; nuvem.aviso = ''; this.toasts([{ kind: 'info', t }]); }
@@ -296,7 +300,7 @@ export class UI {
   modal(html, back, side) { const m = $('#modal'); m.className = side ? 'side' : ''; m.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; this.mBack = back; $('button', m)?.focus({ preventScroll: true }); }
   closeModal() { $('#modal').hidden = true; this.mBack = null; if (this.g.paused) this.pauseMenu(); }
   pause() { const g = this.g; if (!g.ses || g.phase === 'over' || this.busy) return; g.cancel(); g.paused = true; this.pauseMenu(); }
-  pauseMenu() { const s = this.g.ses, st = store.s.set; this.modal(`<h2>Jogo pausado</h2><div class="acts"><button class="btn" data-act="resume">Continuar</button><button class="btn alt" data-act="restart">Recomeçar</button><button class="btn alt" data-act="help">Como jogar</button><button class="btn alt" data-act="muteP">${st.mute ? 'Ligar o som' : 'Silenciar'}</button><button class="btn alt" data-act="quit">Sair para o menu</button></div>`, () => this.resume()); void s; }
+  pauseMenu() { const s = this.g.ses, st = store.s.set; this.modal(`<h2>Jogo pausado</h2><div class="acts"><button class="btn" data-act="resume">Continuar</button>${s.kind === 'amigo' ? '' : '<button class="btn alt" data-act="restart">Recomeçar</button>'}<button class="btn alt" data-act="help">Como jogar</button><button class="btn alt" data-act="muteP">${st.mute ? 'Ligar o som' : 'Silenciar'}</button><button class="btn alt" data-act="quit">Sair para o menu</button></div>`, () => this.resume()); void s; }
   resume() { $('#modal').hidden = true; this.mBack = null; this.g.paused = false; } muteP() { const s = store.s.set; s.mute = !s.mute; setVol({ mute: s.mute }); store.save(); this.pauseMenu(); }
   restart() { this.resume(); this.wipe(() => { $('#splash').innerHTML = ''; this.hudOn(); this.g.restart(); }); } quit() { const c = this.g.ses?.cup != null; void c; this.resume(); this.wipe(() => { this.g.quit(); this.home(); }); }
   hudOn() { $('#hud').hidden = false; $('#modal').hidden = true; $('#wallet').hidden = true; }
@@ -306,6 +310,7 @@ export class UI {
     if (s.kind === 'serie') h = `<h2>${s.record ? 'Novo recorde' : 'Fim da série'}</h2><div class="res"><b>Fase ${s.stage}</b><span>${fmt(s.points)} pontos</span></div><p>${s.goals} ${s.goals === 1 ? 'gol' : 'gols'} em ${s.kicks} cobranças.</p>`;
     if (s.kind === 'livre') h = `<h2>Cinco cobranças</h2><div class="res"><b>${s.goals} de 5</b><span>${fmt(s.points)} pontos</span></div>${s.best ? `<p>Melhor gol: ${SHOTS[s.best.type].name.toLowerCase()} a ${Math.round(s.best.kmh)} km/h.</p>` : ''}`;
     if (s.kind === 'desafio') { const i = CHALLENGES.indexOf(s.ch); h = `<h2>${win ? 'Desafio completo' : 'Não foi dessa vez'}</h2>${win ? stars(s.stars) : `<p>${s.ch.desc} Você fez ${s.got} de ${s.ch.need}.</p>`}`; if (win && CHALLENGES[i + 1]) next = `<button class="btn" data-act="playCh" data-v="${i + 1}">Próximo: ${CHALLENGES[i + 1].name}</button>`; }
+    if (s.kind === 'amigo') return setTimeout(() => { if (g.phase === 'over') this.amOver(g, gain); }, 900);
     const again = s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}<div class="acts">${next}${again}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, 900);
   }
   again() { this.wipe(() => { this.hudOn(); this.g.fresh = true; this.g.restart(); }); } nextCup() { this.sel.mode = 'copa'; this.playPen(); }
@@ -315,6 +320,7 @@ export class UI {
     const s = g.ses, e = store.s.equip; let h = ''; const nm = esc((e.name || 'Você').slice(0, 9)); if (!s) return;
     if (s.kind === 'pen') { const D = (a) => { const n = Math.max(5, s.so.me.length, s.so.op.length + (g.phase.startsWith('def') ? 1 : 0)), o = Math.max(0, n - 5); return `<span class="dots">${Array.from({ length: 5 }, (_, i) => { const v = a[i + o]; return `<i class="${v === true ? 'g' : v === false ? 'x' : ''}"></i>`; }).join('')}</span>`; }; h = `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.so.me)}</div><div class="n">${s.so.me.filter(Boolean).length}<i>x</i>${s.so.op.filter(Boolean).length}</div><div>${D(s.so.op)}${s.team.s}<i class="chip" style="background:${s.team.a}"></i></div></div>`; }
     if (s.kind === 'serie') h = `<div class="sb"><div class="n">Fase ${s.stage}</div><div><span class="dots">${[0, 1, 2].map((i) => `<i class="${i < s.lives ? 'g' : ''}"></i>`).join('')}</span></div><div>${fmt(s.points)}<small>pontos</small></div></div>`;
+    if (s.kind === 'amigo') { const D = (l) => `<span class="dots">${Array.from({ length: N }, (_, i) => `<i class="${l[i] === '1' ? 'g' : l[i] === '0' ? 'x' : ''}"></i>`).join('')}</span>`, d = s.am.d; h = d ? `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.eu)}</div><div class="n">${s.goals}<i>x</i>${gols(d.lances)}</div><div>${D(d.lances)}<span class="nm">${esc(d.nome.slice(0, 9))}</span><i class="chip" style="background:${d.cor}"></i></div></div>` : `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.eu)}</div><div class="n">${s.goals}<i>de</i>${N}</div><div>${fmt(s.points)}<small>pontos</small></div></div>`; }
     if (s.kind === 'livre') h = `<div class="sb"><div class="n">${s.goals}<i>de</i>${s.kicks}</div><div>${fmt(s.points)}<small>pontos</small></div><div><small>Faltam ${5 - s.kicks}</small></div></div>`;
     if (s.kind === 'treino') h = `<div class="sb"><div class="n">${s.goals}<i>de</i>${s.kicks}</div><div><small>gols</small></div>${s.targets ? `<div>${s.log.filter((k) => k.target).length}<small>${s.log.filter((k) => k.target).length === 1 ? 'alvo' : 'alvos'}</small></div>` : ''}</div>`;
     if (s.kind === 'desafio') h = `<div class="sb"><div class="n">${s.got}<i>de</i>${s.ch.need}</div><div class="task">${s.ch.desc}</div><div><small>${s.left} ${s.left === 1 ? 'chute' : 'chutes'}</small></div></div>`;
@@ -377,3 +383,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
+Object.assign(UI.prototype, telaAmigo);

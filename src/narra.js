@@ -26,6 +26,10 @@ export function momento(g) {
   }
   if (s.kind === 'serie') { const b = g.recorde(); if (s.lives === 1) { t = 'perde'; decisivo = true; } else if (b > 1 && s.stage === b) t = 'recorde'; }
   if (s.kind === 'desafio') { const f = s.ch.need - s.got; if (s.left === f) { t = f === 1 && s.left === 1 ? 'ultima' : 'perde'; decisivo = true; } else if (f === 1 && s.ch.need > 1) t = 'falta1'; }
+  if (s.kind === 'amigo') {
+    const resto = 5 - s.eu.length, a = s.am.d && s.am.d.lances.split('1').length - 1; if (resto === 1) t = 'ultima';
+    if (s.am.d && s.goals + resto >= a && s.goals + resto - 1 < a) { t = 'perde'; decisivo = true; } else if (s.am.d && s.goals === a) { t = 'ganha'; decisivo = true; }
+  }
   if (s.kind === 'livre' && s.kicks === 4) t = 'ultima';
   return { t, decisivo, seq, seco };
 }

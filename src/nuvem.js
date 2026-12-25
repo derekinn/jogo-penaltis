@@ -26,9 +26,10 @@ export const nuvem = {
   agendar(ms) { if (!this.ligada || this.conflito || (this.falhas && !ms)) return; if (!this.pendente() && !ms) return; const t = Date.now() + (ms ?? Math.max(CALMA, this.ult + ESPACO - Date.now())); if (this.quando > Date.now() && this.quando <= t) return;   // já há um envio marcado para antes
     clearTimeout(this.tm); this.quando = t; this.tm = setTimeout(() => this.sincronizar(), t - Date.now()); },
 
-  async rpc(nome, corpo, keepalive = false) {
+  rpc(nome, corpo, keepalive) { return this.chama('progresso_' + nome, corpo, keepalive); },
+  async chama(funcao, corpo, keepalive = false) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
-    try { const r = await fetch(URL_ + 'progresso_' + nome, { method: 'POST', headers: { apikey: CHAVE, 'content-type': 'application/json' }, body: JSON.stringify(corpo), signal: c.signal, keepalive }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); }
+    try { const r = await fetch(URL_ + funcao, { method: 'POST', headers: { apikey: CHAVE, 'content-type': 'application/json' }, body: JSON.stringify(corpo), signal: c.signal, keepalive }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); }
     finally { clearTimeout(t); }
   },
   // ao esconder ou fechar a página: manda o que falta sem esperar resposta. Se ela se perder, o servidor reconhece o mesmo aparelho.
