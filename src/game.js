@@ -63,7 +63,7 @@ export class Game {
   }
   dressBall() { const e = store.s.equip, m = this.bm.material; m.map?.dispose(); m.map = toTex(ballCanvas(e.ball)); const neon = e.ball === 'neon'; m.emissiveMap = neon ? m.map : null; m.emissive.set(neon ? '#ffffff' : '#000000'); m.emissiveIntensity = neon ? 1.6 : 0; m.metalness = e.ball === 'ouro' ? 0.75 : 0; m.roughness = e.ball === 'ouro' ? 0.22 : e.ball === 'capotao' ? 0.75 : 0.34; m.needsUpdate = true; }
   setOppKeeper(id) { if (this.okId === id) return; this.okId = id; this.opK?.h.dispose(); const k = keeperById(id); this.opK = new KeeperRig({ ...k.look, skinC: SKINS[k.look.skin], accC: k.kit.b, extra: 'none' }, { ...k.kit, number: 1, name: '', gloves: { a: '#f2f2ee', b: k.kit.b }, boots: { a: '#18181b', b: '#ffffff' } }); this.scene.add(this.opK.group); }
-  randLook(r) { const h = ['short', 'buzz', 'afro', 'none', 'short', 'dreads', 'mohawk', 'bun']; return { skinC: SKINS[(r() * 6) | 0], hair: h[(r() * h.length) | 0], hairC: r() < 0.85 ? '#17100d' : '#b07a3a', beard: ['none', 'none', 'goatee', 'full'][(r() * 4) | 0], acc: 'none', extra: 'none' }; }
+  randLook(r) { const h = ['short', 'buzz', 'afro', 'none', 'short', 'dreads', 'mohawk', 'bun']; return { skinC: SKINS[(r() * 6) | 0], hair: h[(r() * h.length) | 0], hairC: r() < 0.85 ? '#17100d' : '#b07a3a', beard: ['none', 'none', 'goatee', 'full'][(r() * 4) | 0], acc: 'none', extra: 'none', lod: 1 }; }
   teamKit(t, n) { return { pat: t.pat, a: t.a, b: t.b, shorts: t.b, socks: t.a, sockB: t.b, boots: { a: '#18181b', b: '#ffffff' }, number: n, name: '' }; }
   setTeam(t) { if (this.team === t) return; this.team = t; this.opp?.h.dispose(); this.opp = new Kicker(this.randLook(mulberry(t.name.length * 97)), this.teamKit(t, 9)); this.scene.add(this.opp.group); this.clearMen(); }
   clearMen() { this.men.forEach((m) => m.h.dispose()); this.men = []; }
@@ -333,7 +333,7 @@ export class Game {
     const s = this.cs, t = this.ct, k = 1 - Math.exp(-t.k * dt); s.p.lerp(t.p, k); s.l.lerp(t.l, k); s.f = lerp(s.f, t.f, k); this.cam.position.copy(s.p); this.cam.position.y = Math.max(0.18, this.cam.position.y); if (this.shake > 0.001) { this.shake *= Math.exp(-7 * dt); this.cam.position.x += rand(-1, 1) * this.shake; this.cam.position.y += rand(-1, 1) * this.shake; }
     const cfg = this.phase === 'menu' && this.menuCam === 'cfg', W = this.w > this.h * 1.05; this.vx = damp(this.vx || 0, cfg && W ? -Math.min(560, this.w * 0.6) / 2 : 0, 6, dt); this.vy = damp(this.vy || 0, !W && this.phase === 'menu' && this.ui.panelOpen && ['cfg', 'stadium'].includes(this.menuCam) ? this.h * 0.32 : 0, 6, dt);
     if (Math.abs(this.vx) + Math.abs(this.vy) > 0.5) this.cam.setViewOffset(this.w, this.h, this.vx, this.vy, this.w, this.h); else if (this.cam.view?.enabled) { this.vx = this.vy = 0; this.cam.clearViewOffset(); }
-    this.cam.fov = s.f; this.cam.lookAt(s.l); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); this.comp ? this.comp.render() : this.r.render(this.scene, this.cam);
+    this.cam.fov = s.f; this.cam.lookAt(s.l); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); for (const o of [this.me, this.myK, this.opK, this.opp, ...this.men]) if (o && o.group.visible) o.h.contact(); this.comp ? this.comp.render() : this.r.render(this.scene, this.cam);
   }
 }
 const Q1 = new THREE.Quaternion(), A1 = new THREE.Vector3(), E1 = new THREE.Euler();

@@ -1,0 +1,5 @@
+// cenas de jogo em cada estádio e horário, com custo por quadro: scene.mjs <prefixo> <qualidade> [WxH] estadio:hora:clima...
+import { open } from './lib.mjs'; const [tag, q, size, ...L] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
+const T = await open({ w, h, quality: q }); const { p } = T; const st = await p.evaluate(() => Object.keys(store.s.equip));
+for (const s of L) { const [stad, time, wt = 'limpo'] = s.split(':'); await p.evaluate(([stad, time, wt]) => { Object.assign(store.s.equip, { stadium: stad, time, weather: wt }); ui.play({ kind: 'serie', team: { name: 'Serra Alta', pat: 'stripes', a: '#0f7a4a', b: '#ffffff' } }); }, [stad, time, wt]); await p.waitForTimeout(3500); await p.screenshot({ path: `shots/${tag}_${stad}_${time}.png` }); console.log(tag, s, await p.evaluate(() => { const i = game.r.info; i.autoReset = false; i.reset(); game.render(0.016); const o = { chamadas: i.render.calls, triangulos: i.render.triangles, torcida: game.world.crowdN, visivel: !!game.ses }; i.autoReset = true; return JSON.stringify(o); })); }
+console.log(tag, 'erros', T.errs.length, T.errs.slice(0, 2).join(' '), st.join(',')); await T.b.close();
