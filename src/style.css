@@ -1,7 +1,7 @@
 :root{--cob:#1533b5;--cob2:#0f2590;--ink:#0b1445;--chalk:#f4f7f1;--line:#d5dbd6;--can:#ffd21f;--ok:#12934f;--bad:#e23b2e;--mut:#56608a;--sl:max(16px,env(safe-area-inset-left));--sr:max(16px,env(safe-area-inset-right));--st:max(12px,env(safe-area-inset-top));--sb:max(10px,env(safe-area-inset-bottom));color-scheme:light}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#0b1445;position:fixed;inset:0;width:100%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
 body{font:500 16px/1.4 Saira,"Arial Narrow",Arial,sans-serif;font-stretch:88%;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
 button,input,select{font:inherit;color:inherit}
@@ -152,3 +152,5 @@ input[type=text],input[type=number]{height:46px;border:2px solid var(--line);bor
 @media(max-aspect-ratio:21/20){#wallet{flex-direction:column;height:auto;font-size:16px}#wallet>*{height:34px;padding:0 11px}}
 @media(max-height:480px) and (min-aspect-ratio:21/20){nav{grid-template-columns:auto auto;column-gap:14px;justify-content:start}nav button{min-height:46px;font-size:24px;white-space:nowrap}.wm{width:min(100%,62vh)}#chips{left:auto;right:calc(var(--sr) + 162px);justify-content:flex-end;top:calc(var(--st) + 5px);max-width:46vw;flex-wrap:nowrap;white-space:nowrap}#chips span{font-size:14px;padding:4px 8px}#score:has(.so)~#chips{right:auto;left:var(--sl);top:calc(var(--st) + 47px)}#score:has(.task)~#chips{right:auto;left:var(--sl);top:calc(var(--st) + 47px)}#toasts{top:calc(var(--st) + 52px)}.sp{top:12%}}
 @media(min-aspect-ratio:21/20){#modal.side:not([hidden])~#toasts{right:auto;left:var(--sl);top:var(--st);justify-items:start}}
+/* cor que aparece fora da página no iPhone, abaixo da área de toque */
+html{background:var(--cob)}html:has(#hud:not([hidden])){background:#2f6e2b}html:has(#panel:not([hidden])){background:#fff}

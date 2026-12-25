@@ -121,6 +121,15 @@ export class Game {
     const D = l + back, wide = 2 * Math.atan(lerp(4.7, 5.6, t) / D), f = clamp(Math.max(lerp(30, 29, t) * Math.PI / 180, 2 * Math.atan(Math.tan(wide / 2) / asp)), 0.3, 1.25), yb = this.h < 480 ? 0.7 : asp < 0.8 ? 0.72 : 0.755;
     const ang = -Math.atan((h - R) / back) + Math.atan((yb * 2 - 1) * Math.tan(f / 2)); const p = V(b.x + ux * back, h, b.z + uz * back); return { p, l: V(p.x - ux * 10, h + Math.tan(ang) * 10, p.z - uz * 10), f: f * 180 / Math.PI };
   }
+  // Ajusta direção e abertura da câmera para o gol inteiro (e a bola) caberem na tela, em qualquer formato
+  fit(p, l, f, ball) {
+    const asp = this.w / this.h, dir = l.clone().sub(p).normalize(), yaw0 = Math.atan2(dir.x, -dir.z), pit0 = Math.asin(dir.y); let y0 = 9, y1 = -9, p0 = 9, p1 = -9;
+    const add = (x, y, z) => { const dx = x - p.x, dz = p.z - z; if (dz < 1.5) return; const a = Math.atan2(dx, dz), b = Math.atan2(y - p.y, Math.hypot(dx, dz)); y0 = Math.min(y0, a); y1 = Math.max(y1, a); p0 = Math.min(p0, b); p1 = Math.max(p1, b); };
+    for (const x of [-GOAL.hw - 0.15, GOAL.hw + 0.15]) { add(x, 0, 0); add(x, GOAL.h + 0.15, 0); } if (ball) add(ball.x, ball.y, ball.z);
+    const T = Math.tan, need = 2 * Math.max(Math.atan(T(Math.min(1.2, (y1 - y0) / 2 * 1.14)) / asp), (p1 - p0) / 2 * 1.35), F = clamp(Math.max(f * Math.PI / 180, need), 0.3, 1.5);
+    const hv = F / 2, hh = Math.atan(T(hv) * asp), keep = (v, a, b, h) => (b - a > 2 * h ? (a + b) / 2 : clamp(v, b - h, a + h)), yaw = keep(yaw0, y0, y1, hh * 0.9), pit = keep(pit0, p0, p1, hv * 0.76), c = Math.cos(pit) * 10;
+    return [p, V(p.x + Math.sin(yaw) * c, p.y + Math.sin(pit) * 10, p.z - Math.cos(yaw) * c), F * 180 / Math.PI];
+  }
   aimCam(cut, fly) { const a = this.aimPose(); this.aimP = a; if (fly) { this.cs = { p: a.p.clone().add(V(this.bp.x > 0 ? 5 : -5, 3.2, 4)), l: a.l.clone(), f: a.f + 12 }; this.move(a.p, a.l, a.f, 3); } else if (cut) this.cut(a.p, a.l, a.f); else this.move(a.p, a.l, a.f, 5); this.fresh = false; }
   defCam(cut) { const asp = this.w / this.h, f = clamp(2 * Math.atan(Math.tan(0.5) / asp) * 57.3, 33, 88), p = V(0, 3.3, -8.35), l = V(0, 1.15, 0); cut ? this.cut(p, l, f) : this.move(p, l, f); }
   // Cenas do menu e do vestiário
@@ -186,7 +195,7 @@ export class Game {
   }
   fire(shot, aimX) {
     this.sh = shot; const yaw = Math.atan2(shot.v.x, -shot.v.z), kc = this.phase === 'defAim' ? this.opp : this.me; kc.yaw = yaw; kc.pw = shot.id === 'cavadinha' ? 0.35 : shot.id === 'forte' ? 1.15 : 0.9; this.aimX = aimX; this.go(this.phase === 'defAim' ? 'defRun' : 'run'); this.kt = -RUN; this.rec = []; this.stepT = 0; this.ui.phase(this.phase); sfx.tension(0.15);
-    if (this.phase === 'run') { this.sideX = (store.s.equip.foot === 'L' ? -1 : 1) * (this.w > this.h ? 1.25 : 0.6); this.move(this.aimP.p.clone().add(V(this.sideX, 0.25, -0.35)), this.aimP.l, this.aimP.f - 0.8, 3); }
+    if (this.phase === 'run') { this.sideX = (store.s.equip.foot === 'L' ? -1 : 1) * (this.w > this.h ? 1.25 : 0.6); this.move(...this.fit(this.aimP.p.clone().add(V(this.sideX, 0.25, -0.35)), this.aimP.l, this.aimP.f - 0.8, this.bp), 3); }
   }
   launch() {
     const s = this.sh, b = (this.ball = makeBall(this.bp)), def = this.phase === 'defRun'; b.v = { ...s.v }; b.w = { ...s.w }; b.kn = s.kn; this.acc = 0; this.ft = 0; this.path = []; this.ev = {}; this.done = null; this.cross = null;
@@ -296,7 +305,7 @@ export class Game {
     if (ph === 'run') { this.kt += dt; this.stepT -= dt; if (this.stepT < 0) { this.stepT = 0.19; sfx.step(); } this.keeper.update(dt, null); this.drawActors(dt, this.kt); this.snap(); if (this.kt >= 0) { this.kt = 0; this.launch(); } }
     if (ph === 'fly' || ph === 'result') {
       if (!this.defTurn) { this.simulate(dt); live = !this.done; if (ph === 'fly') this.watch(dt); this.snap(); this.drawActors(dt, this.kt); const p = this.ball.p, a = this.aimP;
-        if (ph === 'fly') { const k = clamp((this.bp.z - p.z) / this.bp.z), e = this.done ? 1 : k; this.move(V(lerp(a.p.x + this.sideX, p.x * 0.55, e * 0.42), lerp(a.p.y + 0.25, 1.7, e * 0.6), lerp(a.p.z, 7.5, e * 0.55)), V(lerp(a.l.x, p.x * 0.7, e * 0.8), lerp(a.l.y, 1.15, e * 0.85), Math.min(a.l.z, lerp(a.l.z, 0, e))), lerp(a.f, a.f * 0.86, e), 5);
+        if (ph === 'fly') { const k = clamp((this.bp.z - p.z) / this.bp.z), e = this.done ? 1 : k; const zEnd = this.w > this.h ? 7.5 : 12, cp = V(lerp(a.p.x + this.sideX, p.x * 0.55, e * 0.42), lerp(a.p.y + 0.25, 1.7, e * 0.6), lerp(a.p.z, Math.min(a.p.z, zEnd), e * 0.55)); this.move(...this.fit(cp, V(p.x * 0.7, 1.15, 0), lerp(a.f, a.f * 0.86, e), this.done ? null : p), 6);
           if (this.done) { this.endT += real; if (this.endT > (this.k.goal ? 1.25 : 1.0)) { this.defTurn = false; this.go('result'); this.scale = 1; this.slow = 0; const g = this.k.goal; if (g) { this.mood = { id: store.s.equip.celeb, t: 0 }; this.kmood = { id: 'triste', t: 0 }; this.follow = 'me'; } else { this.mood = { id: 'triste', t: 0 }; this.kmood = this.done === 'save' && !this.ball.held ? { id: 'vibra', t: 0 } : null; this.follow = this.done === 'save' ? 'keeper' : 'me'; } this.follow0 = true; } } }
         else { const m = this.me.group.position, K = this.keeper.hip, c = this.follow === 'me' ? [V(m.x + 1.3, 1.3, m.z - 4.4), V(m.x, 1.08, m.z), 40] : [V(K.x * 0.5 + 1.5, 1.15, 5.2), V(K.x, 0.8, 0.3), 38]; if (this.w < this.h) c[2] += 10; if (this.follow0) { this.follow0 = false; this.cut(...c, 5); } else this.move(...c, 5); if (this.t > (this.k.goal ? 2.5 : 1.5)) this.after(); } }
       else { this.simulate(dt, true); this.snap(); this.drawDef(dt); if (this.t > 1.2) this.after(); }
