@@ -102,6 +102,7 @@ export class Game {
     this.setWall(wall); s.willJump = s.jump === 'pula' || (s.jump === 'sorteio' && Math.random() < 0.7); this.setOppKeeper(s.keeper || 'tiao');
     this.keeper.setup(keeperById(s.keeper || 'tiao'), s.level); this.keeper.manual = false; this.keeper.reset({ mode: this.fk ? 'fk' : 'pen', ball, wall, tendency: store.s.tend }); this.me.reset(this.bp, store.s.equip.foot, this.aimYaw());
     if (s.targets && (!this.fx.targets.length || this.fx.targets.some((t) => t.hit))) this.newTargets(); if (!s.targets) this.fx.clearTargets();
+    const spot = ball.x + ',' + ball.z; if (this.spot !== spot) { this.spot = spot; this.view = null; } this.orb = null;   // a câmera escolhida vale enquanto a bola estiver no mesmo lugar
     this.lock = null; this.fx.setLock(null); this.fx.hideAim(); this.fx.clear(); this.world.focus(this.bp); this.go('aim'); this.mood = this.kmood = null; this.scale = 1; this.k = null; this.defTurn = false; this.warnOff(); this.show(); this.ui.hud(this); this.aimCam(true, this.fresh); this.telao(); sfx.tension(0.35);
   }
   aimYaw() { return Math.atan2(-this.bp.x * 0.8, this.bp.z); }
@@ -117,7 +118,30 @@ export class Game {
   // ───── câmera ─────
   cut(p, l, f, k = 4) { this.ct = { p, l, f, k }; this.cs = { p: p.clone(), l: l.clone(), f }; }
   move(p, l, f, k = 4) { this.ct = { p, l, f, k }; }
+  // ───── câmera girada por quem joga ─────
+  // Gira em volta da bola. O enquadramento se ajusta para a bola e o gol inteiro continuarem na tela: dá para chutar de qualquer ângulo permitido.
+  viewPose(v = this.view) {
+    const b = this.bp, d = this.dist, t = clamp((d - 11) / 12), back = lerp(6.3, 7.8, t), h = lerp(1.5, 2.75, t) - R, az = Math.atan2(b.x * 0.88, b.z) + v.yaw, el = clamp(Math.atan2(h, back) + v.pit, 0.035, 1.05), D0 = Math.hypot(h, back) * v.zoom, asp = this.w / this.h;
+    const p = V(b.x + Math.sin(az) * Math.cos(el) * D0, Math.max(0.3, R + Math.sin(el) * D0), b.z + Math.cos(az) * Math.cos(el) * D0), yb = this.h < 480 ? 0.7 : asp < 0.8 ? 0.72 : 0.755, top = (this.ui.hudBottom() + 8) / this.h;
+    const ang = (x, z) => { let a = Math.atan2(x - p.x, p.z - z) + az; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }, a = ang(-GOAL.hw - 0.1, 0), c = ang(GOAL.hw + 0.1, 0), g0 = Math.min(a, c), g1 = Math.max(a, c), bh = Math.hypot(p.x - b.x, p.z - b.z), T = Math.tan;
+    const D = Math.hypot(p.x, p.z), f0 = clamp(Math.max(0.5, 2 * Math.atan(5.2 / D / asp)), 0.3, 1.3); let f = f0, y = 0, P = 0, ok = false;
+    for (; f <= 1.36; f *= 1.012) {
+      const H = T(f / 2) * asp, lo = Math.max(g1 - Math.atan(H * 0.93), -Math.atan(H * 0.55)), hi = Math.min(g0 + Math.atan(H * 0.93), Math.atan(H * 0.55)); y = clamp((g0 + g1) / 2 * 0.5, Math.min(lo, hi), Math.max(lo, hi)); P = Math.atan2(R - p.y, bh * Math.cos(y)) + Math.atan((yb * 2 - 1) * T(f / 2)); if (lo > hi) continue;
+      ok = [-GOAL.hw, GOAL.hw].every((x) => { const q = ang(x, 0) - y, dh = Math.hypot(x - p.x, p.z) * Math.cos(q); return 0.5 - T(Math.atan2(GOAL.h + 0.1 - p.y, dh) - P) / (2 * T(f / 2)) >= top && [0, GOAL.h].every((Y) => Math.abs(dh * T(q)) < 0.97 * H * (dh * Math.cos(P) + (Y - p.y) * Math.sin(P))); }); if (ok) break;
+    }
+    const Y = az - y, k = Math.cos(P) * 10; return { p, l: V(p.x - Math.sin(Y) * k, p.y + Math.sin(P) * 10, p.z - Math.cos(Y) * k), f: f * 180 / Math.PI, ok };
+  }
+  // dy, dp em radianos; dz multiplica a distância. Se o gol não couber mais na tela, para no limite.
+  turn(dy, dp, dz = 1, k = 14) {
+    if (this.phase !== 'aim' || this.g) return; const o = { yaw: 0, pit: 0, zoom: 1, ...this.view }, tries = [[dy, dp, dz], [dy, 0, 1], [0, dp, 1], [0, 0, dz]];
+    for (const [a, b, c] of tries) { const v = { yaw: clamp(o.yaw + a, -1.2, 1.2), pit: clamp(o.pit + b, -0.32, 0.8), zoom: clamp(o.zoom * c, 0.6, 1.6) }, q = this.viewPose(v); if (!q.ok) continue; const first = !this.view; this.view = v; this.aimP = q; this.move(q.p, q.l, q.f, k); this.seeKicker(); if (first) { store.s.tutC = 1; this.ui.camUI(); } return; }
+  }
+  resetView(quiet) { if (!this.view) return; this.view = null; this.me.group.visible = true; if (!quiet && this.phase === 'aim') this.aimCam(); this.ui.camUI(); }
+  // o batedor sai da frente quando taparia a bola ou o gol
+  hides() { const a = this.aimP.p, m = this.me.group.position, near = (x, z) => { const dx = x - a.x, dz = z - a.z, L = dx * dx + dz * dz, u = ((m.x - a.x) * dx + (m.z - a.z) * dz) / L; return u > -0.05 && u < 0.98 && Math.hypot(a.x + dx * u - m.x, a.z + dz * u - m.z) < 0.62; }; return Math.hypot(m.x - a.x, m.z - a.z) < 1.5 || near(this.bp.x, this.bp.z) || [-3.6, -1.8, 0, 1.8, 3.6].some((x) => near(x, 0)); }
+  seeKicker() { this.me.group.visible = !(this.view && this.phase === 'aim' && this.hides()); }
   aimPose() {
+    if (this.view) { const q = this.viewPose(); if (q.ok) return q; this.view = null; this.ui.camUI(); }
     const b = this.bp, d = this.dist, t = clamp((d - 11) / 12), back = lerp(6.3, 7.8, t), h = lerp(1.5, 2.75, t), ax = b.x * 0.12, dx = b.x - ax, l = Math.hypot(dx, b.z), ux = dx / l, uz = b.z / l, asp = this.w / this.h;
     let f; const D = l + back, wide = 2 * Math.atan(lerp(4.7, 5.6, t) / D), f0 = clamp(Math.max(lerp(30, 29, t) * Math.PI / 180, 2 * Math.atan(Math.tan(wide / 2) / asp)), 0.3, 1.25), yb = this.h < 480 ? 0.7 : asp < 0.8 ? 0.72 : 0.755;
     // com o celular em pé, abre a câmera até o travessão aparecer abaixo do placar
@@ -134,7 +158,7 @@ export class Game {
     const hv = F / 2, hh = Math.atan(T(hv) * asp), keep = (v, a, b, h) => (b - a > 2 * h ? (a + b) / 2 : clamp(v, b - h, a + h)), yaw = keep(yaw0, y0, y1, hh * 0.9), pit = keep(pit0, p0, p1, hv * 0.76), c = Math.cos(pit) * 10;
     return [p, V(p.x + Math.sin(yaw) * c, p.y + Math.sin(pit) * 10, p.z - Math.cos(yaw) * c), F * 180 / Math.PI];
   }
-  aimCam(cut, fly) { const a = this.aimPose(); this.aimP = a; if (fly) { this.cs = { p: a.p.clone().add(V(this.bp.x > 0 ? 5 : -5, 3.2, 4)), l: a.l.clone(), f: a.f + 12 }; this.move(a.p, a.l, a.f, 3); } else if (cut) this.cut(a.p, a.l, a.f); else this.move(a.p, a.l, a.f, 5); this.fresh = false; }
+  aimCam(cut, fly) { const a = this.aimPose(); this.aimP = a; if (fly) { this.cs = { p: a.p.clone().add(V(this.bp.x > 0 ? 5 : -5, 3.2, 4)), l: a.l.clone(), f: a.f + 12 }; this.move(a.p, a.l, a.f, 3); } else if (cut) this.cut(a.p, a.l, a.f); else this.move(a.p, a.l, a.f, 5); this.fresh = false; if (this.phase === 'aim') this.seeKicker(); }
   defCam(cut) { const asp = this.w / this.h, f = clamp(2 * Math.atan(Math.tan(0.5) / asp) * 57.3, 33, 88), p = V(0, 3.3, -8.35), l = V(0, 1.15, 0); cut ? this.cut(p, l, f) : this.move(p, l, f); }
   // Cenas do menu e do vestiário
   menu(kind) { this.menuCam = kind; if (kind !== 'home') this.spinV = 0; this.show(); }
@@ -160,20 +184,23 @@ export class Game {
 
   // ───── entrada ─────
   input() {
-    const c = this.canvas, xy = (e) => [e.clientX, e.clientY];
-    c.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); this.ui.touch?.(); const [x, y] = xy(e); if (this.paused) return; this.down(x, y, e.pointerId); try { c.setPointerCapture(e.pointerId); } catch { /* captura opcional */ } });
-    c.addEventListener('pointermove', (e) => { const L = e.getCoalescedEvents?.() || []; const [x, y] = xy(e); if (this.g && e.pointerId === this.pid) { for (const q of L) this.g.add(q.clientX, q.clientY); if (!L.length || this.g.x !== x || this.g.y !== y) this.g.add(x, y); this.read(); } else if (this.phase === 'defFly' && e.pressure > 0) this.guideDive(x, y); else if (this.phase === 'menu' && this.cd != null) { const p = this.floor(x, y); if (p) { this.cd === 'b' ? this.ui.moveBall(p) : this.ui.moveMan(this.cd, p); this.ui.cfgMoved(); } } else if (this.phase === 'menu' && this.dr != null) { this.spinY += (x - this.dr) * 0.01; this.dr = x; } else if (this.phase === 'aim' && e.pointerType === 'mouse') c.style.cursor = this.nearBall(x, y) ? 'grab' : this.onGoal(x, y) ? 'crosshair' : 'default'; });
-    const up = (e) => { this.dr = null; if (this.cd != null) { this.cd = null; this.ui.cfgMoved(true); } if (this.g && e.pointerId === this.pid) { if (e.type === 'pointercancel') this.cancel(); else this.release(); } };
+    const c = this.canvas, xy = (e) => [e.clientX, e.clientY]; this.pts = new Map();
+    c.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); this.ui.touch?.(); const [x, y] = xy(e); if (this.paused) return; this.pts.set(e.pointerId, [x, y]); if (this.phase === 'aim' && this.pts.size === 2 && (!this.g || this.g.len < 26)) { if (this.g) this.cancel(); this.orb = null; this.pinch = this.two(); } else if (!this.g || this.phase !== 'aim') this.down(x, y, e.pointerId); try { c.setPointerCapture(e.pointerId); } catch { /* captura opcional */ } });
+    c.addEventListener('pointermove', (e) => { const L = e.getCoalescedEvents?.() || []; const [x, y] = xy(e); if (this.pts.has(e.pointerId)) this.pts.set(e.pointerId, [x, y]); if (this.pinch) { const q = this.two(), o = this.pinch; if (q && this.phase === 'aim') { this.turn((q.x - o.x) * 0.0045, (q.y - o.y) * 0.0035, o.d / Math.max(20, q.d)); this.pinch = q; } } else if (this.orb && e.pointerId === this.orb.id) { const o = this.orb; if (this.phase !== 'aim' || this.paused) this.orb = null; else if (o.on || Math.hypot(x - o.x, y - o.y) > 9) { if (!o.on) { o.on = true; c.style.cursor = 'move'; } this.turn((x - o.x) * 0.0045, (y - o.y) * 0.0035); o.x = x; o.y = y; } } else if (this.g && e.pointerId === this.pid) { for (const q of L) this.g.add(q.clientX, q.clientY); if (!L.length || this.g.x !== x || this.g.y !== y) this.g.add(x, y); this.read(); } else if (this.phase === 'defFly' && e.pressure > 0) this.guideDive(x, y); else if (this.phase === 'menu' && this.cd != null) { const p = this.floor(x, y); if (p) { this.cd === 'b' ? this.ui.moveBall(p) : this.ui.moveMan(this.cd, p); this.ui.cfgMoved(); } } else if (this.phase === 'menu' && this.dr != null) { this.spinY += (x - this.dr) * 0.01; this.dr = x; } else if (this.phase === 'aim' && e.pointerType === 'mouse') c.style.cursor = this.nearBall(x, y) ? 'grab' : this.onGoal(x, y) ? 'crosshair' : 'default'; });
+    const up = (e) => { this.dr = null; this.pts.delete(e.pointerId); if (this.pinch) { this.pinch = null; this.orb = null; return; } if (this.orb && e.pointerId === this.orb.id) { const o = this.orb; this.orb = null; c.style.cursor = 'default'; if (!o.on && e.type === 'pointerup' && !this.paused && this.phase === 'aim') this.mark(o.x, o.y); return; } if (this.cd != null) { this.cd = null; this.ui.cfgMoved(true); } if (this.g && e.pointerId === this.pid) { if (e.type === 'pointercancel') this.cancel(); else this.release(); } };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', (e) => e.preventDefault());
+    c.addEventListener('wheel', (e) => { if (this.phase !== 'aim' || this.paused) return; e.preventDefault(); this.turn(0, 0, Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120) * 0.0012), 9); }, { passive: false });
   }
   proj(p) { const v = V(p.x, p.y, p.z).project(this.cam); return { x: (v.x + 1) / 2 * this.w, y: (1 - v.y) / 2 * this.h }; }
   ray(x, y) { const v = V(x / this.w * 2 - 1, 1 - y / this.h * 2, 0.5).unproject(this.cam).sub(this.cam.position).normalize(); return { o: this.cam.position, d: v }; }
   nearBall(x, y) { const b = this.proj(this.bp); return Math.hypot(x - b.x, y - b.y) < Math.max(58, Math.min(this.w, this.h) * 0.1); }
   onGoal(x, y) { const { o, d } = this.ray(x, y); if (Math.abs(d.z) < 1e-4) return null; const t = -o.z / d.z, q = { x: o.x + d.x * t, y: o.y + d.y * t }; return t > 0 && Math.abs(q.x) < GOAL.hw && q.y > 0 && q.y < GOAL.h ? q : null; }
+  two() { const [a, b] = [...this.pts.values()]; return a && b ? { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) } : null; }
+  mark(x, y) { const q = this.onGoal(x, y); if (!q) return; if (this.lock && Math.hypot(q.x - this.lock.x, q.y - this.lock.y) < 0.45) this.lock = null; else this.lock = { x: clamp(q.x, -3.45, 3.45), y: clamp(q.y, 0.2, 2.24) }; this.fx.setLock(this.lock); sfx.click(); this.ui.lock(this.lock); }
   down(x, y, id) {
     if (this.phase === 'aim') {
       if (this.nearBall(x, y) && this.t > 0.15) { this.pid = id; const b = this.proj(this.bp); this.cs.p.copy(this.ct.p); this.cs.l.copy(this.ct.l); this.cs.f = this.ct.f; this.g = new Gesture(b.x, b.y); this.g.add(x, y); this.in = null; this.canvas.style.cursor = 'grabbing'; this.ui.drag(true); this.read(); return; }
-      const q = this.onGoal(x, y); if (q) { if (this.lock && Math.hypot(q.x - this.lock.x, q.y - this.lock.y) < 0.45) this.lock = null; else this.lock = { x: clamp(q.x, -3.45, 3.45), y: clamp(q.y, 0.2, 2.24) }; this.fx.setLock(this.lock); sfx.click(); this.ui.lock(this.lock); }
+      this.orb = { id, x, y, on: false };   // toque no gol marca o canto; arrastar fora da bola gira a câmera
     } else if (this.phase.startsWith('def')) this.guideDive(x, y, true);
     else if (this.phase === 'replay') this.endReplay(); else if (this.phase === 'result' && this.t > 0.9) this.after(true); else if (this.phase === 'menu') { if (this.menuCam === 'cfg') { this.cd = this.pickCfg(x, y); if (typeof this.cd === 'number') this.ui.man = this.cd; } else this.dr = x; }
   }
@@ -183,7 +210,7 @@ export class Game {
   cancel() { this.g = null; this.in = null; this.fx.hideAim(); this.ui.drag(false); }
   // Interpreta o arrasto atual
   read() {
-    const g = this.g, b = this.proj(this.bp), top = this.proj({ x: 0, y: GOAL.h, z: 0 }), side = this.proj({ x: GOAL.hw, y: GOAL.h, z: 0 }), ref = Math.max(90, Math.hypot((side.x - top.x) * 0.95, b.y - top.y)) * 1.16, m = g.read(), S = SHOTS[this.shot];
+    const g = this.g, b = this.proj(this.bp), top = this.proj({ x: 0, y: GOAL.h, z: 0 }), side = this.proj({ x: GOAL.hw, y: GOAL.h, z: 0 }), far = this.view ? Math.max(...[-1, 1].map((k) => Math.abs(this.proj({ x: GOAL.hw * k, y: GOAL.h, z: 0 }).x - b.x))) : side.x - top.x, ref = Math.max(90, Math.hypot(far * 0.95, b.y - top.y)) * 1.16, m = g.read(), S = SHOTS[this.shot];
     const up = b.y - g.y; if (g.len < 26 || up < 14) { this.in = null; this.fx.hideAim(); this.ui.meter(null); return; }
     const power = clamp(g.len / ref, 0, 1.08), { o, d } = this.ray(g.x, g.y); let tx, ty; const t0 = d.z < -1e-4 ? -o.z / d.z : 1e3, py = o.y + d.y * t0;
     if (py >= R) { tx = o.x + d.x * t0; ty = py; } else { const tg = -o.y / d.y, gx = o.x + d.x * tg, gz = o.z + d.z * tg, dz = this.bp.z - gz; tx = dz > 0.3 ? this.bp.x + (gx - this.bp.x) * (this.bp.z / dz) : this.bp.x + (gx - this.bp.x) * 30; ty = R + 0.02; }
@@ -199,7 +226,7 @@ export class Game {
   }
   fire(shot, aimX) {
     this.sh = shot; const yaw = Math.atan2(shot.v.x, -shot.v.z), kc = this.phase === 'defAim' ? this.opp : this.me; kc.yaw = yaw; kc.pw = shot.id === 'cavadinha' ? 0.35 : shot.id === 'forte' ? 1.15 : 0.9; this.aimX = aimX; this.go(this.phase === 'defAim' ? 'defRun' : 'run'); this.kt = -RUN; this.rec = []; this.stepT = 0; this.ui.phase(this.phase); sfx.tension(0.15);
-    if (this.phase === 'run') { this.sideX = (store.s.equip.foot === 'L' ? -1 : 1) * (this.w > this.h ? 1.25 : 0.6); this.move(...this.fit(this.aimP.p.clone().add(V(this.sideX, 0.25, -0.35)), this.aimP.l, this.aimP.f - 0.8, this.bp), 3); }
+    if (this.phase === 'run') { if (this.view && this.hides()) { const v = this.view; this.view = null; this.aimP = this.aimPose(); this.view = v; } this.me.group.visible = true; this.sideX = (store.s.equip.foot === 'L' ? -1 : 1) * (this.w > this.h ? 1.25 : 0.6); this.move(...this.fit(this.aimP.p.clone().add(V(this.sideX, 0.25, -0.35)), this.aimP.l, this.aimP.f - 0.8, this.bp), 3); }
   }
   launch() {
     const s = this.sh, b = (this.ball = makeBall(this.bp)), def = this.phase === 'defRun'; b.v = { ...s.v }; b.w = { ...s.w }; b.kn = s.kn; this.acc = 0; this.ft = 0; this.path = []; this.ev = {}; this.done = null; this.cross = null;

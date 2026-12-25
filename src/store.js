@@ -26,7 +26,7 @@ export const store = {
   // ───── nuvem: o que viaja, sem os ajustes do aparelho ─────
   pacote() { const { set, cfg, ...d } = this.s; return JSON.parse(JSON.stringify(d)); },
   // assinatura do que importa: missões sorteadas e dicas já vistas mudam sozinhas e não contam como progresso novo
-  marca() { const { set, cfg, daily, tut, tutD, tend, ...d } = this.s; return resumo(ordenado(d)); },
+  marca() { const { set, cfg, daily, tut, tutD, tutC, tend, ...d } = this.s; return resumo(ordenado(d)); },
   temProgresso(s = this.s) { return s.st.kicks > 0 || s.st.mySaves > 0 || s.coins !== 150 || Object.values(s.owned).some((l) => l.length); },
   // tudo que vem de fora é remontado campo a campo: nada desconhecido entra no jogo
   limpo(x) {
@@ -40,7 +40,7 @@ export const store = {
     if (Array.isArray(x.tend)) o.tend = o.tend.map((d, i) => num(x.tend[i], d, 0, 100));
     if (Array.isArray(x.history)) o.history = x.history.slice(0, 60).map(obj).filter((h) => SHOT_IDS.includes(h.t) && ['gol', 'defesa', 'barreira', 'trave', 'fora'].includes(h.r)).map((h) => ({ d: num(h.d, 0, 0, 1e14), t: h.t, r: h.r, m: num(h.m), v: num(h.v), fk: h.fk ? 1 : 0, x: num(h.x, 0, -99, 99), y: num(h.y, 0, -99, 99) }));
     const D = obj(x.daily); if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(D.day) && Array.isArray(D.list) && D.list.length === 3 && D.list.every((m) => tem(MISSIONS, m?.id))) o.daily = { day: D.day, list: D.list.map((m) => ({ id: m.id, n: num(m.n, 0, 0, 999), got: !!m.got })) };
-    if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD']) if (x[k]) o[k] = int(x[k]); return o;
+    if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
   // itens apenas experimentados na loja não ficam equipados
