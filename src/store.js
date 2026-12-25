@@ -44,6 +44,7 @@ export const store = {
       const Y = obj(x.dia), dt = (v) => /^20\d\d-[01]\d-[0-3]\d$/.test(v) && !Number.isNaN(Date.parse(v)), lance = (h, n) => dt(obj(h).d) && typeof h.l === 'string' && n.test(h.l), H = Array.isArray(Y.hist) ? Y.hist.filter((h) => lance(h, /^[01]{5}$/)).slice(0, 400).map((h) => ({ d: h.d, l: h.l, p: int(h.p, 0, 0, 1e5) })) : [];
       o.dia = { meio: lance(Y.meio, /^[01]{1,4}$/) ? { d: Y.meio.d, l: Y.meio.l, p: int(Y.meio.p, 0, 0, 1e5) } : null, hist: H, rec: int(Y.rec), n: int(Y.n) };
     }
+    if (x.trave) { const T = obj(x.trave); o.trave = { n: int(T.n, 0, 0, 1e6), rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8) }; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },

@@ -33,11 +33,17 @@ Cinco cobranças que saem da data (`src/dia.js`), iguais para todo mundo e com u
 
 `node test/dia.mjs regras|jogo|telas` testa; `telas` aceita o tamanho, como `390x780`.
 
+## Desafio do travessão
+
+Sem goleiro e sem barreira: só conta a bola que bate no travessão. A mira sobe e desce sozinha, e o balanço e a distância crescem a cada acerto. São três vidas, e cinco acertos seguidos devolvem uma. Não mexe nas estatísticas de gol: o recorde fica em `store.s.trave`. As regras estão em `src/travessao.js` e as telas em `src/travessao-tela.js`. O mesmo modo existe no desafio entre amigos (`modo = 'trave'`), com cinco lugares sorteados pela semente.
+
+`node test/travessao.mjs jogo|erros|telas [390x780]` testa. `node test/travessao-taxa.mjs` simula séries inteiras e mostra a dificuldade: rode ao mexer no balanço.
+
 ## Desafio entre amigos
 
 Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre bate as mesmas, contra o mesmo goleiro; vale a primeira tentativa de cada aparelho, e o empate em gols é decidido nos pontos. O jogo está em `src/amigo.js`, as telas em `src/amigo-tela.js` e o banco em `supabase/migrations/`. O banco guarda só apelido, cor da camisa e resultado, por 60 dias. O resultado é calculado no aparelho, então dá para fraudar: serve para brincar entre amigos, não para prêmio.
 
-`node test/amigo.mjs ciclo|depois|rede|link|falta` testa com um servidor de mentira (com `real` no fim, usa o Supabase e apaga o que criou). `node test/desafio-banco.mjs` testa as regras direto no banco.
+`node test/amigo.mjs ciclo|depois|rede|link|falta|trave` testa com um servidor de mentira (com `real` no fim, usa o Supabase e apaga o que criou). `node test/desafio-banco.mjs` testa as regras direto no banco.
 
 ## Aplicativo
 

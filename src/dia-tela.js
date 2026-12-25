@@ -16,7 +16,7 @@ export const telaDia = {
   },
   // cartão do menu
   diaCartao() {
-    const d = dia.hoje(), f = dia.feito(d), m = dia.meio(d), q = dia.seq(d), t = f ? `Você fez ${gols(f.l)} de ${N}. Novo em ${hora(dia.falta())}` : m ? `Continue na cobrança ${m.l.length + 1} de ${N}` : doDia(d).nome;
+    const d = dia.hoje(), f = dia.feito(d), m = dia.meio(d), q = dia.seq(d), t = f ? `Você fez ${gols(f.l)} de ${N}` : m ? `Volte à cobrança ${m.l.length + 1} de ${N}` : doDia(d).nome;
     const b = $('#hoje'); b.className = f ? 'feito' : ''; b.innerHTML = `<span><b>Desafio do dia</b><small>${t}</small></span>${q > 1 ? `<em aria-label="${dias(q)} seguidos">${q}<i>dias</i></em>` : ''}`;
   },
   diaScreen() {

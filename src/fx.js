@@ -1,6 +1,7 @@
 // Partículas, confete, rastro da bola, linha de mira e alvos.
 import * as THREE from 'three';
 import { glowTex, targetTex } from './tex.js';
+import { GOAL, BY, PX } from './physics.js';
 import { rand, pick, clamp, lerp } from './util.js';
 
 const N = 520, NC = 420;
@@ -23,6 +24,8 @@ export class FX {
     const ring = (r0, r1, c, o) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 9; m.visible = false; scene.add(m); return m; };
     this.ret = ring(0.86, 1, '#ffd21f', 0.95); this.dot = ring(0, 0.05, '#ffffff', 0.95); this.lock = ring(0.27, 0.32, '#ffffff', 0.9); this.lock2 = ring(0, 0.05, '#ffffff', 0.9); this.warn = ring(0.8, 1, '#e8402f', 0.9);
     this.tt = targetTex(); this.targets = [];
+    // brilho em volta do travessão, no desafio do travessão
+    this.bar = new THREE.Mesh(new THREE.CylinderGeometry(GOAL.pr * 1.25, GOAL.pr * 1.25, PX * 2, 12), new THREE.MeshBasicMaterial({ color: '#ffc400', transparent: true, depthWrite: false, fog: false })); this.bar.rotation.z = Math.PI / 2; this.bar.position.set(0, BY, -GOAL.pr); this.bar.renderOrder = 3; this.bar.visible = false; this.barF = 0; scene.add(this.bar);
   }
   spawn(o) { if (this.p.length >= N) this.p.shift(); this.p.push({ g: 0, dr: 0, a: 1, ...o, l0: o.l }); }
   sparks(p, n = 26, c = '#ffe9a8') { const k = new THREE.Color(c); for (let i = 0; i < n; i++) this.spawn({ x: p.x, y: p.y, z: p.z, vx: rand(-3, 3), vy: rand(-1, 4), vz: rand(-1, 5), l: rand(0.25, 0.6), s: rand(0.05, 0.12), c: k, g: 9 }); this.spawn({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, l: 0.16, s: 1.4, c: k, g: 0 }); }
@@ -44,6 +47,7 @@ export class FX {
     // rastro
     const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (H.length > this.TL) H.pop(); } else if (H.length) { H.pop(); H.pop(); }
     this.trail.visible = H.length > 2 && !!col; if (this.trail.visible) this.ribbon(H, this.TL, this.tp, this.tc, this.trail, cam, (u) => 0.095 * (1 - u), (u, o) => { if (col[0] === 'rainbow') C.setHSL((u * 1.2 + clock) % 1, 1, 0.55); else C.copy(A.set(col[0])).lerp(B.set(col[1]), clamp(u * 1.5)); o[0] = C.r; o[1] = C.g; o[2] = C.b; o[3] = 0.62 * Math.pow(1 - u, 1.4); });
+    if (this.bar.visible) { this.barF = Math.max(0, this.barF - dt * 1.6); this.bar.material.opacity = 0.62 + 0.2 * Math.sin(clock * 3.4) + 0.2 * this.barF; const s = 1 + this.barF * 1.3; this.bar.scale.set(s, 1, s); }
     for (const t of this.targets) { t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }
   }
   ribbon(H, L, pos, col, mesh, cam, wf, cf) {
@@ -61,8 +65,9 @@ export class FX {
     for (let i = 0; i < n; i++) { const f = i / (n - 1) * tot, a = pts[Math.floor(f)], b = pts[Math.min(pts.length - 1, Math.floor(f) + 1)], t = f % 1; out.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) }); }
     A.set('#e8402f'); B.set('#ffd21f'); C.set('#ffffff'); const cc = q < 0.6 ? A.lerp(B, clamp(q / 0.6)) : B.lerp(C, clamp((q - 0.6) / 0.35)); const r = cc.r, g = cc.g, b = cc.b;
     this.ribbon(out, n, this.ap, this.ac, this.aim, cam, (u, d) => d * 0.0042, (u, o) => { o[0] = r; o[1] = g; o[2] = b; const dash = Math.sin((u * 26 - clock * 5)) > -0.35 ? 1 : 0.18; o[3] = frac < 1 ? dash * (0.95 - u * 0.75) * clamp(u * 12) : u <= uL ? dash * (0.95 - u / uL * 0.3) * clamp(u * 12) : dash * 0.3 * (1 - (u - uL) / (1 - uL)); }); this.aim.visible = true;
-    const vis = target && rad; this.ret.visible = this.dot.visible = !!vis; if (vis) { const g = target.z > 0.05; this.ret.position.set(target.x, g ? 0.03 : target.y, g ? target.z : 0.02); this.ret.rotation.x = this.dot.rotation.x = g ? -Math.PI / 2 : 0; this.ret.scale.setScalar(g ? Math.max(0.18, rad * 0.6) : rad); this.dot.position.copy(this.ret.position); this.dot.scale.setScalar(1.1); this.ret.material.color.setRGB(r, g, b); }
+    const vis = target && rad; this.ret.visible = this.dot.visible = !!vis; if (vis) { const ch = target.z > 0.05; this.ret.position.set(target.x, ch ? 0.03 : target.y, ch ? target.z : 0.02); this.ret.rotation.x = this.dot.rotation.x = ch ? -Math.PI / 2 : 0; this.ret.scale.setScalar(ch ? Math.max(0.18, rad * 0.6) : rad); this.dot.position.copy(this.ret.position); this.dot.scale.setScalar(1.1); this.ret.material.color.setRGB(r, g, b); }
   }
+  setBar(on) { this.bar.visible = !!on; this.barF = 0; } flashBar() { this.barF = 1; }
   hideAim() { this.aim.visible = this.ret.visible = this.dot.visible = false; }
   setLock(p) { this.lock.visible = this.lock2.visible = !!p; if (p) { this.lock.position.set(p.x, p.y, 0.03); this.lock2.position.copy(this.lock.position); } }
   addTarget(x, y, r) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({ map: this.tt, transparent: true, side: THREE.DoubleSide, opacity: 0.94 })); m.position.set(x, y, -0.02); m.renderOrder = 4; this.scene.add(m); this.targets.push({ x, y, r, m }); }

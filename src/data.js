@@ -130,4 +130,6 @@ export const ACHIEVEMENTS = [
   { id: 'a16', name: 'Taça na mão', desc: 'Conquiste a copa', p: (s) => [s.cups, 1], c: 600 },
   { id: 'a17', name: 'Mestre dos desafios', desc: 'Complete os 18 desafios', p: (s, st) => [Object.keys(st.challenges).length, 18], c: 1000 },
   { id: 'a18', name: 'Resistente', desc: 'Chegue à fase 10 na série de faltas', p: (s) => [s.bestSeries, 10], c: 400 },
+  { id: 'a19', name: 'Metalúrgico', desc: 'Acerte o travessão 30 vezes no desafio', p: (s, st) => [st.trave?.n || 0, 30], c: 250 },
+  { id: 'a20', name: 'Régua no pé', desc: 'Acerte 10 no mesmo desafio do travessão', p: (s, st) => [st.trave?.rec || 0, 10], c: 400 },
 ];

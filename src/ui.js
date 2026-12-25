@@ -13,6 +13,7 @@ import { instala } from './instala.js';
 import { amigo, gols, N } from './amigo.js';
 import { telaAmigo } from './amigo-tela.js';
 import { telaDia } from './dia-tela.js';
+import { telaTravessao } from './travessao-tela.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
 const stars = (n) => `<span class="stars" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}">${STAR}</svg>`).join('')}</span>`;
@@ -36,7 +37,7 @@ export class UI {
   home() {
     this.stack = []; this.revert(); this.panelOpen = false; $('#panel').hidden = true; $('#modal').hidden = true; $('#hud').hidden = true; $('#menu').classList.remove('off'); $('#wallet').hidden = false; $('#splash').innerHTML = ''; this.g.menu('home'); this.wallet(); this.edSes = null;
     const n = store.s.daily.list.filter((m) => !m.got && m.n >= store.mission(m).n).length;
-    this.diaCartao(); $('#nav').innerHTML = [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['train', 'Treino'], ['shop', 'Vestiário e loja'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n ? `<em>${n}</em>` : v === 'amigo' ? this.amSelo() : ''}</button>`).join('');
+    this.diaCartao(); this.trCartao(); $('#nav').innerHTML = [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['train', 'Treino'], ['shop', 'Vestiário e loja'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n ? `<em>${n}</em>` : v === 'amigo' ? this.amSelo() : ''}</button>`).join('');
     $('#mInfo').innerHTML = `<h2>Missões de hoje</h2>${this.missions()}`; $('#wball').innerHTML = `<image href="${ballThumb(store.has('ball', store.s.equip.ball) ? store.s.equip.ball : 'classica')}" x="-30" y="-30" width="60" height="60"/>`; this.nuvemCasa();
   }
   open(v) { this.stack.push(v); this.render(); }
@@ -44,7 +45,7 @@ export class UI {
   panel(title, body, { foot = '', tabs = '', full = false } = {}) {
     const p = $('#panel'), y = this.lastT === title ? $('.pb', p)?.scrollTop : 0; p.className = full ? 'full' : ''; p.innerHTML = `<header class="ph">${BACK}<h2>${title}</h2></header>${tabs}<div class="pb">${body}</div>${foot ? `<footer class="pf">${foot}</footer>` : ''}`; if (p.hidden) p.hidden = false; $('#menu').classList.add('off'); this.panelOpen = !full; if (y) $('.pb', p).scrollTop = y; this.lastT = title; this.wallet(); $('#wallet').hidden = full && innerWidth < 1100;
   }
-  render() { const v = this.stack[this.stack.length - 1]; ({ pen: () => this.penScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), dia: () => this.diaScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
+  render() { const v = this.stack[this.stack.length - 1]; ({ pen: () => this.penScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), dia: () => this.diaScreen(), trave: () => this.trScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
   wallet() { const l = store.level(); $('#wallet').innerHTML = `<span><i class="coin"></i>${fmt(store.s.coins)}</span><span class="lv">Nível ${l.l}<i style="width:${l.x / l.need * 100}%"></i></span>`; }
   missions() { return `<div class="mis">${store.s.daily.list.map((m) => { const d = store.mission(m), ok = m.n >= d.n; return `<div><span>${d.t}</span>${m.got ? '<span class="got">Recebida</span>' : ok ? `<button data-act="claim" data-v="${m.id}">Receber ${d.c}</button>` : `<span>${m.n}/${d.n}</span>`}<div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div></div>`; }).join('')}</div>`; }
   claim(id) { const r = store.claim(id); if (!r) return; sfx.coin(5); this.toasts([{ kind: 'coin', c: r.c, t: 'Missão recebida' }, ...r.ev]); this.stack.length ? this.render() : this.home(); }
@@ -309,11 +310,12 @@ export class UI {
     const s = g.ses; $('#hud').hidden = true; $('#splash').innerHTML = ''; $('#wallet').hidden = innerWidth < 700; this.wallet(); const gain = `<div class="gain"><span><i class="coin"></i>+${fmt(s.coins)} moedas</span><span>+${fmt(store.s.xp - s.xp0)} de experiência</span></div>`; let h = '', next = '';
     if (s.kind === 'pen') { const a = s.so.me.filter(Boolean).length, b = s.so.op.filter(Boolean).length; h = `<h2>${win ? (s.cup === 3 ? 'Campeão da copa' : 'Vitória nos pênaltis') : 'Derrota nos pênaltis'}</h2><div class="res"><b>${a} a ${b}</b><span>contra ${s.team.name}</span></div>`; if (s.cup != null) { const c = (store.s.cup ||= { r: 0 }); if (win) { c.r = s.cup >= 3 ? 0 : s.cup + 1; if (s.cup < 3) next = `<button class="btn" data-act="nextCup">Jogar ${CUP[c.r].toLowerCase()}</button>`; } else c.r = 0; store.save(); if (!win) h += '<p>A copa recomeça nas oitavas.</p>'; } }
     if (s.kind === 'serie') h = `<h2>${s.record ? 'Novo recorde' : 'Fim da série'}</h2><div class="res"><b>Fase ${s.stage}</b><span>${fmt(s.points)} pontos</span></div><p>${s.goals} ${s.goals === 1 ? 'gol' : 'gols'} em ${s.kicks} cobranças.</p>`;
+    if (s.kind === 'trave') [h, next] = this.trFim(s);
     if (s.kind === 'livre') h = `<h2>Cinco cobranças</h2><div class="res"><b>${s.goals} de 5</b><span>${fmt(s.points)} pontos</span></div>${s.best ? `<p>Melhor gol: ${SHOTS[s.best.type].name.toLowerCase()} a ${Math.round(s.best.kmh)} km/h.</p>` : ''}`;
     if (s.kind === 'desafio') { const i = CHALLENGES.indexOf(s.ch); h = `<h2>${win ? 'Desafio completo' : 'Não foi dessa vez'}</h2>${win ? stars(s.stars) : `<p>${s.ch.desc} Você fez ${s.got} de ${s.ch.need}.</p>`}`; if (win && CHALLENGES[i + 1]) next = `<button class="btn" data-act="playCh" data-v="${i + 1}">Próximo: ${CHALLENGES[i + 1].name}</button>`; }
     if (s.kind === 'amigo') return setTimeout(() => { if (g.phase === 'over') this.amOver(g, gain); }, 900);
     if (s.kind === 'dia') return setTimeout(() => { if (g.phase === 'over') this.diaOver(g, gain); }, 900);
-    const again = s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}<div class="acts">${next}${again}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, 900);
+    const again = s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}<div class="acts">${s.kind === 'trave' ? again + next : next + again}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, 900);
   }
   again() { this.wipe(() => { this.hudOn(); this.g.fresh = true; this.g.restart(); }); } nextCup() { this.sel.mode = 'copa'; this.playPen(); }
 
@@ -321,6 +323,7 @@ export class UI {
   hud(g) {
     const s = g.ses, e = store.s.equip; let h = ''; const nm = esc((e.name || 'Você').slice(0, 9)); if (!s) return;
     if (s.kind === 'pen') { const D = (a) => { const n = Math.max(5, s.so.me.length, s.so.op.length + (g.phase.startsWith('def') ? 1 : 0)), o = Math.max(0, n - 5); return `<span class="dots">${Array.from({ length: 5 }, (_, i) => { const v = a[i + o]; return `<i class="${v === true ? 'g' : v === false ? 'x' : ''}"></i>`; }).join('')}</span>`; }; h = `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.so.me)}</div><div class="n">${s.so.me.filter(Boolean).length}<i>x</i>${s.so.op.filter(Boolean).length}</div><div>${D(s.so.op)}${s.team.s}<i class="chip" style="background:${s.team.a}"></i></div></div>`; }
+    if (s.kind === 'trave') h = this.trPlacar(s);
     if (s.kind === 'serie') h = `<div class="sb"><div class="n">Fase ${s.stage}</div><div><span class="dots">${[0, 1, 2].map((i) => `<i class="${i < s.lives ? 'g' : ''}"></i>`).join('')}</span></div><div>${fmt(s.points)}<small>pontos</small></div></div>`;
     if (s.kind === 'amigo' || s.kind === 'dia') { const D = (l) => `<span class="dots">${Array.from({ length: N }, (_, i) => `<i class="${l[i] === '1' ? 'g' : l[i] === '0' ? 'x' : ''}"></i>`).join('')}</span>`, d = s.am?.d; h = d ? `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.eu)}</div><div class="n">${s.goals}<i>x</i>${gols(d.lances)}</div><div>${D(d.lances)}<span class="nm">${esc(d.nome.slice(0, 9))}</span><i class="chip" style="background:${d.cor}"></i></div></div>` : `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.eu)}</div><div class="n">${s.goals}<i>de</i>${N}</div><div>${fmt(s.points)}<small>pontos</small></div></div>`; }
     if (s.kind === 'livre') h = `<div class="sb"><div class="n">${s.goals}<i>de</i>${s.kicks}</div><div>${fmt(s.points)}<small>pontos</small></div><div><small>Faltam ${5 - s.kicks}</small></div></div>`;
@@ -333,7 +336,7 @@ export class UI {
   phase(p) {
     const H = $('#hud'), aim = p === 'aim'; if (aim || p === 'defAim') $('#splash').innerHTML = ''; H.classList.toggle('busy', !aim); $('#rep').hidden = p !== 'replay'; $('#score').style.visibility = p === 'replay' ? 'hidden' : ''; $('#chips').style.visibility = p === 'replay' ? 'hidden' : ''; const s = this.g.ses; $('#bReplay').hidden = !(aim && this.g.last && !this.g.lastDef); $('#bEdit').hidden = !(aim && s?.cfg); if (!aim) $('#meter').hidden = true; this.camUI();
     if (aim) { this.camTip = !store.s.tutC && (store.s.tut || 0) >= 2; if (this.camTip) $('#tip').textContent = matchMedia('(pointer:coarse)').matches ? 'Arraste o campo para girar a câmera. Dois dedos aproximam.' : 'Arraste o campo para girar a câmera. A roda do mouse aproxima.'; else this.lock(this.g.lock); }
-    const d = p === 'defAim' || p === 'defRun'; const hint = $('#hint'); this.hintOn = (aim && (store.s.tut || 0) < 2) || (d && (store.s.tutD || 0) < 4); hint.hidden = !this.hintOn; $('#tip').hidden = this.hintOn; if (d && p === 'defRun') store.s.tutD = (store.s.tutD || 0) + 1; this.hintDef = d; if (d) $('span', hint).textContent = 'Toque no círculo vermelho para defender'; else $('span', hint).textContent = 'Arraste a bola até o gol';
+    const d = p === 'defAim' || p === 'defRun'; const hint = $('#hint'); this.hintOn = (aim && (store.s.tut || 0) < 2) || (d && (store.s.tutD || 0) < 4); hint.hidden = !this.hintOn; $('#tip').hidden = this.hintOn; if (d && p === 'defRun') store.s.tutD = (store.s.tutD || 0) + 1; this.hintDef = d; if (d) $('span', hint).textContent = 'Toque no círculo vermelho para defender'; else $('span', hint).textContent = this.g.bal ? 'Arraste a bola até o travessão' : 'Arraste a bola até o gol';
   }
   tick(now) { // mão que ensina o gesto
     if (!this.hintOn || $('#hud').hidden) return; const g = this.g, h = $('#hint'), i = $('i', h), s = $('span', h); if (g.g) { h.style.opacity = 0; return; } h.style.opacity = 1;
@@ -345,9 +348,10 @@ export class UI {
   foot() { const g = this.g; if (g.phase !== 'aim' || g.g) return; const e = store.s.equip; e.foot = e.foot === 'L' ? 'R' : 'L'; store.save(); g.me.reset(g.bp, e.foot, g.aimYaw()); if (g.view) g.seeKicker(); this.footUI(); sfx.click(); }
   hudBottom() { return $('#hud').hidden ? 0 : $('#tl').getBoundingClientRect().bottom; }
   footUI() { const L = store.s.equip.foot === 'L', b = $('#foot'), t = L ? 'esquerdo' : 'direito'; b.className = L ? 'L' : 'R'; $('span', b).textContent = 'Pé ' + t; b.setAttribute('aria-label', `Batendo com o pé ${t}. Trocar de pé`); }
-  shot(v, _b, quiet) { this.g.shot = v; $$('#shots button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v)); $('#tip').textContent = SHOTS[v].tip; if (!quiet) sfx.click(); }
+  shot(v, _b, quiet) { this.g.shot = v; $$('#shots button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v)); $('#tip').textContent = this.dica(v); if (!quiet) sfx.click(); }
   drag(on) { $('#hud').classList.toggle('drag', on); if (!on) $('#meter').hidden = true; }
-  lock(l) { $('#tip').textContent = l ? 'Canto marcado. O arrasto agora controla força e curva.' : SHOTS[this.g.shot].tip; }
+  lock(l) { $('#tip').textContent = l ? 'Canto marcado. O arrasto agora controla força e curva.' : this.dica(this.g.shot); }
+  dica(v) { return !this.g.bal ? SHOTS[v].tip : SHOTS[v].ground ? 'A bola rasteira não chega ao travessão. Escolha outro chute.' : 'A mira sobe e desce. Solte quando ela passar no travessão.'; }
   meter(m) {
     const M = $('#meter'); if (!m) { M.hidden = true; return; } M.hidden = false; const h = innerWidth / innerHeight < 1.05, p = clamp(m.power) * 100, [a, b] = m.sweet; $('#mPow').style.cssText = h ? `width:${p}%;right:auto` : `height:${p}%`; $('#mSweet').style.cssText = h ? `left:${a * 100}%;width:${(b - a) * 100}%;right:auto` : `bottom:${a * 100}%;height:${(b - a) * 100}%`; $('#mPow').style.background = m.power > b ? 'var(--bad)' : m.power < a ? '#fff' : 'var(--can)';
     $('#mP').textContent = Math.round(p) + '%'; $('#mQ').textContent = Math.round(m.q * 100) + '%'; const c = Math.min(100, Math.round(Math.abs(m.spin) / 1.45 * 100)); $('#mC').textContent = c < 4 ? 'reta' : `${c}% ${m.spin > 0 ? 'dir.' : 'esq.'}`; $('#mW').textContent = m.why;
@@ -385,4 +389,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAmigo, telaDia);
+Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao);
