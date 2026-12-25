@@ -15,10 +15,11 @@ const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object
 
 export const store = {
   s: fresh(), ok: true, listeners: [],
-  load() { try { const t = localStorage.getItem(KEY); if (t) this.s = merge(fresh(), JSON.parse(t)); } catch { this.ok = false; } this.daily(); return this.s; },
-  save() { clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
-  flush() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } },
-  reset() { this.s = fresh(); this.daily(); this.flush(); },
+  // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) this.s = merge(fresh(), JSON.parse(t)); } catch { this.ok = false; } this.daily(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
+  flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } },
+  reset() { this.s = fresh(); this.daily(); this.dirty = true; this.flush(); },
   // níveis
   level(xp = this.s.xp) { let l = 1, need = 120, x = xp; while (x >= need) { x -= need; l++; need = 120 + (l - 1) * 55; } return { l, x, need }; },
   add(coins, xp) { const a = this.level().l; this.s.coins += Math.round(coins); this.s.xp += Math.round(xp); const b = this.level().l, ev = []; for (let l = a + 1; l <= b; l++) { const c = 40 + l * 10; this.s.coins += c; ev.push({ kind: 'level', l, c }); } this.save(); return ev; },
