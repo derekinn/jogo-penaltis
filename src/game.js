@@ -1,4 +1,5 @@
 // Motor do jogo: sessões, máquina de estados da cobrança, câmera, replay e entrada.
+import { setDetail } from './body.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -33,7 +34,7 @@ export class Game {
   // ───── qualidade gráfica ─────
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
   gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
-  setTier(t) { this.tier = t; this.gfx(); this.applyEnv(); this.resize(); }
+  setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.me?.h.dress(this.myLook(), this.myKit()); } this.gfx(); this.applyEnv(); this.resize(); }
   adapt(dt) { // reduz resolução e detalhes se o aparelho não acompanhar
     if (store.s.set.quality !== 'auto' || document.hidden) return; const f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 70) return; const fps = f.n / f.t; f.n = f.t = 0;
     if (fps < 42 && this.pr > 0.6) { this.pr = Math.max(0.6, this.pr * 0.82); this.resize(); } else if (fps < 34 && this.tier !== 'low') { this.next = this.tier === 'high' ? 'med' : 'low'; } else if (fps > 57 && this.pr < 1 && !this.up) { this.up = true; this.pr = Math.min(1, this.pr * 1.12); this.resize(); }
@@ -62,7 +63,7 @@ export class Game {
     this.myK?.h.dispose(); const k = keeperById(e.keeper), gl = SHOP.gloves.find((g) => g.id === e.gloves); this.myK = new KeeperRig({ ...k.look, skinC: SKINS[k.look.skin], accC: e.gkB, extra: 'none' }, { ...k.kit, pat: e.gkPat, a: e.gkA, b: e.gkB, number: 1, name: '', gloves: gl, boots: { a: '#18181b', b: '#ffffff' } }); this.scene.add(this.myK.group); this.show();
   }
   dressBall() { const e = store.s.equip, m = this.bm.material; m.map?.dispose(); m.map = toTex(ballCanvas(e.ball)); const neon = e.ball === 'neon'; m.emissiveMap = neon ? m.map : null; m.emissive.set(neon ? '#ffffff' : '#000000'); m.emissiveIntensity = neon ? 1.6 : 0; m.metalness = e.ball === 'ouro' ? 0.75 : 0; m.roughness = e.ball === 'ouro' ? 0.22 : e.ball === 'capotao' ? 0.75 : 0.34; m.needsUpdate = true; }
-  setOppKeeper(id) { if (this.okId === id) return; this.okId = id; this.opK?.h.dispose(); const k = keeperById(id); this.opK = new KeeperRig({ ...k.look, skinC: SKINS[k.look.skin], accC: k.kit.b, extra: 'none' }, { ...k.kit, number: 1, name: '', gloves: { a: '#f2f2ee', b: k.kit.b }, boots: { a: '#18181b', b: '#ffffff' } }); this.scene.add(this.opK.group); }
+  setOppKeeper(id) { if (this.okId === id) return; this.okId = id; this.opK?.h.dispose(); const k = keeperById(id); this.opK = new KeeperRig({ ...k.look, skinC: SKINS[k.look.skin], accC: k.kit.b, extra: 'none', far: true }, { ...k.kit, number: 1, name: '', gloves: { a: '#f2f2ee', b: k.kit.b }, boots: { a: '#18181b', b: '#ffffff' } }); this.scene.add(this.opK.group); }
   randLook(r) { const h = ['short', 'buzz', 'afro', 'none', 'short', 'dreads', 'mohawk', 'bun']; return { skinC: SKINS[(r() * 6) | 0], hair: h[(r() * h.length) | 0], hairC: r() < 0.85 ? '#17100d' : '#b07a3a', beard: ['none', 'none', 'goatee', 'full'][(r() * 4) | 0], acc: 'none', extra: 'none', lod: 1 }; }
   teamKit(t, n) { return { pat: t.pat, a: t.a, b: t.b, shorts: t.b, socks: t.a, sockB: t.b, boots: { a: '#18181b', b: '#ffffff' }, number: n, name: '' }; }
   setTeam(t) { if (this.team === t) return; this.team = t; this.opp?.h.dispose(); this.opp = new Kicker(this.randLook(mulberry(t.name.length * 97)), this.teamKit(t, 9)); this.scene.add(this.opp.group); this.clearMen(); }
