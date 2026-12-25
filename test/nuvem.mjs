@@ -18,7 +18,7 @@ async function aparelho(nome, { w = 390, h = 780, hash = '', ctx } = {}) {
 const espera = (A, f, a) => A.p.waitForFunction(f, a, { timeout: 15000 }).then(() => true, () => false);
 // dois aparelhos já com o mesmo código
 async function dupla() { const A2 = await aparelho('A'); await A2.joga(3); await A2.sinc(); const e = await A2.est(); const B = await aparelho('B', { hash: '&gol=' + e.c.replace(/^GOL-|-/g, '') }); ok('link em aparelho novo', await espera(B, () => store.s.st.goals === 3)); return { A2, B, e }; }
-const limpa = async (X, ...fecha) => { if (!REAL) return; for (const Y of fecha) await Y.p.close(); const c = (await X.est()).c; await X.ev(() => nuvem.soltar(true)); await espera(X, () => !nuvem.d.lixo.length); ok('limpou o teste', (await X.ev((c) => nuvem.rpc('ler', { p_codigo: c }), c)).erro === 'nao_achei'); };
+const limpa = async (X, ...fecha) => { if (!REAL) return; for (const Y of fecha) await Y.p.close(); const c = (await X.est()).c; await X.ev(() => { nuvem.soltar(true); store.reset(); }); await espera(X, () => !nuvem.d.lixo.length); ok('limpou o teste', (await X.ev((c) => nuvem.rpc('ler', { p_codigo: c }), c)).erro === 'nao_achei'); };
 let f, b;
 try {
   if (PARTE === 'codigo') {
