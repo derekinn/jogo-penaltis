@@ -18,7 +18,7 @@ async function aparelho(nome, { w = 390, h = 780, hash = '', ctx } = {}) {
 const espera = (A, f, a) => A.p.waitForFunction(f, a, { timeout: 15000 }).then(() => true, () => false);
 // dois aparelhos já com o mesmo código
 async function dupla() { const A2 = await aparelho('A'); await A2.joga(3); await A2.sinc(); const e = await A2.est(); const B = await aparelho('B', { hash: '&gol=' + e.c.replace(/^GOL-|-/g, '') }); ok('link em aparelho novo', await espera(B, () => store.s.st.goals === 3)); return { A2, B, e }; }
-const limpa = async (X) => { if (!REAL) return; const c = (await X.est()).c; await X.ev(() => nuvem.soltar(true)); await espera(X, () => !nuvem.d.lixo.length); ok('limpou o teste', (await X.ev((c) => nuvem.rpc('ler', { p_codigo: c }), c)).erro === 'nao_achei'); };
+const limpa = async (X, ...fecha) => { if (!REAL) return; for (const Y of fecha) await Y.p.close(); const c = (await X.est()).c; await X.ev(() => nuvem.soltar(true)); await espera(X, () => !nuvem.d.lixo.length); ok('limpou o teste', (await X.ev((c) => nuvem.rpc('ler', { p_codigo: c }), c)).erro === 'nao_achei'); };
 let f, b;
 try {
   if (PARTE === 'codigo') {
@@ -35,7 +35,7 @@ try {
   await B.p.fill('#icod', 'GOL-ZZZZZ-ZZZZZ'); await B.clique('#fcod button'); await espera(B, () => /Não achei/.test(document.querySelector('#ecod').innerText)); ok('código que não existe explica', /Não achei/.test(await B.p.innerText('#ecod'))); await B.foto('nv_erro');
   await B.p.fill('#icod', e.c.toLowerCase().replaceAll('-', ' ')); await B.p.keyboard.press('Enter'); ok('entra com o código', await espera(B, () => store.s.st.goals === 3)); b = await B.est(); ok('moedas iguais', b.coins === f.coins && b.c === e.c && !b.modal); await B.foto('nv_b');
   ok('som e gráficos ficam do aparelho', await B.ev(() => store.s.set.master === 0.9));
-  await limpa(B); }
+  await limpa(B, A2); }
   if (PARTE === 'dois') { const { A2, B } = await dupla();
   // B joga, A volta e recebe sem perguntar
   await B.joga(2); await B.sinc(); await A2.sinc(); f = await A2.est(); ok('o outro aparelho recebe sozinho', f.gols === 5 && !f.x && !f.modal, `gols ${f.gols}`); ok('carteira atualizada', (await A2.p.innerText('#wallet')).includes(f.coins.toLocaleString('pt-BR')));
@@ -44,7 +44,7 @@ try {
   await A2.clique('[data-act=escolhaFecha]'); ok('decidir depois guarda os dois', (await A2.est()).x && (await A2.est()).gols === 9); await A2.clique('#nav [data-v=settings]'); await A2.p.locator('.nuv').scrollIntoViewIfNeeded(); await A2.foto('nv_depois'); await A2.clique('[data-act=nuvemEscolhe]'); await A2.clique('[data-act=ficaDaqui]'); await espera(A2, () => nuvem.estado === 'ok'); await B.sinc(); b = await B.est(); ok('fica o deste aparelho e o outro acompanha', b.gols === 9 && !b.x, `gols ${b.gols}`);
   await B.joga(1); await B.sinc(); await A2.joga(1); await A2.joga(1); await A2.sinc(); await A2.ev(() => ui.home()); await A2.clique('[data-act=ficaNuvem]'); f = await A2.est(); ok('fica o da nuvem', f.gols === 10 && !f.x && !f.modal, `gols ${f.gols}`);
   // jogando: não interrompe
-  await A2.ev(() => { store.s.tut = 5; ui.playPen(); }); await A2.p.waitForFunction(() => game.phase === 'aim' && !ui.busy, null, { timeout: 40000 }); await B.joga(1); await B.sinc(); await A2.sinc(); f = await A2.est(); ok('no meio da disputa não abre janela', !f.modal && f.gols === 11); await A2.ev(() => { ui.pause(); }); await A2.p.waitForTimeout(300); await A2.ev(() => ui.quit ? ui.quit() : ui.wipe(() => ui.home())); await A2.p.waitForFunction(() => !game.ses && !ui.busy, null, { timeout: 20000 }); ok('no menu, visual refeito', !(await A2.ev(() => ui.refaz))); await limpa(B); }
+  await A2.ev(() => { store.s.tut = 5; ui.playPen(); }); await A2.p.waitForFunction(() => game.phase === 'aim' && !ui.busy, null, { timeout: 40000 }); await B.joga(1); await B.sinc(); await A2.sinc(); f = await A2.est(); ok('no meio da disputa não abre janela', !f.modal && f.gols === 11); await A2.ev(() => { ui.pause(); }); await A2.p.waitForTimeout(300); await A2.ev(() => ui.quit ? ui.quit() : ui.wipe(() => ui.home())); await A2.p.waitForFunction(() => !game.ses && !ui.busy, null, { timeout: 20000 }); ok('no menu, visual refeito', !(await A2.ev(() => ui.refaz))); await limpa(B, A2); }
   if (PARTE === 'rede') { const { A2, B } = await dupla(); await A2.joga(8); // sem internet
     fora = true; await A2.ctx.setOffline(true); await A2.joga(2); await A2.sinc(); f = await A2.est(); ok('sem internet segue salvando aqui', f.e === 'offline' && f.gols === 13); await A2.ev(() => ui.open('settings')); ok('diz que está sem internet', /Sem internet/.test(await A2.p.innerText('.nuv'))); fora = false; await A2.ctx.setOffline(false); ok('sobe quando volta', await espera(A2, () => nuvem.estado === 'ok' && !nuvem.pendente())); await B.sinc(); ok('chegou no outro', (await B.est()).gols === 13);
     fora = true; await A2.joga(1); await A2.sinc(); ok('nuvem parada', (await A2.est()).e === 'falha' && /tenta de novo/.test(await A2.p.innerText('.nuv'))); await A2.foto('nv_parada'); fora = false; await A2.ev(() => { nuvem.falhas = 0; }); await A2.sinc();
@@ -56,6 +56,6 @@ try {
   await A2.ev(() => { ui.home(); ui.open('settings'); }); await A2.clique('[data-act=wipeSave]'); await A2.p.waitForTimeout(300); await A2.foto('nv_apagar'); await A2.clique('[data-act=wipeYes]:not([data-v])'); f = await A2.est(); ok('apagar só aqui', !f.c && f.gols === 0); await B.sinc(); ok('na nuvem continua', (await B.est()).c === e.c && (await B.est()).gols > 0);
   await A2.clique('[data-act=codigoTenho]'); await A2.p.fill('#icod', e.c); await A2.clique('#fcod button'); ok('volta com o código', await espera(A2, () => store.s.st.goals > 0));
   await A2.ev(() => ui.home()); await A2.ev(() => ui.open('settings')); await A2.clique('[data-act=wipeSave]'); await A2.clique('[data-v=nuvem]'); await espera(A2, () => !nuvem.d.lixo.length); const r = await B.ev((c) => nuvem.rpc('ler', { p_codigo: c }), e.c); ok('apagar da nuvem apaga', r.erro === 'nao_achei');
-  await B.joga(1); await B.sinc(); await B.p.waitForTimeout(300); b = await B.est(); ok('o outro aparelho não perde e ganha código novo', b.c && b.c !== e.c && b.gols > 0, b.c); await limpa(B); }
+  await B.joga(1); await B.sinc(); await B.p.waitForTimeout(300); b = await B.est(); ok('o outro aparelho não perde e ganha código novo', b.c && b.c !== e.c && b.gols > 0, b.c); await limpa(B, A2); }
 } catch (x) { falhas++; console.log('QUEBROU', x.message.slice(0, 600)); }
 ok('sem erros na página', !erros.length); console.log(falhas ? `${falhas} falhas` : 'tudo certo'); await br.close(); process.exit(falhas ? 1 : 0);
