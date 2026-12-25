@@ -104,6 +104,11 @@ export class Kicker {
     for (const [s, gs] of [['L', 1], ['R', -1]]) { const up = s === K ? 1 - smooth(k / 0.3) : next, px = x + rx * gs * 0.11 + fx * 0.3 * up, pz = z + rz * gs * 0.11 + fz * 0.3 * up; h.ik('leg', s, V(px, 0.09 + 0.2 * up, pz), V(px + fx * 2, 0.8, pz + fz * 2)); h.flat(s, yaw + gs * 0.12, 0.35 * up); }
     return { x: bx, y: by, z: bz };
   }
+  // Vestiário: antebraços à frente do corpo, para ver munhequeira, braçadeira e manga
+  showArms(clock, x, z, yaw) {
+    const h = this.h, b = Math.sin(clock * 1.6), r = Math.sin(clock * 0.9) * 0.12; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
+    h.set({ ...idlePose(clock), head: [0.02, 0.1, 0], armL: [-0.12 + b * 0.015, 0, 0.42], armR: [-0.12 - b * 0.015, 0, -0.42], foreL: [-1.5 + r, 0, -0.12], foreR: [-1.5 - r, 0, 0.12], handL: [0, 0.5, 0], handR: [0, -0.5, 0] }); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2);
+  }
   // t: tempo relativo ao contato (negativo = corrida); mood: null | {id, t}
   update(clock, t, mood) {
     const s = this.foot === 'R' ? 1 : -1, h = this.h, b = this.ball, yaw = this.yaw;
