@@ -72,6 +72,7 @@ export const SHOP = {
   ],
   celeb: [
     { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 }, { id: 'joelhos', name: 'De joelhos', price: 300 },
+    { id: 'protesto', name: 'Protesto', price: 0 },
     { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'mortal', name: 'Mortal para trás', price: 1200, level: 6 },
   ],
 };

@@ -4,7 +4,7 @@ import { shirtTex } from './tex.js';
 import { BONES, BI, bodyGeo, shirtGeo, headGeo, charMats } from './body.js';
 import { clamp, lerp, smooth } from './util.js';
 
-export const LEN = { arm: [0.285, 0.255 + 0.075], leg: [0.43, 0.415] };
+export const LEN = { arm: [0.285, 0.255 + 0.075], leg: [0.43, 0.415], wrist: [0.285, 0.255] };
 
 // look: {skinC, hair, hairC, beard, acc, accC, extra}; kit: {pat,a,b,shorts,socks,sockB,boots:{a,b},number,name,gloves,long}
 const BLOB = {};
@@ -39,9 +39,9 @@ export class Human {
     for (const s of ['L', 'R']) { this.bones['fore' + s].position.y = -0.285; this.bones['hand' + s].position.y = -0.255; this.bones['shin' + s].position.y = -0.43; this.bones['foot' + s].position.y = -0.415; }
     this.root.updateWorldMatrix(true, true);
   }
-  // IK de dois ossos. kind 'arm' | 'leg'; alvo e polo em coordenadas do mundo.
+  // IK de dois ossos. kind 'arm' (até a palma) | 'wrist' (até o punho) | 'leg'; alvo e polo em coordenadas do mundo.
   ik(kind, side, target, pole, w = 1) {
-    const arm = kind === 'arm', up = this.bones[(arm ? 'arm' : 'thigh') + side], lo = this.bones[(arm ? 'fore' : 'shin') + side];
+    const arm = kind !== 'leg', up = this.bones[(arm ? 'arm' : 'thigh') + side], lo = this.bones[(arm ? 'fore' : 'shin') + side];
     let [l1, l2] = LEN[kind]; const par = up.parent; par.updateWorldMatrix(true, false);
     T.copy(target); par.worldToLocal(T); T.sub(up.position); PO.copy(pole); par.worldToLocal(PO); PO.sub(up.position);
     let d = T.length(); const max = l1 + l2, k = clamp(d / (max * 0.998), 1, 1.17); l1 *= k; l2 *= k;
@@ -56,6 +56,13 @@ export class Human {
     MX.makeBasis(X, Y, Z); Q.setFromRotationMatrix(MX); up.quaternion.slerp(Q, w);
     E.set(arm ? -ang : ang, 0, 0); Q.setFromEuler(E); lo.quaternion.slerp(Q, w);
     up.updateWorldMatrix(false, true);
+  }
+  // Leva a mão a um ponto da cabeça. p: onde fica o punho; d: para onde apontam os dedos; n: para onde olha a palma; e: cotovelo (tudo no espaço da cabeça)
+  toHead(side, p, d, n, e, w) {
+    const hd = this.bones.head, hand = this.bones['hand' + side], g = side === 'L' ? 1 : -1; hd.updateWorldMatrix(true, false);
+    this.ik('wrist', side, hd.localToWorld(V(...p)), hd.localToWorld(V(...e)), w);
+    Y.set(...d).normalize().negate(); X.set(...n).multiplyScalar(-g); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); MX.makeBasis(X, Y, Z);
+    hd.getWorldQuaternion(Q); Q.multiply(Q2.setFromRotationMatrix(MX)); hand.parent.getWorldQuaternion(Q2).invert(); hand.quaternion.slerp(Q2.multiply(Q), w); hand.updateWorldMatrix(false, true);
   }
   // Mantém o pé paralelo ao chão, apontando para yaw
   flat(side, yaw = 0, pitch = 0) {
@@ -119,6 +126,7 @@ export class Kicker {
     this.group.position.set(px, gy, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.x = 0;
     if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, 0.95 - Math.cos(this.flip) * 0.95, -Math.sin(this.flip) * 0.95); }
     this.group.updateMatrixWorld(true); h.set(pose);
+    if (mood && t > 0.5) MOODS[mood.id].after?.(h, mood.t);
     const K = this.foot, O = K === 'R' ? 'L' : 'R';
     if (plant > 0) { const q = at(-0.05, -0.25); h.ik('leg', O, V(q.x, 0.085, q.z), V(q.x + fx, 0.6, q.z + fz), plant); h.flat(O, face); }
     if (t != null && t > -0.1 && t < 0.09) {
@@ -137,6 +145,18 @@ export const MOODS = {
   mortal: (t) => { const k = clamp((t - 0.35) / 0.75), tuck = Math.sin(k * Math.PI), pre = smooth(t / 0.3) * (1 - smooth((t - 0.3) / 0.1)); return { p: { hy: 0.95 - pre * 0.25 , spine: [0.1 + tuck * 0.5 + pre * 0.3, 0, 0], ...arms([-2.6 * (1 - tuck) * (t > 0.3 ? 1 : 0) + pre * 0.9 - tuck, 0, 0.4], [-2.6 * (1 - tuck) * (t > 0.3 ? 1 : 0) + pre * 0.9 - tuck, 0, -0.4], [-0.5, 0, 0], [-0.5, 0, 0]), thighL: [-1.9 * tuck - pre * 0.9, 0, 0.1], thighR: [-1.9 * tuck - pre * 0.9, 0, -0.1], shinL: [1.9 * tuck + pre * 1.4, 0, 0], shinR: [1.9 * tuck + pre * 1.4, 0, 0] }, y: Math.sin(k * Math.PI) * 1.15, flip: -k * Math.PI * 2 * (k < 1 ? 1 : 0), turn: 0 }; },
   triste: (t) => ({ p: { hy: 0.94, spine: [0.22, 0, 0], chest: [0.16, 0, 0], head: [0.45, Math.sin(t * 2) * 0.12, 0], ...arms([-2.3, 0, 0.75], [-2.3, 0, -0.75], [-2.05, 0, -0.5], [-2.05, 0, 0.5]), thighL: [-0.05, 0, 0.1], thighR: [-0.05, 0, -0.1], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }, f: Math.min(t, 1) * 0.3 }),
   vibra: (t) => ({ p: { hy: 0.92, spine: [0.15, 0, 0], head: [-0.2, 0, 0], ...arms([-1.1 + Math.sin(t * 11) * 0.35, 0, 0.35], [-1.1 + Math.sin(t * 11) * 0.35, 0, -0.35], [-1.7, 0, 0], [-1.7, 0, 0]), thighL: [-0.3, 0, 0.22], thighR: [-0.3, 0, -0.22], shinL: [0.5, 0, 0], shinR: [0.5, 0, 0] } }),
+};
+
+// Protesto: para, cobre a boca com uma mão e aponta os dedos da outra, em forma de arma, para a têmpora
+MOODS.protesto = (t) => { const b = Math.sin(t * 1.7), k = smooth(t / 0.7), r = runPose(t * 9, 0.6); return { p: mixPose(r, { hy: 0.945 + b * 0.002, spine: [-0.02 + b * 0.008, 0, 0], chest: [-0.04 + b * 0.01, 0, 0], head: [-0.06, 0, 0], armL: [0.05, 0, 0.3], armR: [0.05, 0, -0.3], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0], thighL: [-0.03, 0, 0.13], thighR: [-0.03, 0, -0.13], shinL: [0.06, 0, 0], shinR: [0.06, 0, 0] }, k), f: 1.1 * (1 - Math.exp(-3 * t)), turn: 0 }; };
+MOODS.protesto.after = (h, t) => {
+  const a = smooth((t - 0.3) / 0.4), b = smooth((t - 0.55) / 0.45);
+  const B = h.bones; if (a > 0) B.thumbL.quaternion.slerp(Q.setFromEuler(E.set(0.55, 0, 0)), a);
+  if (a > 0) h.toHead('L', [0.08, 0.02, 0.127], [-1, 0.16, 0.02], [-0.12, 0, -1], [0.55, -0.45, 0.2], a);
+  if (b > 0) {
+    h.toHead('R', [-0.25, 0.09, 0.052], [1, 0.06, -0.06], [0, 0, -1], [-0.6, -0.35, 0.12], b);
+    for (const [n, x, z] of [['gripR', 0, 1.5], ['tipR', 0, 1.6], ['thumbR', -0.75, 0]]) { E.set(x, 0, z); B[n].quaternion.slerp(Q.setFromEuler(E), b); }
+  }
 };
 
 // Goleiro visual: segue a cinemática calculada em keeper.js
