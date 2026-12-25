@@ -15,3 +15,7 @@ node_modules/
 *.key
 .DS_Store
 *.log
+
+# saída para o Vercel
+/dist/
+.vercel
