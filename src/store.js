@@ -3,7 +3,7 @@ import { SHOP, MISSIONS, ACHIEVEMENTS, KEEPERS, keeperById } from './data.js';
 import { SHOT_IDS } from './shots.js';
 import { mulberry, clamp } from './util.js';
 
-const KEY = 'folha-seca-v1';
+const KEY = 'folha-seca-v1';   // nome antigo do jogo: não mudar, ou o progresso salvo se perde
 const fresh = () => ({
   v: 1, coins: 150, xp: 0, seen: 0, owned: {}, challenges: {}, done: {}, history: [], tend: [1, 1, 1],
   equip: { pat: 'stripes', a: '#ffd21f', b: '#0f8a56', shorts: '#1d3fc4', socks: '#ffffff', boots: 'preta', number: 10, name: 'Craque', skin: 3, hair: 'short', hairC: '#17100d', beard: 'none', acc: 'none', accC: '#ffffff', extra: 'none', foot: 'R', ball: 'classica', trail: 'vento', grass: 'listrado', stadium: 'vila', time: 'dia', weather: 'limpo', celeb: 'bracos', keeper: 'tiao', gkPat: 'solid', gkA: '#e8622c', gkB: '#25262b', gloves: 'classica' },

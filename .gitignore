@@ -2,7 +2,7 @@
 node_modules/
 
 # gerado por `node build.mjs`
-/folha-seca.html
+/na-gaveta.html
 /test/visual.html
 
 # capturas dos testes

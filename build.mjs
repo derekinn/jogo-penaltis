@@ -16,4 +16,4 @@ const put = (k, v) => { html = html.split(k).join(v); };
 put('/*CSS*/', readFileSync(root + 'src/style.css', 'utf8'));
 put('/*FONT*/', font('node_modules/@fontsource-variable/saira/files/saira-latin-wdth-normal.woff2'));
 put('/*THREE*/', safe(lib.outputFiles[0].text)); put('/*GAME*/', safe(game.outputFiles[0].text));
-const out = process.argv[3] || 'folha-seca.html'; writeFileSync(root + out, html); console.log(out, Math.round(html.length / 1024) + ' KB');
+const out = process.argv[3] || 'na-gaveta.html'; writeFileSync(root + out, html); console.log(out, Math.round(html.length / 1024) + ' KB');

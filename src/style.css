@@ -21,7 +21,7 @@ svg{display:block}
 #menu.off{opacity:0;transform:translateX(-60px);visibility:hidden;transition:opacity .25s,transform .3s,visibility 0s .3s}
 .slab{position:absolute;inset:0 auto 0 0;width:min(47vw,660px);background:var(--cob);clip-path:polygon(0 0,100% 0,79% 100%,0 100%)}
 .mcol{position:absolute;inset:0 auto 0 0;width:min(43vw,600px);padding:var(--st) 0 var(--sb) max(4vw,var(--sl));display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,2.4vh,24px)}
-.wm{width:min(100%,64vh)}.wm svg{width:100%;overflow:visible}.wm text{font:900 178px Saira;font-stretch:62%;fill:#fff}.wm .tr{fill:none;stroke:var(--can);stroke-width:7;stroke-linecap:round;stroke-dasharray:1 17}
+.wm{width:min(100%,64vh)}.wm svg{width:100%;overflow:visible}.wm text{font:900 178px Saira;font-stretch:62%;fill:#fff;stroke:var(--cob);stroke-width:14;paint-order:stroke;stroke-linejoin:round}.wm .gol{fill:none;stroke:#fff;stroke-width:12;stroke-linejoin:round;stroke-linecap:round}.wm .net{fill:none;stroke:#fff;stroke-width:2;opacity:.4}.wm .tr{fill:none;stroke:var(--can);stroke-width:7;stroke-linecap:round;stroke-dasharray:1 17}
 nav{display:grid;justify-items:start;pointer-events:auto}
 nav button{position:relative;padding:0 26px 0 12px;margin-left:-12px;min-height:clamp(40px,7.1vh,60px);font-weight:750;font-size:clamp(25px,5vh,42px);line-height:1;font-stretch:72%;color:#fff;text-align:left;isolation:isolate;transition:color .1s,padding .18s}
 nav button::before{content:"";position:absolute;inset:3px 0;background:var(--can);z-index:-1;transform:scaleX(0);transform-origin:0 50%;transition:transform .2s cubic-bezier(.2,.8,.2,1);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}

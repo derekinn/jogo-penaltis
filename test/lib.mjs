@@ -1,5 +1,5 @@
 import { createRequire } from "node:module"; import { execSync } from "node:child_process"; const { chromium } = createRequire("/opt/")(process.env.PW || execSync("npm root -g").toString().trim() + "/playwright");
-export async function open({ w = 1100, h = 620, touch = false, seed = '', quality = 'low', file = 'folha-seca.html' } = {}) {
+export async function open({ w = 1100, h = 620, touch = false, seed = '', quality = 'low', file = 'na-gaveta.html' } = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }); const p = await ctx.newPage(); const errs = [];
   p.on('console', (m) => { const t = m.text(); if (['error', 'warning'].includes(m.type()) && !/ReadPixels|swiftshader|GPU stall/i.test(t)) { errs.push(t); console.log(m.type(), t.slice(0, 500)); } }); p.on('pageerror', (e) => { errs.push(e.message); console.log('ERR', e.stack.slice(0, 700)); });
   await p.addInitScript(([q, s]) => { if (!localStorage.getItem('folha-seca-v1') || s) { const o = JSON.parse(s || '{}'); localStorage.setItem('__seed', JSON.stringify(o)); } window.__q = q; }, [quality, seed]);

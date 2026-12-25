@@ -97,7 +97,7 @@ export function netTex() {
   const c = cv(64, 64), g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
   const t = toTex(c, true); t.anisotropy = 16; return t;
 }
-const BRANDS = [['Café Trivela', '#5a2d14', '#ffe9c7'], ['GUARANÁ GAVETA', '#0c7a3d', '#ffe11f'], ['Chuteiras Canhota', '#ffffff', '#1d3fc4'], ['Banco Travessão', '#101a4a', '#ffffff'], ['RÁDIO RESENHA 98,7', '#e8402f', '#ffffff'], ['Pastel da Arquibancada', '#ffd21f', '#8d1f1f'], ['Folha Seca', '#1533b5', '#ffd21f'], ['Ótica do Bandeirinha', '#19b3c4', '#0b1445']];
+const BRANDS = [['Café Trivela', '#5a2d14', '#ffe9c7'], ['GUARANÁ GAVETA', '#0c7a3d', '#ffe11f'], ['Chuteiras Canhota', '#ffffff', '#1d3fc4'], ['Banco Travessão', '#101a4a', '#ffffff'], ['RÁDIO RESENHA 98,7', '#e8402f', '#ffffff'], ['Pastel da Arquibancada', '#ffd21f', '#8d1f1f'], ['Na gaveta', '#1533b5', '#ffd21f'], ['Ótica do Bandeirinha', '#19b3c4', '#0b1445']];
 export function boardTex() {
   const c = cv(4096, 128), g = c.getContext('2d'), w = 4096 / BRANDS.length; g.textAlign = 'center'; g.textBaseline = 'middle';
   BRANDS.forEach(([t, bg, fg], i) => { g.fillStyle = bg; g.fillRect(i * w, 0, w, 128); g.fillStyle = fg; g.font = '800 74px Saira, Arial, sans-serif'; g.save(); g.translate(i * w + w / 2, 68); const m = g.measureText(t).width; g.scale(Math.min(1, (w - 50) / m), 1); g.fillText(t, 0, 0); g.restore(); });

@@ -75,7 +75,7 @@ export class Game {
     const d = this.phase.startsWith('def'), menu = this.phase === 'menu', s = this.ses; const cf = menu && this.menuCam === 'cfg'; if (this.me) this.me.group.visible = !d; if (this.opp) this.opp.group.visible = d && !!s;
     if (this.myK) this.myK.group.visible = d || (menu && this.menuCam === 'keeper'); if (this.opK) this.opK.group.visible = cf ? !!this.cfgv?.keeperOn : !d && !menu && !!s && s.keeperOn !== false; this.world.backBoard.visible = !d; this.bm.visible = true; this.men.forEach((m, i) => { m.group.visible = (cf || (!menu && !d)) && i < this.wall.length; });
   }
-  telao() { const s = this.ses, m = store.s.equip.name.slice(0, 3).toUpperCase() || 'EU'; if (s?.so) this.world.board({ l: m, r: s.team.s, sl: s.so.me.filter(Boolean).length, sr: s.so.op.filter(Boolean).length }); else if (s) this.world.board({ l: 'GOLS', r: s.kind === 'serie' ? 'FASE' : 'CHUTES', sl: s.goals, sr: s.kind === 'serie' ? s.stage : s.kicks }); else this.world.board({ big: 'FOLHA SECA' }); }
+  telao() { const s = this.ses, m = store.s.equip.name.slice(0, 3).toUpperCase() || 'EU'; if (s?.so) this.world.board({ l: m, r: s.team.s, sl: s.so.me.filter(Boolean).length, sr: s.so.op.filter(Boolean).length }); else if (s) this.world.board({ l: 'GOLS', r: s.kind === 'serie' ? 'FASE' : 'CHUTES', sl: s.goals, sr: s.kind === 'serie' ? s.stage : s.kicks }); else this.world.board({ big: 'NA GAVETA' }); }
 
   // ───── sessões ─────
   start(cfg) {
