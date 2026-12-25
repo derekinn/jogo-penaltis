@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "mkdir -p dist && node build.mjs src/main.js dist/index.html",
+  "buildCommand": "node build.mjs site",
   "outputDirectory": "dist",
   "redirects": [
     {

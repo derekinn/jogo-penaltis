@@ -1,0 +1,11 @@
+{
+  "id": "/", "name": "Na gaveta", "short_name": "Na gaveta", "lang": "pt-BR", "dir": "ltr",
+  "description": "Jogo de pênaltis e faltas em 3D. Arraste a bola, desenhe a curva e coloque na gaveta.",
+  "start_url": "/", "scope": "/", "display": "fullscreen", "display_override": ["fullscreen", "standalone"],
+  "background_color": "#1533b5", "theme_color": "#1533b5", "categories": ["games", "sports"],
+  "icons": [
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

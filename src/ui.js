@@ -8,6 +8,8 @@ import { LEVELS } from './keeper.js';
 import { autoWall, GOAL } from './physics.js';
 import { drawPattern, ballThumb, ballCanvas } from './tex.js';
 import { sfx, setVol, music, unlock } from './audio.js';
+import { vibra, ehIOS } from './vibra.js';
+import { instala } from './instala.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
 const stars = (n) => `<span class="stars" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}">${STAR}</svg>`).join('')}</span>`;
@@ -20,8 +22,8 @@ const LABEL = { gol: 'Gol', defesa: 'Defendida', barreira: 'Barreira', trave: 'T
 export class UI {
   constructor() {
     this.stack = []; this.panelOpen = false; this.sel = { opp: 0, level: 1, mode: 'amistoso', fmode: 'serie' }; this.tab = 'uniforme'; this.ctab = 'numeros'; this.busy = false;
-    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; unlock(); const a = b.dataset.act; if (!['buy', 'claim', 'shot'].includes(a)) a === 'back' ? sfx.back() : sfx.click(); this[a]?.(b.dataset.v, b); });
-    document.addEventListener('pointerdown', unlock, { capture: true }); document.addEventListener('keydown', (e) => this.key(e));
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; unlock(); const a = b.dataset.act; if (!['buy', 'claim', 'shot'].includes(a)) a === 'back' ? sfx.back() : sfx.click(); vibra.faz('toque'); this[a]?.(b.dataset.v, b); });
+    document.addEventListener('keydown', (e) => this.key(e));
     $('#shots').innerHTML = SHOT_IDS.map((k, i) => `<button role="radio" data-act="shot" data-v="${k}" title="Tecla ${i + 1}">${icon(k)}${SHOTS[k].name}</button>`).join('');
     this.contactInit();
   }
@@ -190,16 +192,19 @@ export class UI {
   // ───── ajustes ─────
   setScreen() {
     if (!this.g.ses) this.g.menu('stadium'); const s = store.s.set, R = (k, t) => `<div class="row"><label for="v_${k}">${t}</label><input id="v_${k}" type="range" min="0" max="1" step="0.05" value="${s[k]}"><output>${Math.round(s[k] * 100)}%</output></div>`;
-    this.panel('Ajustes', `<div><h3>Som</h3><div class="row"><span>Silenciar tudo</span>${this.sw('tMute', s.mute)}</div>${R('master', 'Volume geral')}${R('sfx', 'Efeitos')}${R('crowd', 'Torcida')}<div class="row"><span>Música</span>${this.sw('tMusic', s.musicOn)}</div>${R('music', 'Volume da música')}</div>
+    this.panel('Ajustes', `<div><h3>Som</h3><div class="row"><span>Silenciar tudo</span>${this.sw('tMute', s.mute)}</div>${R('master', 'Volume geral')}${R('sfx', 'Efeitos')}${R('crowd', 'Torcida')}<div class="row"><span>Música</span>${this.sw('tMusic', s.musicOn)}</div>${R('music', 'Volume da música')}${navigator.audioSession ? `<div class="row"><span>Som com o iPhone no silencioso</span>${this.sw('tSilent', s.silent)}</div><p class="sub" style="margin:0">Ligado, o jogo toca mesmo com o aparelho no silencioso, mas pausa a música de outros aplicativos.</p>` : ''}<button class="btn alt" data-act="testa">Testar som e vibração</button></div>
       <div><h3>Linha de mira</h3>${this.seg('setAssist', s.assist, [['full', 'Completa'], ['part', 'Parcial'], ['min', 'Mínima']])}<p class="sub" style="margin:8px 0 0">Mira parcial rende 15% mais pontos. Mínima, 30%.</p></div>
       <div><h3>Replay automático</h3>${this.seg('setReplay', s.replay, [['always', 'Sempre'], ['best', 'Só golaços'], ['never', 'Nunca']])}</div>
       <div><h3>Gráficos</h3>${this.seg('setQ', s.quality, [['auto', 'Automático'], ['low', 'Leve'], ['med', 'Médio'], ['high', 'Alto']])}</div>
-      <div class="row"><span>Tremor de câmera</span>${this.sw('tShake', s.shake)}</div>
+      <div class="row"><span>Tremor de câmera</span>${this.sw('tShake', s.shake)}</div><div class="row"><span>Narração em texto</span>${this.sw('tNarra', s.narra)}</div>${vibra.existe ? `<div class="row"><span>Vibração</span>${this.sw('tVib', s.vib)}</div>${ehIOS ? '<p class="sub" style="margin:0">Do iOS 26.5 em diante, o iPhone não deixa sites vibrarem.</p>' : ''}` : ''}
       ${this.nuvemBloco()}
-      <div class="opt"><button class="btn blue" data-act="help">Como jogar</button><button class="btn alt" data-act="full">Tela cheia</button><button class="btn alt" data-act="wipeSave">Apagar progresso</button></div>${store.ok ? '' : '<p class="sub">Este navegador não deixou salvar. O progresso vale só até fechar a página.</p>'}`);
+      ${instala.da() && !this.g.ses ? '<button class="btn blue" data-act="instalar">Colocar na tela inicial</button>' : ''}
+      <div class="opt"><button class="btn blue" data-act="help">Como jogar</button>${document.documentElement.requestFullscreen && !instala.app ? '<button class="btn alt" data-act="full">Tela cheia</button>' : ''}<button class="btn alt" data-act="wipeSave">Apagar progresso</button></div>${store.ok ? '' : '<p class="sub">Este navegador não deixou salvar. O progresso vale só até fechar a página.</p>'}`);
     for (const k of ['master', 'sfx', 'crowd', 'music']) { const i = $('#v_' + k); i.oninput = () => { s[k] = +i.value; i.nextElementSibling.textContent = Math.round(s[k] * 100) + '%'; setVol({ [k]: s[k] }); store.save(); }; if (k !== 'music') i.onchange = () => sfx.kick(0.5); }
   }
   tMute() { const s = store.s.set; s.mute = !s.mute; setVol({ mute: s.mute }); store.save(); this.setScreen(); } tMusic() { const s = store.s.set; s.musicOn = !s.musicOn; music.set(s.musicOn); store.save(); this.setScreen(); } tShake() { const s = store.s.set; s.shake = !s.shake; store.save(); this.setScreen(); }
+  tSilent() { const s = store.s.set; s.silent = !s.silent; setVol({ silent: s.silent }); store.save(); this.setScreen(); } tNarra() { const s = store.s.set; s.narra = !s.narra; store.save(); this.setScreen(); } tVib() { const s = store.s.set; vibra.ligada = s.vib = !s.vib; store.save(); this.setScreen(); vibra.faz('gol'); }
+  testa() { sfx.kick(0.8); setTimeout(() => { sfx.net(20); sfx.cheer(0.8); }, 350); vibra.faz('gol'); if (store.s.set.mute) this.toasts([{ kind: 'info', t: 'O som está silenciado aqui em cima.' }]); }
   setAssist(v) { store.s.set.assist = v; store.save(); this.setScreen(); } setReplay(v) { store.s.set.replay = v; store.save(); this.setScreen(); } setQ(v) { store.s.set.quality = v; store.save(); this.g.setTier(this.g.pickTier()); this.setScreen(); }
   full() { const d = document, e = d.documentElement; try { (d.fullscreenElement ? d.exitFullscreen() : e.requestFullscreen()).catch(() => this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }])); } catch { this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }]); } }
   wipeSave() {
@@ -215,14 +220,36 @@ export class UI {
   nuvemInicia() {
     nuvem.livre = () => !this.trying; nuvem.mudou = () => { this.nuvemPinta(); this.nuvemCasa(); };
     nuvem.trocou = (veio) => { if (veio && this.g.ses) this.refaz = true; else if (veio) { this.recarregar(); if ($('#modal').hidden) this.stack.length ? this.render() : this.home(); } else this.nuvemCasa(); };
-    const c = nuvem.doLink(); if (/gol=/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + (location.hash.startsWith('#debug') ? '#debug' : ''));
-    nuvem.iniciar(); if (c && nuvem.ligada && c !== nuvem.d.codigo) this.codigoAbre(c); else if (c && nuvem.ligada) this.toasts([{ kind: 'info', t: 'Este aparelho já usa esse código' }]);
+    let c = nuvem.doLink(); if (/gol=/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + (location.hash.startsWith('#debug') ? '#debug' : ''));
+    nuvem.iniciar(); if (instala.app && nuvem.ligada) { if (c && c === nuvem.d.link) c = ''; else if (c) { nuvem.d.link = c; nuvem.guardar(); } }   // o ícone do iPhone abre sempre com o mesmo código: vale só na primeira vez
+    instala.mudou = () => { if (this.stack[this.stack.length - 1] === 'settings') this.setScreen(); if ($('#inst') && instala.app) this.instFecha(); }; if (!c) this.primeiraVez();
+    if (c && nuvem.ligada && c !== nuvem.d.codigo) this.codigoAbre(c); else if (c && nuvem.ligada) this.toasts([{ kind: 'info', t: 'Este aparelho já usa esse código' }]);
+  }
+  // ───── tela inicial ─────
+  // No iPhone o aplicativo tem memória própria, separada do Safari: o progresso vai junto pelo código no endereço.
+  async instalar() {
+    store.s.set.inst = true; store.save(); const S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4l4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', fim = '<button class="btn alt" data-act="instFecha">Agora não</button>';
+    const topo = `<div id="inst" class="inst"><img src="/icone-192.png" alt="" width="72" height="72"><div><h2>Na tela inicial</h2><p>Abre em tela cheia e joga até sem internet.</p></div></div>`, monta = (corpo, bot) => this.modal(`${topo}${corpo}<div class="acts">${bot}${fim}</div>`, () => this.instFecha());
+    if (instala.embutido) return monta(`<p>Você está no navegador de outro aplicativo. Abra <strong>golnagaveta.vercel.app</strong> no ${ehIOS ? 'Safari' : 'Chrome'} para colocar o ícone.</p>`, '');
+    if (!ehIOS) return monta(instala.pedido ? '' : '<ol class="passos"><li>Abra o menu do navegador, nos três pontinhos.</li><li>Toque em <strong>Adicionar à tela inicial</strong> ou <strong>Instalar aplicativo</strong>.</li></ol>', instala.pedido ? '<button class="btn" data-act="instPede">Instalar</button>' : '');
+    monta(`<ol class="passos"><li>Toque em <strong>Compartilhar</strong> ${S}, na barra do navegador. Se não aparecer, está dentro dos três pontinhos.</li><li>Escolha <strong>Adicionar à Tela de Início</strong>.</li><li>Confirme em <strong>Adicionar</strong>.</li></ol><p id="instP" role="status"></p>`, '');
+    const diz = (h) => { const p = $('#instP'); if (p) p.innerHTML = h; return !!p; }; if (!nuvem.ligada || !store.temProgresso()) return;
+    if (!nuvem.d.codigo) { diz('Preparando o seu progresso. Espere um instante antes de adicionar.'); await nuvem.sincronizar(); } if (!$('#inst')) return;
+    if (!nuvem.d.codigo) return diz('Não deu para enviar o progresso agora. Tente de novo com internet, ou o aplicativo começa do zero.');
+    history.replaceState(null, '', '#gol=' + nuvem.d.codigo.replace(/^GOL-|-/g, '')); diz(`Seu progresso vai junto. Se o aplicativo abrir do zero, use o código <strong class="cod">${nuvem.d.codigo}</strong>.`);
+  }
+  async instPede() { const e = instala.pedido; if (!e) return; instala.pedido = null; e.prompt(); try { await e.userChoice; } catch { /* fechou */ } this.instFecha(); }
+  instFecha() { if (/gol=/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); this.closeModal(); if (this.stack[this.stack.length - 1] === 'settings') this.setScreen(); }
+  primeiraVez() {
+    if (!instala.app || !ehIOS || !nuvem.ligada || store.s.set.inst || store.temProgresso()) return; store.s.set.inst = true; store.save();
+    this.modal('<h2>Já jogava no Safari?</h2><p>O aplicativo guarda o progresso separado. Digite o código que aparece em Ajustes, no Safari, para continuar de onde parou.</p><div class="acts"><button class="btn" data-act="codigoTenho">Tenho um código</button><button class="btn alt" data-act="closeModal">Começar do zero</button></div>', () => this.closeModal());
   }
   // no menu e sem nada aberto: hora de avisar do código novo ou perguntar qual progresso fica
   nuvemCasa() {
     if (this.g?.ses || !$('#modal').hidden || (this.stack.length && this.stack[0] !== 'settings')) return;
     if (this.refaz) { this.refaz = false; this.recarregar(); }
     if (nuvem.conflito && this.adiou !== nuvem.conflito) return this.escolha(nuvem.conflito, false);
+    if (!this.stack.length && !store.s.set.inst && store.s.st.kicks >= 5 && instala.da() && matchMedia('(pointer:coarse)').matches) return this.instalar();
     if (nuvem.aviso && !this.stack.length) { const t = nuvem.aviso; nuvem.aviso = ''; this.toasts([{ kind: 'info', t }]); }
   }
   nuvemFrase() {
@@ -319,6 +346,11 @@ export class UI {
   }
   splash(t, sub, kind, r) { $('#splash').innerHTML = `<div class="sp ${kind}"><strong>${t}</strong><span>${sub}</span>${r ? `<em>${kind === 'good' ? r.parts.slice(0, 4).map(([n, v]) => `<b>${n} ${v}</b>`).join('') : ''}<b>${fmt(r.pts)} pontos${r.combo > 1 ? `, sequência x${dec(r.combo)}` : ''}</b></em>` : ''}</div>`; }
   toasts(list) { list.slice(0, 5).forEach((e, i) => setTimeout(() => { const d = document.createElement('div'), c = e.c ? `<span class="c"><i class="coin"></i>+${e.c}</span>` : ''; d.innerHTML = e.kind === 'level' ? `<strong>Nível ${e.l}</strong>${c}` : e.kind === 'ach' ? `<strong>${e.name}</strong><span>${e.desc}</span>${c}` : e.kind === 'mission' ? `<strong>Missão cumprida</strong><span>${e.t}. Receba no menu.</span>` : `<strong>${e.t}</strong>${c}`; $('#toasts').append(d); e.kind === 'level' ? sfx.level() : e.kind !== 'info' && sfx.coin(2); setTimeout(() => d.remove(), 3600); }, i * 650)); this.wallet(); }
+  // frase curta logo abaixo do placar
+  narra(t, espera = 0) {
+    clearTimeout(this.nT); const n = $('#narra'); n.classList.remove('on'); if (!t || !store.s.set.narra) return;
+    this.nT = setTimeout(() => { if ($('#hud').hidden || this.g.phase === 'replay') return; n.textContent = t; n.style.top = this.hudBottom() + 8 + 'px'; n.classList.add('on'); this.nT = setTimeout(() => n.classList.remove('on'), 2600); }, espera);
+  }
   wipe(cb) { const w = $('#wipe'); if (this.busy) { this.busyQ = cb; return; } this.busy = true; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(() => { cb(); const q = this.busyQ; this.busyQ = null; q?.(); }, 300); setTimeout(() => { w.classList.remove('go'); this.busy = false; }, 700); }
   replay() { if (this.g.phase === 'aim' && this.g.last && !this.g.lastDef) this.g.startReplay(); }
   resized() { if ($('#ed')) this.edDraw(); const m = $('#map'); if (m) this.map(m); }

@@ -1,17 +1,29 @@
 // Áudio 100% sintetizado com Web Audio API.
 import { rand, clamp } from './util.js';
-let C = null, bus = {}, noise = null, vol = { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, mute: false }, amb = null, mus = null;
+let C = null, bus = {}, noise = null, vol = { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, mute: false, silent: true }, amb = null, mus = null, batida = 0, clima = 0.05;
 
+// iPhone: sem isto, a chave de silencioso do aparelho cala o jogo inteiro
+function sessao() { const S = navigator.audioSession; if (S) try { S.type = vol.mute || !vol.silent ? 'ambient' : 'playback'; } catch { /* navegador antigo */ } }
 function init() {
-  if (C) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  if (C) return; sessao(); const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   try { C = new A(); } catch { return; }
   const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(C.destination);
   bus.master = C.createGain(); bus.master.connect(cp); for (const k of ['sfx', 'crowd', 'music']) { bus[k] = C.createGain(); bus[k].connect(bus.master); }
   noise = C.createBuffer(1, C.sampleRate * 4, C.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * 0.6 + w * 0.4; d[i] = b * 1.4; }
   apply(); ambience(); if (music.on) music.start();
 }
-export function unlock() { init(); if (C && C.state === 'suspended') C.resume().catch(() => {}); }
-export function setVol(v) { Object.assign(vol, v); apply(); }
+// O iPhone só libera som quando o dedo sai da tela, e pode deixar o áudio "interrupted" ou mudo depois de uma ligação ou de trocar de aplicativo.
+let pedido = 0, conferir = false, morto = false;
+function refaz() { const v = C; music.stop(); clearTimeout(batida); C = null; amb = null; pedido = 0; morto = false; try { v.close().catch(() => {}); } catch { /* já fechado */ } init(); if (C && C.state !== 'running') C.resume().catch(() => {}); }
+export function unlock() {
+  if (navigator.userActivation && !navigator.userActivation.isActive) return; if (!C) init(); if (!C) return; const t = performance.now();
+  if (C.state === 'running') { pedido = 0; if (morto) return refaz(); if (conferir) { conferir = false; const c = C, a = c.currentTime; setTimeout(() => { if (C === c && c.state === 'running' && c.currentTime === a) morto = true; }, 500); } return; }
+  if (pedido && t - pedido > 1200) return refaz(); pedido ||= t; C.resume().catch(() => {});
+}
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, unlock, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!C) return; pedido = 0; try { if (document.hidden) C.suspend().catch(() => {}); else { conferir = true; C.resume().catch(() => {}); } } catch { /* o próximo toque resolve */ } });
+export const som = () => (C ? C.state : 'nada');
+export function setVol(v) { Object.assign(vol, v); sessao(); apply(); }
 function apply() { if (!C) return; const t = C.currentTime; bus.master.gain.setTargetAtTime(vol.mute ? 0 : vol.master, t, 0.03); for (const k of ['sfx', 'crowd', 'music']) bus[k].gain.setTargetAtTime(vol[k], t, 0.03); }
 
 const env = (g, t, a, peak, d, s = 1e-4) => { g.gain.setValueAtTime(1e-4, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(s, t + a + d); };
@@ -26,14 +38,14 @@ function choir(t, d, vowel, f0, f1, n, peak, a = 0.15) {
   for (let i = 0; i < n; i++) { const o = C.createOscillator(), g = C.createGain(), k = rand(0.8, 1.32) * (i % 3 === 0 ? 1.5 : 1), st = t + rand(0, 0.14); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * k, st); o.frequency.linearRampToValueAtTime(f1 * k * rand(0.94, 1.06), st + d); g.gain.value = 0.5 / Math.sqrt(n); const v = C.createOscillator(), vg = C.createGain(); v.frequency.value = rand(4, 7); vg.gain.value = rand(2, 7); v.connect(vg); vg.connect(o.frequency); o.connect(g); F.forEach((b) => g.connect(b)); o.start(st); v.start(st); o.stop(t + d + a + 0.2); v.stop(t + d + a + 0.2); }
 }
 function ambience() {
-  const s = C.createBufferSource(); s.buffer = noise; s.loop = true; const g = C.createGain(); g.gain.value = 0.05; g.connect(bus.crowd);
+  const s = C.createBufferSource(); s.buffer = noise; s.loop = true; const g = C.createGain(); g.gain.value = clima; g.connect(bus.crowd);
   for (const [f, q, v] of [[320, 0.8, 0.9], [780, 1.1, 0.8], [1900, 0.9, 0.22]]) { const b = C.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const h = C.createGain(); h.gain.value = v; const l = C.createOscillator(), lg = C.createGain(); l.frequency.value = rand(0.07, 0.3); lg.gain.value = v * 0.35; l.connect(lg); lg.connect(h.gain); l.start(); s.connect(b); b.connect(h); h.connect(g); }
   s.start(); amb = g;
-  const drum = () => { if (ok() && sfx.drums && !document.hidden) { const t = C.currentTime + 0.05, b = 0.27; for (const [k, p] of [[0, 0.16], [2, 0.09], [3, 0.09], [4, 0.16], [6, 0.1]]) osc('sine', 92, t + k * b, 0.3, p, bus.crowd, 55); for (let i = 0; i < 8; i++) hiss(t + i * b, 0.05, i % 2 ? 0.018 : 0.03, 'bandpass', 2600, 2, bus.crowd); if (Math.random() < 0.3) [196, 196, 220, 196, 165].forEach((f, i) => choir(t + i * b * 1.6, 0.32, [430, 820, 2500], f, f, 7, 0.13, 0.05)); } setTimeout(drum, 2160); }; drum();
+  const drum = () => { if (ok() && sfx.drums && !document.hidden) { const t = C.currentTime + 0.05, b = 0.27; if (sfx.tenso) { for (const k of [0, 0.22, 1.04, 1.26]) { osc('sine', 88, t + k, 0.2, 0.34, bus.crowd, 50, 0.008); osc('triangle', 176, t + k, 0.12, 0.13, bus.crowd, 95, 0.008); } batida = setTimeout(drum, 2080); return; } for (const [k, p] of [[0, 0.16], [2, 0.09], [3, 0.09], [4, 0.16], [6, 0.1]]) { osc('sine', 92, t + k * b, 0.3, p, bus.crowd, 55); osc('triangle', 210, t + k * b, 0.14, p * 0.5, bus.crowd, 120); } for (let i = 0; i < 8; i++) hiss(t + i * b, 0.05, i % 2 ? 0.018 : 0.03, 'bandpass', 2600, 2, bus.crowd); if (Math.random() < 0.3) [196, 196, 220, 196, 165].forEach((f, i) => choir(t + i * b * 1.6, 0.32, [430, 820, 2500], f, f, 7, 0.13, 0.05)); } batida = setTimeout(drum, 2160); }; drum();
 }
 export const sfx = {
-  drums: false,
-  tension(v) { if (amb) amb.gain.setTargetAtTime(0.035 + v * 0.13, C.currentTime, 0.4); },
+  drums: false, tenso: false,
+  tension(v) { clima = 0.035 + v * 0.13; if (amb) amb.gain.setTargetAtTime(0.035 + v * 0.13, C.currentTime, 0.4); },
   click() { if (ok()) { const t = C.currentTime; osc('triangle', 620, t, 0.05, 0.13, bus.sfx, 880); } },
   back() { if (ok()) osc('triangle', 520, C.currentTime, 0.07, 0.12, bus.sfx, 340); },
   tick(p) { if (ok()) osc('sine', 300 + p * 600, C.currentTime, 0.03, 0.05, bus.sfx); },
@@ -47,6 +59,9 @@ export const sfx = {
   cheer(k = 1) { if (!ok()) return; const t = C.currentTime; hiss(t, 3.6 * k + 0.6, 0.5 * k, 'bandpass', 900, 0.55, bus.crowd, 700, 0.22); hiss(t, 2.4 * k, 0.24 * k, 'bandpass', 2300, 0.8, bus.crowd, 1700, 0.18); choir(t + 0.02, 1.9 * k + 0.3, [470, 860, 2550], 205, 235, 16, 0.75 * k); if (k > 0.9) for (let i = 0; i < 5; i++) osc('square', rand(380, 520), t + rand(0.5, 2.6), rand(0.3, 0.8), 0.018, bus.crowd); },
   groan() { if (!ok()) return; const t = C.currentTime; choir(t, 0.95, [340, 780, 2300], 235, 150, 14, 0.6, 0.1); hiss(t, 1.3, 0.22, 'bandpass', 620, 0.8, bus.crowd, 380, 0.1); },
   gasp() { if (ok()) { const t = C.currentTime; choir(t, 0.5, [420, 900, 2400], 230, 290, 12, 0.5, 0.05); hiss(t, 0.7, 0.2, 'bandpass', 1100, 0.7, bus.crowd); } },
+  palmas(d = 1.6, k = 1) { if (!ok()) return; const t = C.currentTime; for (let i = 0; i < 46; i++) { const u = Math.random(); hiss(t + u * d, 0.03, rand(0.04, 0.12) * k * (1 - u * 0.7), 'bandpass', rand(1100, 2300), 1.4, bus.crowd, null, 0.001); } },
+  vaia(k = 1) { if (!ok()) return; const t = C.currentTime; choir(t, 1.7, [320, 640, 2100], 150, 128, 14, 0.6 * k, 0.25); hiss(t, 1.9, 0.14 * k, 'bandpass', 430, 0.8, bus.crowd, 330, 0.25); for (let i = 0; i < 3; i++) osc('sine', rand(1700, 2100), t + rand(0.2, 1.3), 0.45, 0.025 * k, bus.crowd, rand(2300, 2800), 0.06); },
+  canto(d = 0) { if (!ok()) return; const t = C.currentTime + d; [[0, 196], [0.4, 247], [0.8, 262], [1.2, 247], [1.8, 196], [2.2, 220], [2.6, 196]].forEach(([a, f], i) => { choir(t + a, i === 3 || i === 6 ? 0.5 : 0.3, i % 2 ? [400, 2000, 2700] : [460, 850, 2500], f, f, 9, 0.34, 0.05); if (i % 2 === 0) hiss(t + a, 0.05, 0.12, 'bandpass', 1500, 1.2, bus.crowd); }); },
   whistle(n = 1) { if (!ok()) return; let t = C.currentTime; for (let i = 0; i < n; i++) { const d = i === n - 1 ? 0.55 : 0.18; for (const f of [2720, 2890]) { const o = C.createOscillator(), g = C.createGain(), l = C.createOscillator(), lg = C.createGain(); o.type = 'sine'; o.frequency.value = f; l.frequency.value = 34; lg.gain.value = 90; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.02); g.gain.setValueAtTime(0.1, t + d - 0.04); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(bus.sfx); o.start(t); l.start(t); o.stop(t + d + 0.02); l.stop(t + d + 0.02); } t += d + 0.08; } },
   coin(n = 3) { if (ok()) for (let i = 0; i < n; i++) { const t = C.currentTime + i * 0.07; osc('square', 988 + i * 90, t, 0.06, 0.05, bus.sfx); osc('square', 1319 + i * 120, t + 0.04, 0.16, 0.05, bus.sfx); } },
   level() { if (ok()) [523, 659, 784, 1047].forEach((f, i) => { osc('triangle', f, C.currentTime + i * 0.09, 0.3, 0.16, bus.sfx); osc('sine', f * 2, C.currentTime + i * 0.09, 0.25, 0.05, bus.sfx); }); },

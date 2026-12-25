@@ -8,7 +8,7 @@ const novoId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b
 
 export const nuvem = {
   ligada: location.origin + '/' === SITE || location.protocol === 'file:' || !!window.__nuvem,
-  d: { codigo: '', rev: 0, base: '', ap: '', lixo: [] }, estado: '', hora: 0, conflito: null, falhas: 0, ult: 0, vez: 0, aviso: '',
+  d: { codigo: '', rev: 0, base: '', ap: '', lixo: [], link: '' }, estado: '', hora: 0, conflito: null, falhas: 0, ult: 0, vez: 0, aviso: '',
   livre: () => true, mudou: () => {}, trocou: () => {},   // ligados pela interface
 
   iniciar() {

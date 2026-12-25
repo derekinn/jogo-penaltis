@@ -26,3 +26,9 @@ Só o site e o arquivo aberto direto do computador usam a nuvem. No plano gratui
 Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mjs pen`.
 
 `node test/nuvem.mjs codigo|dois|rede|apagar` testa a nuvem com um servidor de mentira; com `real` no fim, usa o Supabase e apaga o que criou.
+
+## Aplicativo
+
+`node build.mjs site` gera `dist/` com ícones, imagem do link e `sw.js`, que guarda o jogo para abrir sem internet. Os ícones e a imagem saem de `node arte/gera.mjs`. No iPhone, o aplicativo da tela inicial tem memória separada do Safari, então a instalação leva o código do progresso no endereço.
+
+`node test/instala.mjs android|iphone` testa a instalação e `node test/som.mjs som|vibra|narra` testa som, vibração e narração.

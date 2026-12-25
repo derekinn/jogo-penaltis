@@ -383,7 +383,7 @@ export class World {
   }
   excite(v) { this.exT = Math.max(this.exT, v); if (v > 0.6) this.flash = 1; }
   update(dt, cam) {
-    this.time += dt; this.uT.value = this.time; this.ex = damp(this.ex, this.exT, this.exT > this.ex ? 7 : 1.2, dt); this.uEx.value = clamp(this.ex); this.exT = damp(this.exT, 0.08, 0.35, dt);
+    this.time += dt; this.uT.value = this.time; this.ex = damp(this.ex, this.exT, this.exT > this.ex ? 7 : 1.2, dt); this.uEx.value = clamp(this.ex); this.exT = damp(this.exT, this.animo ?? 0.08, 0.35, dt);
     this.flash = damp(this.flash, this.night ? 0.25 : 0.05, 0.6, dt); this.uFl.value = this.flash; this.boards.offset.x = (this.time * 0.012) % 1;
     if (this.rainU) this.rainU.uP.value.copy(cam.position);
     if (this.shakeG > 0.001) { this.shakeG *= Math.exp(-7 * dt); this.goal.position.x = Math.sin(this.time * 90) * this.shakeG; this.goal.rotation.x = Math.sin(this.time * 70) * this.shakeG * 0.4; }
