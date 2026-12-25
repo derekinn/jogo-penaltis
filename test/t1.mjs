@@ -1,0 +1,10 @@
+import { open } from './lib.mjs'; const T = await open(); const { p, shot, wait, click, drag } = T; const lap = () => { const n = Date.now(), d = n - (lap.t || n); lap.t = n; return d; }; lap();
+await p.waitForTimeout(1500); await shot('u_home'); console.log('home', lap());
+await click('#nav button:nth-child(1)'); await p.waitForTimeout(1200); await shot('u_pen'); console.log('pen', lap());
+await click('.pf .btn'); await wait('aim'); await p.waitForTimeout(1500); await shot('g_aim'); console.log('aim', lap());
+await drag(2.6, 1.2, { hold: true }); await p.waitForTimeout(300); await shot('g_drag'); console.log(await p.evaluate(() => JSON.stringify({ q: game.in?.Q, p: game.in?.power, t: game.in?.target }))); await p.mouse.up();
+await wait('fly|result'); await wait('result'); await p.waitForTimeout(500); await shot('g_result'); console.log('result', lap(), await p.evaluate(() => JSON.stringify(game.k)));
+await wait('replay'); await p.waitForTimeout(1800); await shot('g_replay'); console.log('replay', lap());
+await p.mouse.click(500, 300); await wait('defAim|defRun', 30000); await p.waitForTimeout(500); await shot('g_def'); console.log('def', lap());
+await wait('defRun|defFly'); await p.waitForTimeout(200); await p.mouse.click(400, 380); await wait('result|aim'); await p.waitForTimeout(300); await shot('g_defres'); await wait('aim'); console.log('back', lap(), await p.evaluate(() => JSON.stringify(game.ses.so)));
+await p.keyboard.press('Escape'); await p.waitForTimeout(500); await shot('g_pause'); await click('[data-act=quit]'); await p.waitForTimeout(1500); console.log(await T.st()); await T.b.close();

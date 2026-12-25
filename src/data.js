@@ -1,0 +1,132 @@
+// Catálogo: goleiros, times, itens da loja, desafios, missões e conquistas.
+export const KEEPERS = [
+  { id: 'tiao', name: 'Tião Muralha', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Regular, sem brilho e sem susto.', look: { skin: 3, hair: 'short', hairC: '#1a1210', beard: 'full', acc: 'none' }, kit: { a: '#e8622c', b: '#25262b', pat: 'solid', shorts: '#25262b', socks: '#e8622c' } },
+  { id: 'iara', name: 'Iara Relâmpago', reflex: 88, reach: 54, pos: 60, price: 600, bio: 'Reage antes de todo mundo, mas alcança menos.', look: { skin: 2, hair: 'pony', hairC: '#2a1710', beard: 'none', acc: 'band' }, kit: { a: '#f4d11e', b: '#0c7a5b', pat: 'chevron', shorts: '#0c7a5b', socks: '#f4d11e' } },
+  { id: 'beto', name: 'Beto Elástico', reflex: 60, reach: 92, pos: 52, price: 900, bio: 'Braço comprido que chega na gaveta.', look: { skin: 4, hair: 'dreads', hairC: '#17100d', beard: 'goatee', acc: 'none' }, kit: { a: '#19b3c4', b: '#0b3d63', pat: 'gradient', shorts: '#0b3d63', socks: '#19b3c4' } },
+  { id: 'valdir', name: 'Seu Valdir', reflex: 48, reach: 64, pos: 94, price: 1400, bio: 'Quarenta e seis anos de área. Já sabe onde a bola vai.', look: { skin: 1, hair: 'short', hairC: '#b9b7b2', beard: 'mustache', acc: 'cap' }, kit: { a: '#3b4a3f', b: '#e9e4d4', pat: 'solid', shorts: '#1d1f1e', socks: '#3b4a3f' } },
+  { id: 'polvo', name: 'O Polvo', reflex: 80, reach: 86, pos: 70, price: 2600, level: 6, bio: 'Ninguém sabe quem está debaixo da máscara.', look: { skin: 2, hair: 'none', hairC: '#000', beard: 'none', acc: 'lucha' }, kit: { a: '#7a2bbd', b: '#ff5fa2', pat: 'hoops', shorts: '#2b1145', socks: '#ff5fa2' } },
+  { id: 'aurea', name: 'Áurea Redoma', reflex: 92, reach: 84, pos: 92, price: 5000, level: 12, bio: 'Três anos sem tomar gol de falta.', look: { skin: 3, hair: 'bun', hairC: '#0f0b0a', beard: 'none', acc: 'none' }, kit: { a: '#d9a520', b: '#fff3c9', pat: 'pin', shorts: '#fff8e2', socks: '#d9a520' } },
+];
+export const keeperById = (id) => KEEPERS.find((k) => k.id === id) || KEEPERS[0];
+
+export const TEAMS = [
+  { name: 'Serra Alta', s: 'SER', a: '#0f7a4d', b: '#ffffff', pat: 'stripes', lv: 0, k: 'tiao' },
+  { name: 'Mangue Azul', s: 'MAN', a: '#1c86d1', b: '#0c2d57', pat: 'hoops', lv: 1, k: 'beto' },
+  { name: 'Tubarões do Cais', s: 'TUB', a: '#5b6b78', b: '#e6edf2', pat: 'sash', lv: 1, k: 'iara' },
+  { name: 'Real Cajueiro', s: 'CAJ', a: '#e2502a', b: '#ffd23c', pat: 'half', lv: 2, k: 'valdir' },
+  { name: 'Estação Norte', s: 'EST', a: '#8d1f3f', b: '#f3e7d3', pat: 'pin', lv: 2, k: 'polvo' },
+  { name: 'Trovão do Vale', s: 'TRO', a: '#17171c', b: '#ffcc00', pat: 'chevron', lv: 3, k: 'aurea' },
+];
+export const CUP = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
+
+export const SKINS = ['#f3cfb3', '#e0ac85', '#c48a5f', '#96613c', '#6b4228', '#452a1b'];
+export const HAIRC = ['#17100d', '#3a2114', '#6b3d1e', '#b07a3a', '#e6c66e', '#b9b7b2', '#c43a2b', '#2e6bd6', '#e85aa0', '#2fae62'];
+export const COLORS = ['#ffd21f', '#ff8a1f', '#e8402f', '#a3152f', '#ff6fa8', '#7a2bbd', '#1d3fc4', '#1c86d1', '#19b3c4', '#0f8a56', '#7bc62d', '#ffffff', '#c9ced6', '#5b6b78', '#17171c', '#7a4a24'];
+
+// Itens compráveis por categoria. price 0 = já liberado.
+export const SHOP = {
+  pat: [
+    { id: 'solid', name: 'Lisa', price: 0 }, { id: 'stripes', name: 'Listras', price: 0 }, { id: 'sash', name: 'Faixa diagonal', price: 150 },
+    { id: 'hoops', name: 'Aros', price: 150 }, { id: 'half', name: 'Meio a meio', price: 200 }, { id: 'pin', name: 'Risca de giz', price: 250 },
+    { id: 'chevron', name: 'Flecha', price: 300 }, { id: 'gradient', name: 'Degradê', price: 400 }, { id: 'check', name: 'Xadrez', price: 500 },
+    { id: 'wave', name: 'Calçadão', price: 800, level: 4 }, { id: 'bolt', name: 'Relâmpago', price: 1000, level: 7 },
+  ],
+  boots: [
+    { id: 'preta', name: 'Preta clássica', price: 0, a: '#18181b', b: '#ffffff' }, { id: 'branca', name: 'Branca', price: 100, a: '#f4f4f2', b: '#1d3fc4' },
+    { id: 'canario', name: 'Canário', price: 250, a: '#ffd21f', b: '#0f8a56' }, { id: 'vulcao', name: 'Vulcão', price: 350, a: '#ff4a1f', b: '#ffd21f' },
+    { id: 'chiclete', name: 'Chiclete', price: 450, a: '#ff6fa8', b: '#19b3c4' }, { id: 'ouro', name: 'Pé de ouro', price: 1500, level: 8, a: '#d9a520', b: '#fff3c9' },
+  ],
+  hair: [
+    { id: 'short', name: 'Curto', price: 0 }, { id: 'buzz', name: 'Raspado', price: 0 }, { id: 'none', name: 'Careca', price: 0 }, { id: 'pony', name: 'Rabo de cavalo', price: 0 },
+    { id: 'afro', name: 'Black power', price: 0 }, { id: 'bun', name: 'Coque', price: 100 }, { id: 'long', name: 'Comprido', price: 100 }, { id: 'dreads', name: 'Dreads', price: 200 },
+    { id: 'mohawk', name: 'Moicano', price: 300 }, { id: 'triangle', name: 'Cascão 2002', price: 700, level: 5 },
+  ],
+  beard: [{ id: 'none', name: 'Sem barba', price: 0 }, { id: 'goatee', name: 'Cavanhaque', price: 0 }, { id: 'mustache', name: 'Bigode', price: 50 }, { id: 'full', name: 'Barba cheia', price: 50 }],
+  acc: [
+    { id: 'none', name: 'Nada', price: 0 }, { id: 'band', name: 'Faixa na testa', price: 120 }, { id: 'glasses', name: 'Óculos esportivos', price: 250 },
+    { id: 'mask', name: 'Máscara de proteção', price: 400 }, { id: 'cap', name: 'Boné', price: 200 }, { id: 'crown', name: 'Coroa', price: 3000, level: 10 },
+  ],
+  extra: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'wrist', name: 'Munhequeiras', price: 80 }, { id: 'captain', name: 'Braçadeira de capitão', price: 200 }, { id: 'sleeves', name: 'Manga térmica', price: 250 }],
+  ball: [
+    { id: 'classica', name: 'Clássica 70', price: 0 }, { id: 'capotao', name: 'Capotão', price: 200 }, { id: 'canarinho', name: 'Canarinho', price: 300 },
+    { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 600 },
+    { id: 'neon', name: 'Vaga-lume', price: 900, level: 5 }, { id: 'galaxia', name: 'Galáxia', price: 1200, level: 7 }, { id: 'ouro', name: 'Bola de ouro', price: 3500, level: 11 },
+  ],
+  trail: [
+    { id: 'none', name: 'Sem rastro', price: 0 }, { id: 'vento', name: 'Vento', price: 0, c: ['#ffffff', '#cfe6ff'] }, { id: 'fogo', name: 'Fogo', price: 400, c: ['#ffd21f', '#ff3a12'] },
+    { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 550, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1500, level: 8, c: ['rainbow', 'rainbow'] },
+  ],
+  grass: [
+    { id: 'listrado', name: 'Listrado', price: 0 }, { id: 'xadrez', name: 'Xadrez', price: 200 }, { id: 'diagonal', name: 'Diagonal', price: 250 },
+    { id: 'circulos', name: 'Círculos', price: 400 }, { id: 'terrao', name: 'Terrão', price: 500 }, { id: 'azul', name: 'Sintético azul', price: 900, level: 6 },
+  ],
+  stadium: [
+    { id: 'vila', name: 'Caldeirão da Vila', price: 0, bio: 'Arquibancada de cimento colada no campo e refletor em torre.' },
+    { id: 'varzea', name: 'Campão do Morro', price: 500, bio: 'Várzea raiz, com as casas do morro olhando o jogo.' },
+    { id: 'arena', name: 'Arena Central', price: 1500, level: 4, bio: 'Dois anéis, cobertura completa e telão.' },
+    { id: 'orla', name: 'Estádio da Orla', price: 2200, level: 7, bio: 'Aberto para o mar e para os prédios da avenida.' },
+  ],
+  gloves: [
+    { id: 'classica', name: 'Branca', price: 0, a: '#f2f2ee', b: '#1d3fc4' }, { id: 'laranja', name: 'Laranja', price: 120, a: '#ff7a1f', b: '#17171c' },
+    { id: 'limao', name: 'Limão', price: 200, a: '#c6f032', b: '#17171c' }, { id: 'couro', name: 'Couro antigo', price: 350, a: '#8a5a30', b: '#3b2413' }, { id: 'rosa', name: 'Rosa-choque', price: 350, a: '#ff4f9a', b: '#ffffff' },
+  ],
+  celeb: [
+    { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 }, { id: 'joelhos', name: 'De joelhos', price: 300 },
+    { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'mortal', name: 'Mortal para trás', price: 1200, level: 6 },
+  ],
+};
+export const TIMES = [{ id: 'dia', name: 'Tarde de sol' }, { id: 'poente', name: 'Fim de tarde' }, { id: 'noite', name: 'Noite' }];
+export const WEATHERS = [{ id: 'limpo', name: 'Céu limpo' }, { id: 'nublado', name: 'Nublado' }, { id: 'chuva', name: 'Chuva' }, { id: 'neblina', name: 'Neblina' }];
+export const WINDS = [{ id: 'nenhum', name: 'Sem vento', v: 0 }, { id: 'fraco', name: 'Fraco', v: 4 }, { id: 'forte', name: 'Forte', v: 9 }];
+
+// Desafios: setup descreve a cobrança; ok(k) recebe o resumo do chute.
+const pen = { x: 0, z: 11 };
+export const CHALLENGES = [
+  { id: 'c1', name: 'Quebrando o gelo', desc: 'Faça 1 gol de pênalti.', ball: pen, lv: 0, k: 'tiao', tries: 3, need: 1, ok: (k) => k.goal, prize: 60 },
+  { id: 'c2', name: 'Alvo na mira', desc: 'Acerte 3 alvos. Sem goleiro.', ball: pen, lv: -1, targets: 1, tries: 8, need: 3, ok: (k) => k.target, prize: 80 },
+  { id: 'c3', name: 'Rente à grama', desc: 'Faça 2 gols rasteiros no canto.', ball: pen, lv: 0, k: 'tiao', tries: 5, need: 2, ok: (k) => k.goal && k.y < 0.6 && Math.abs(k.x) > 2.2, prize: 90 },
+  { id: 'c4', name: 'Na gaveta', desc: 'Coloque 1 bola no ângulo superior.', ball: pen, lv: 1, k: 'tiao', tries: 5, need: 1, ok: (k) => k.goal && k.gaveta, prize: 100 },
+  { id: 'c5', name: 'Por cima deles', desc: 'Faça 1 gol passando a bola por cima da barreira.', ball: { x: -2.5, z: 20 }, wall: 3, lv: 0, k: 'tiao', tries: 5, need: 1, ok: (k) => k.goal && k.over, prize: 120 },
+  { id: 'c6', name: 'Três na conta', desc: 'Faça 3 gols seguidos.', ball: pen, lv: 1, k: 'iara', tries: 7, need: 3, row: true, ok: (k) => k.goal, prize: 140 },
+  { id: 'c7', name: 'Com veneno', desc: 'Faça 2 gols com pelo menos 70 cm de curva.', ball: { x: 3, z: 20 }, wall: 3, lv: 1, k: 'tiao', tries: 6, need: 2, ok: (k) => k.goal && k.bend >= 0.7, prize: 160 },
+  { id: 'c8', name: 'Sangue frio', desc: 'Marque 1 gol de cavadinha.', ball: pen, lv: 2, k: 'iara', tries: 5, need: 1, ok: (k) => k.goal && k.type === 'cavadinha', prize: 160 },
+  { id: 'c9', name: 'Por baixo', desc: 'A barreira pula. Faça 1 gol rasteiro por baixo dela.', ball: { x: -1.5, z: 19 }, wall: 5, lv: 1, k: 'beto', tries: 6, need: 1, ok: (k) => k.goal && k.under, prize: 180 },
+  { id: 'c10', name: 'Bomba', desc: 'Faça 2 gols acima de 110 km/h.', ball: { x: 1.5, z: 22 }, wall: 2, lv: 1, k: 'tiao', tries: 6, need: 2, ok: (k) => k.goal && k.kmh >= 110, prize: 200 },
+  { id: 'c11', name: 'Contorno', desc: 'Faça 1 gol dando a volta por fora da barreira.', ball: { x: -5, z: 22 }, wall: 4, jump: true, lv: 1, k: 'tiao', tries: 6, need: 1, ok: (k) => k.goal && k.around, prize: 220 },
+  { id: 'c12', name: 'Folha seca', desc: 'Faça 2 gols de folha seca.', ball: { x: -2, z: 24 }, wall: 4, lv: 2, k: 'beto', tries: 7, need: 2, ok: (k) => k.goal && k.type === 'folha', prize: 260 },
+  { id: 'c13', name: 'Noite de chuva', desc: 'Faça 2 gols de falta no gramado molhado.', ball: { x: 5, z: 21 }, wall: 4, lv: 2, k: 'iara', env: { time: 'noite', weather: 'chuva' }, tries: 6, need: 2, ok: (k) => k.goal, prize: 280 },
+  { id: 'c14', name: 'O Polvo', desc: 'Vença O Polvo 3 vezes em 5 pênaltis.', ball: pen, lv: 2, k: 'polvo', tries: 5, need: 3, ok: (k) => k.goal, prize: 320 },
+  { id: 'c15', name: 'Do meio da rua', desc: 'Faça 1 gol a 32 metros.', ball: { x: 0, z: 32 }, wall: 3, lv: 2, k: 'tiao', tries: 6, need: 1, ok: (k) => k.goal, prize: 340 },
+  { id: 'c16', name: 'Vento contra', desc: 'Faça 2 gols com vento forte de lado.', ball: { x: 0, z: 23 }, wall: 4, lv: 2, k: 'valdir', wind: 9, tries: 7, need: 2, ok: (k) => k.goal, prize: 380 },
+  { id: 'c17', name: 'Duas gavetas', desc: 'Coloque 2 bolas no ângulo contra goleiro profissional.', ball: pen, lv: 3, k: 'beto', tries: 7, need: 2, ok: (k) => k.goal && k.gaveta, prize: 450 },
+  { id: 'c18', name: 'A Redoma', desc: 'Faça 2 gols de falta em Áurea Redoma.', ball: { x: -3, z: 21 }, wall: 5, lv: 2, k: 'aurea', env: { time: 'noite', weather: 'limpo' }, tries: 8, need: 2, ok: (k) => k.goal, prize: 800 },
+];
+
+export const MISSIONS = [
+  { id: 'gols', ev: 'goal', n: 8, t: 'Faça 8 gols', c: 80 }, { id: 'pen', ev: 'goalPen', n: 5, t: 'Faça 5 gols de pênalti', c: 70 },
+  { id: 'fk', ev: 'goalFk', n: 4, t: 'Faça 4 gols de falta', c: 90 }, { id: 'gav', ev: 'gaveta', n: 2, t: 'Coloque 2 bolas na gaveta', c: 100 },
+  { id: 'curva', ev: 'type:curva', n: 3, t: 'Marque 3 vezes com chute de curva', c: 90 }, { id: 'folha', ev: 'type:folha', n: 2, t: 'Marque 2 vezes de folha seca', c: 100 },
+  { id: 'cava', ev: 'type:cavadinha', n: 1, t: 'Marque de cavadinha', c: 90 }, { id: 'def', ev: 'mySave', n: 3, t: 'Defenda 3 cobranças', c: 80 },
+  { id: 'vit', ev: 'win', n: 1, t: 'Vença uma disputa de pênaltis', c: 100 }, { id: 'alvo', ev: 'target', n: 6, t: 'Acerte 6 alvos', c: 70 },
+  { id: 'over', ev: 'over', n: 2, t: 'Faça 2 gols por cima da barreira', c: 100 }, { id: 'chutes', ev: 'kick', n: 20, t: 'Bata 20 cobranças', c: 60 },
+];
+export const ACHIEVEMENTS = [
+  { id: 'a1', name: 'Primeiro grito', desc: 'Faça seu primeiro gol', p: (s) => [s.goals, 1], c: 30 },
+  { id: 'a2', name: 'Artilheiro', desc: 'Faça 50 gols', p: (s) => [s.goals, 50], c: 200 },
+  { id: 'a3', name: 'Centurião', desc: 'Faça 200 gols', p: (s) => [s.goals, 200], c: 600 },
+  { id: 'a4', name: 'Onde a coruja dorme', desc: 'Coloque 10 bolas na gaveta', p: (s) => [s.gaveta, 10], c: 200 },
+  { id: 'a5', name: 'Embalado', desc: 'Faça 5 gols seguidos', p: (s) => [s.bestStreak, 5], c: 120 },
+  { id: 'a6', name: 'Imparável', desc: 'Faça 10 gols seguidos', p: (s) => [s.bestStreak, 10], c: 350 },
+  { id: 'a7', name: 'Cobrador oficial', desc: 'Faça 25 gols de falta', p: (s) => [s.fkGoals, 25], c: 300 },
+  { id: 'a8', name: 'Do meio da rua', desc: 'Faça um gol a mais de 30 metros', p: (s) => [Math.floor(s.farGoal), 30], c: 200 },
+  { id: 'a9', name: 'Radar quebrado', desc: 'Faça um gol a mais de 120 km/h', p: (s) => [Math.floor(s.topSpeed), 120], c: 200 },
+  { id: 'a10', name: 'Veneno puro', desc: 'Faça um gol com 2 metros de curva', p: (s) => [Math.floor(s.topBend * 10) / 10, 2], c: 250 },
+  { id: 'a11', name: 'Abusado', desc: 'Faça 5 gols de cavadinha', p: (s) => [s.byType.cavadinha.g, 5], c: 200 },
+  { id: 'a12', name: 'Herdeiro da folha seca', desc: 'Faça 15 gols de folha seca', p: (s) => [s.byType.folha.g, 15], c: 400 },
+  { id: 'a13', name: 'Repertório completo', desc: 'Marque com os 6 tipos de chute', p: (s) => [Object.values(s.byType).filter((t) => t.g).length, 6], c: 250 },
+  { id: 'a14', name: 'Paredão', desc: 'Defenda 15 cobranças', p: (s) => [s.mySaves, 15], c: 200 },
+  { id: 'a15', name: 'Mata-mata', desc: 'Vença 5 disputas de pênaltis', p: (s) => [s.wins, 5], c: 250 },
+  { id: 'a16', name: 'Taça na mão', desc: 'Conquiste a copa', p: (s) => [s.cups, 1], c: 600 },
+  { id: 'a17', name: 'Mestre dos desafios', desc: 'Complete os 18 desafios', p: (s, st) => [Object.keys(st.challenges).length, 18], c: 1000 },
+  { id: 'a18', name: 'Resistente', desc: 'Chegue à fase 10 na série de faltas', p: (s) => [s.bestSeries, 10], c: 400 },
+];

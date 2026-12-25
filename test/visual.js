@@ -1,0 +1,31 @@
+import * as THREE from 'three';
+import { World, QUALITY } from '../src/world.js';
+import { Kicker, KeeperRig, WallMan } from '../src/human.js';
+import { Keeper } from '../src/keeper.js';
+import { KEEPERS, SKINS } from '../src/data.js';
+import { autoWall } from '../src/physics.js';
+import { FX } from '../src/fx.js';
+import { ballCanvas, toTex } from '../src/tex.js';
+const c = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true }); r.setSize(innerWidth, innerHeight, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 1200);
+const w = new World(scene, r); const fx = new FX(scene);
+const kit = { pat: 'stripes', a: '#ffd21f', b: '#0f8a56', shorts: '#1d3fc4', socks: '#ffffff', boots: { a: '#ff4a1f', b: '#ffd21f' }, number: 10, name: 'DIDI' };
+const look = { skinC: SKINS[3], hair: 'short', hairC: '#17100d', beard: 'goatee', acc: 'none', extra: 'none' };
+const kc = new Kicker(look, kit); scene.add(kc.group);
+const kd = KEEPERS[0]; const mkK = (k) => new KeeperRig({ ...k.look, skinC: SKINS[k.look.skin], accC: k.kit.b, extra: 'none' }, { ...k.kit, number: 1, name: '', gloves: { a: '#f2f2ee', b: '#1d3fc4' }, boots: { a: '#18181b', b: '#fff' } });
+const ks = KEEPERS.map(mkK); ks.forEach((k) => scene.add(k.group));
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), new THREE.MeshStandardMaterial({ map: toTex(ballCanvas('classica')), roughness: 0.35, envMapIntensity: 0.7 })); ball.castShadow = true; scene.add(ball);
+const men = []; let built = '';
+window.shot = (o) => {
+  const key = o.st + o.q; if (key !== built) { w.build(o.st || 'vila', QUALITY[o.q || 'med'], { a: '#ffd21f', b: '#0f8a56' }); w.setBlades(QUALITY[o.q || 'med'].blades); w.setShadow(QUALITY[o.q||'med'].shadow); built = key; w.board({ l: 'VOC', r: 'SER', sl: 2, sr: 1 }); }
+  w.setGrass(o.g || 'listrado'); w.setSky(o.t || 'dia', o.w || 'limpo'); r.toneMappingExposure = w.exposure;
+  const b = o.ball || { x: 0, z: 11 }; ball.position.set(b.x, 0.11, b.z); w.focus(b); w.uEx.value = o.ex || 0;
+  kc.reset(b, o.foot || 'R', 0); kc.update(1, o.kt ?? null, o.mood ? { id: o.mood, t: o.mt } : null);
+  men.splice(0).forEach((m) => m.h.dispose()); if (o.wall) autoWall(b, o.wall).forEach((m) => { m.yaw = Math.atan2(b.x - m.x, b.z - m.z); m.y = o.jump || 0; const q = new WallMan({ ...look, skinC: SKINS[(Math.random() * 6) | 0] }, { ...kit, a: '#a3152f', b: '#fff', pat: 'solid', shorts: '#fff', socks: '#a3152f', number: 5, name: '' }); scene.add(q.group); q.update(m, 1); men.push(q); });
+  ks.forEach((k, i) => { k.group.visible = o.line ? true : i === (o.k || 0); const K = new Keeper(); K.reset({ mode: 'pen', ball: b }); if (o.line) { K.hip.x = (i - 2.5) * 1.35; K.home = K.x = K.hip.x; K.z = K.hip.z = 0.6; for (let q = 0; q < 9; q++) K.update(1 / 60); } if (o.dive) { K.kick(0); K.manual = true; K.commit(...o.dive); for (let q = 0; q < o.dt * 240; q++) K.update(1 / 240); } k.update(K, 1, null); });
+  if (o.net) for (let i = 0; i < 6; i++) w.updateNet(0.016, o.net, true); if (o.net) ball.position.copy(o.net);
+  cam.fov = o.fov || 32; cam.position.set(...o.p); cam.lookAt(...o.l); cam.updateProjectionMatrix(); w.time = 3; w.uT.value = 3;
+  r.render(scene, cam); return r.info.render.triangles + ' tris ' + r.info.render.calls + ' calls crowd ' + w.crowdN;
+};
+Promise.all([document.fonts.load('900 40px Saira'),document.fonts.load('800 40px Saira')]).then(()=>{window.ready = true;});

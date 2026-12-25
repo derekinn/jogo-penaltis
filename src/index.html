@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Folha Seca</title>
+<meta name="claude:search" content="Folha Seca é um jogo de futebol 3D de cobranças de pênalti e falta, em português. A pessoa arrasta a bola na direção do gol para controlar direção, força, altura e curva, enfrenta goleiros com IA, monta a barreira, completa desafios e personaliza jogador, bola e estádio. Visual colorido de estádio brasileiro com torcida, no estilo de um jogo arcade de futebol (penalty shootout, free kick).">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1533b5">
+<style>
+@font-face{font-family:Saira;src:url(data:font/woff2;base64,/*FONT*/) format('woff2');font-weight:100 900;font-stretch:50% 125%;font-display:block}
+/*CSS*/
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Campo de jogo"></canvas>
+<div id="fade"></div>
+<div id="hud" hidden>
+  <div id="score"></div>
+  <div id="chips"></div>
+  <div id="corner"><button id="bReplay" class="ib" data-act="replay" aria-label="Rever última cobrança" title="Rever última cobrança (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="bEdit" class="ib" data-act="edit" aria-label="Ajustar cobrança" title="Ajustar cobrança"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7M16 4v6M10 14v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="ib" data-act="pause" aria-label="Pausar" title="Pausar (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
+  <div id="meter" hidden><div class="pw"><i id="mSweet"></i><b id="mPow"></b></div><dl><div><dt>Força</dt><dd id="mP">0%</dd></div><div><dt>Precisão</dt><dd id="mQ">0%</dd></div><div><dt>Curva</dt><dd id="mC">0</dd></div></dl><p id="mW"></p></div>
+  <div id="bottom">
+    <div id="contact" role="slider" tabindex="0" aria-label="Ponto de contato na bola" aria-valuetext="centro" title="Ponto de contato: embaixo sobe a bola, em cima abaixa, dos lados dá efeito"><canvas width="152" height="152"></canvas><i></i></div>
+    <div id="shots" role="radiogroup" aria-label="Tipo de chute"></div>
+  </div>
+  <p id="tip"></p>
+  <div id="hint" hidden><i></i><span>Arraste a bola até o gol</span></div>
+  <div id="rep" hidden><strong>Replay</strong><span>Toque para pular</span></div>
+</div>
+<div id="splash" aria-live="polite"></div>
+<div id="menu"><div class="slab"></div>
+  <div class="mcol">
+    <h1 class="wm" aria-label="Folha Seca"><svg viewBox="-34 0 690 262" aria-hidden="true"><defs><path id="wp" d="M8,168 C 120,86 250,58 372,84 S 560,170 612,250"/></defs><path d="M8,192 C 120,110 250,82 366,108 S 520,176 574,236" class="tr"/><text><textPath href="#wp" startOffset="0" textLength="560" lengthAdjust="spacingAndGlyphs">Folha Seca</textPath></text><g id="wball" transform="translate(604 236)"></g></svg></h1>
+    <nav id="nav"></nav>
+  </div>
+  <div id="mInfo"></div>
+</div>
+<section id="panel" hidden></section>
+<div id="wallet" hidden></div>
+<div id="modal" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="wipe"><i></i><i></i></div>
+<div id="load"><p>Preparando o gramado</p><div><i></i></div></div>
+<script>/*THREE*/</script>
+<script>
+/*GAME*/
+</script>
+</body>
+</html>

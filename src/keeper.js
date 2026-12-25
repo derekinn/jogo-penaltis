@@ -1,0 +1,225 @@
+// Goleiro: percepção com atraso e ruído, decisão e cinemática do salto.
+// Ele só enxerga posição, velocidade e (em parte) rotação da bola após o seu tempo de reação;
+// antes do chute, apenas a linguagem corporal do batedor e o histórico de cantos.
+import { clamp, lerp, smooth, gauss, rand, v3 } from './util.js';
+import { GOAL, KM } from './physics.js';
+
+export const LEVELS = [
+  { id: 0, name: 'Fácil', react: 0.42, noise: 0.95, speed: 3.5, guess: 0.4, read: 0.36, spin: 0, err: 0.17, late: 0.16, posErr: 0.55, mult: 1 },
+  { id: 1, name: 'Normal', react: 0.32, noise: 0.55, speed: 4.2, guess: 0.58, read: 0.5, spin: 0.25, err: 0.09, late: 0.08, posErr: 0.3, mult: 1.4 },
+  { id: 2, name: 'Difícil', react: 0.255, noise: 0.32, speed: 4.75, guess: 0.68, read: 0.6, spin: 0.55, err: 0.045, late: 0.03, posErr: 0.14, mult: 1.9 },
+  { id: 3, name: 'Profissional', react: 0.205, noise: 0.19, speed: 5.25, guess: 0.74, read: 0.7, spin: 0.85, err: 0.02, late: 0, posErr: 0.05, mult: 2.6 },
+];
+
+// Quando a pessoa controla o goleiro. slow: câmera lenta; pace: rapidez do salto;
+// help: quanto o salto se corrige rumo à bola; rad: distância (m) até onde essa ajuda vale; noise: erro do círculo de aviso
+export const DEFEND = [
+  { slow: 0.3, pace: 1.7, help: 0.75, rad: 1.7, noise: 0.08 },
+  { slow: 0.33, pace: 1.55, help: 0.62, rad: 1.5, noise: 0.14 },
+  { slow: 0.36, pace: 1.45, help: 0.52, rad: 1.3, noise: 0.22 },
+  { slow: 0.4, pace: 1.38, help: 0.44, rad: 1.15, noise: 0.3 },
+];
+// Ponto em que a bola cruza a linha do goleiro, já contando o efeito
+export function arrival(b, z = 0.3) {
+  const dz = b.p.z - z; if (dz <= 0 || b.v.z > -1) return null;
+  const tt = (dz / -b.v.z) * (1 + 0.00625 * dz), ax = KM * b.w.y * b.v.z, ay = -9.81 - KM * b.w.x * b.v.z;
+  let y = b.p.y + b.v.y * tt + 0.5 * ay * tt * tt; if (y < 0.12) y = 0.12;
+  return { x: b.p.x + b.v.x * tt + 0.5 * ax * tt * tt, y, tt };
+}
+
+const SHO = 0.5, ARM = 0.72;
+
+export class Keeper {
+  constructor(attr = { reflex: 60, reach: 60, pos: 60 }, level = 1) {
+    this.setup(attr, level);
+    this.reset({ mode: 'pen', ball: { x: 0, z: 11 } });
+  }
+  setup(attr, level) {
+    this.lv = level;
+    const L = LEVELS[level], q = (a) => (a - 60) / 40;     // -1..1 em torno da média
+    this.level = L; this.attr = attr;
+    this.react = L.react * (1 - 0.16 * q(attr.reflex));
+    this.speed = L.speed * (1 + 0.07 * q(attr.reflex));
+    this.L = 1.2 * (1 + 0.075 * q(attr.reach));
+    this.arm = ARM * (1 + 0.09 * q(attr.reach));
+    this.hipMax = 1.32 + 0.12 * q(attr.reach);
+    this.noise = L.noise * (1 - 0.22 * q(attr.pos));
+    this.posErr = L.posErr * (1 - 0.3 * q(attr.pos));
+    this.handR = 0.135 * (1 + 0.1 * q(attr.reach));
+  }
+  // Posiciona o goleiro antes da cobrança.
+  reset({ mode, ball, wall, tendency }) {
+    this.mode = mode; this.tendency = tendency || [1, 1, 1];
+    let x = 0, z = 0.28;
+    if (mode === 'fk') {
+      // fica no lado que a barreira deixa aberto, na bissetriz do ângulo da bola
+      const side = wall && wall.length ? Math.sign(wall.reduce((s, m) => s + (m.x - ball.x * (m.z / ball.z)), 0)) : 0;
+      x = clamp(ball.x * 0.06 - side * 0.55, -1.3, 1.3) + gauss() * this.posErr; z = 0.55;
+    } else x = gauss() * this.posErr * 0.25;
+    this.home = x; this.x = x;
+    this.hip = v3(x, 0.84, z); this.vel = v3(); this.z = z;
+    this.phi = 0; this.state = 'ready'; this.t = 0; this.k = -1; this.dive = null; this.est = null; this.tr = 0;
+    this.hl = v3(x + 0.5, 0.92, z + 0.36); this.hr = v3(x - 0.5, 0.92, z + 0.36);
+    this.fl = v3(x + 0.3, 0.06, z); this.fr = v3(x - 0.3, 0.06, z);
+    this.touched = false; this.manual = false; this.shuffleV = 0;
+    return this;
+  }
+  // Momento do contato com a bola. cue = leitura (ruidosa) do corpo do batedor.
+  kick(cueX, slow) {
+    this.k = 0;
+    const fk = this.mode === 'fk', n = this.noise * (fk ? 1.55 : 1);
+    this.err = { x: gauss() * n, y: gauss() * n * 0.7 };
+    // na falta a barreira encobre a bola nos primeiros instantes
+    this.tr = Math.max(0.12, this.react + rand(-0.03, 0.04) + Math.random() * this.level.late + (fk ? 0.16 : 0));
+    this.pace = fk ? 0.77 : 1.06 + 0.05 * this.lv;
+    this.tim = fk ? gauss() * 0.085 * (1.15 - 0.2 * this.lv) : 0;
+    this.guess = null;
+    if (this.mode === 'pen' && !this.manual && Math.random() < this.level.guess) {
+      const w = this.tendency, sum = w[0] + w[1] + w[2];
+      let side;
+      if (Math.random() < this.level.read && Math.abs(cueX) > 0.9) side = Math.sign(cueX);
+      else { const r = Math.random() * sum; side = r < w[0] ? -1 : r < w[0] + w[1] * 0.5 ? 0 : 1; }
+      this.guess = { t: rand(0.0, 0.12), side, y: rand(0.35, 1.7), x: rand(2.1, 3.1) };
+      if (slow) this.guess.t *= 0.5;
+    }
+  }
+  // Estima o ponto de chegada com base no que está vendo agora.
+  look(b) {
+    const dz = b.p.z - this.z;
+    if (dz <= 0 || b.v.z > -1) return null;
+    const vz = -b.v.z, tt = (dz / vz) * (1 + 0.0125 * dz * 0.5), s = this.level.spin;
+    const ax = KM * (b.w.y * b.v.z) * s, ay = -9.81 + KM * (-b.w.x * b.v.z) * s;
+    let x = b.p.x + b.v.x * tt + 0.5 * ax * tt * tt, y = b.p.y + b.v.y * tt + 0.5 * ay * tt * tt;
+    if (y < 0.11) y = 0.11 + Math.min(0.5, Math.abs(y - 0.11) * 0.15);
+    const u = clamp(tt / 0.7, 0.15, 1.3);
+    return { x: x + this.err.x * u, y: Math.max(0.1, y + this.err.y * u), tt };
+  }
+  plan(tx, ty) {
+    tx = clamp(tx, -3.85, 3.85); ty = clamp(ty, 0.12, 2.65);
+    const x0 = this.hip.x, dx = Math.abs(tx - x0), s = Math.sign(tx - x0) || 1, L = this.L;
+    let phi = (Math.PI / 2) * smooth(dx / 1.75), yh = ty - Math.cos(phi) * L;
+    if (yh > this.hipMax) { phi = Math.min(phi, Math.acos(clamp((ty - this.hipMax) / L))); yh = this.hipMax; }
+    yh = Math.max(yh, dx < 0.6 ? 0.5 : 0.3);
+    const reach = Math.sin(phi) * L, xh = dx > reach ? tx - s * reach : x0;
+    const travel = Math.hypot(xh - x0, (yh - 0.84) * 0.7);
+    return { tx, ty, s, phi: phi * s, xh, yh, x0, y0: this.hip.y, dur: 0.11 + travel / (this.speed * (this.pace || 1)), t: 0 };
+  }
+  commit(tx, ty) {
+    if (this.state === 'dive') return;
+    this.dive = this.plan(tx, ty);
+    this.state = 'dive'; this.h0 = [{ ...this.hl }, { ...this.hr }];
+  }
+  // Salto pedido pela pessoa: aproxima do ponto real quando o toque foi perto
+  diveTo(tx, ty, b, D) {
+    const e = b && arrival(b, this.z);
+    if (e) { const d = Math.hypot(e.x - tx, e.y - ty), h = D.help * clamp((D.rad - d) / D.rad * 2); tx = lerp(tx, e.x, h); ty = lerp(ty, e.y, h); }
+    this.pace = D.pace; this.commit(tx, ty); if (e && this.dive) this.dive.dur = Math.max(this.dive.dur, e.tt * 0.88);   // não chega cedo demais
+  }
+  steer(tx, ty, rate) {
+    const d = this.dive; if (!d || d.t > d.dur * 1.4) return;
+    d.tx += clamp(tx - d.tx, -rate, rate); d.ty += clamp(ty - d.ty, -rate, rate);
+  }
+  update(dt, b) {
+    this.t += dt;
+    if (this.k >= 0) this.k += dt;
+    const px = this.hip.x, py = this.hip.y;
+    if (this.state === 'ready') this.ready(dt, b); else this.fly(dt, b);
+    this.vel.x = (this.hip.x - px) / dt; this.vel.y = (this.hip.y - py) / dt;
+  }
+  ready(dt, b) {
+    const live = b && this.k >= 0 && !b.scored && !b.out && !b.held;
+    let want = this.home + (this.k < 0 ? Math.sin(this.t * 1.7) * 0.12 : 0);
+    if (live && !this.manual) {
+      if (this.guess && this.k > this.guess.t) {
+        if (this.guess.side) { this.commit(this.guess.side * this.guess.x, this.guess.y); return; }
+        this.guess = null; this.tr += 0.02;
+      }
+      if (this.k > this.tr) {
+        const e = this.look(b);
+        if (e) {
+          this.est = e;
+          const wide = Math.abs(e.x) > GOAL.hw + 0.45 || e.y > GOAL.h + 0.5;
+          if (!wide) {
+            const p = this.plan(e.x, e.y);
+            if (e.tt <= p.dur + 0.05 + this.tim) { this.commit(e.x, e.y); return; }
+            want = clamp(e.x, -3, 3);
+          }
+        }
+      }
+    }
+    const mv = this.k >= 0 ? (this.mode === 'fk' ? 1.25 : 2.2) : 1.2;
+    this.shuffleV = lerp(this.shuffleV, clamp((want - this.hip.x) * 8, -mv, mv), 1 - Math.exp(-14 * dt));
+    this.hip.x += this.shuffleV * dt;
+    const x = this.hip.x, bob = this.k < 0 ? Math.sin(this.t * 6) * 0.018 : -0.03;
+    this.hip.y = lerp(this.hip.y, 0.84 + bob, 1 - Math.exp(-12 * dt));
+    const st = Math.sin(this.t * 13) * clamp(Math.abs(this.shuffleV) / 1.5) * 0.12;
+    const z = this.z, sw = Math.sin(this.t * 3) * 0.02;
+    Object.assign(this.hl, { x: x + 0.5, y: 0.92 + sw + bob, z: z + 0.36 });
+    Object.assign(this.hr, { x: x - 0.5, y: 0.92 - sw + bob, z: z + 0.36 });
+    Object.assign(this.fl, { x: x + 0.3 + st * 0.4, y: 0.06 + Math.max(0, st), z });
+    Object.assign(this.fr, { x: x - 0.3 + st * 0.4, y: 0.06 + Math.max(0, -st), z });
+    this.phi = lerp(this.phi, 0, 1 - Math.exp(-10 * dt));
+  }
+  fly(dt, b) {
+    const d = this.dive, H = this.hip; d.t += dt;
+    if (b && !this.manual && this.k > this.tr && !b.scored && !b.out && !b.touchT) {
+      const e = this.look(b);
+      if (e) this.steer(e.x, e.y, (this.mode === 'fk' ? 0.4 + this.lv * 0.22 : 0.7 + this.lv * 0.55) * dt);
+    }
+    const s = d.t / d.dur;
+    if (s < 1) {
+      H.x = lerp(d.x0, d.xh, Math.pow(s, 1.25));
+      H.y = lerp(d.y0, d.yh, Math.sin((s * Math.PI) / 2));
+      this.phi = d.phi * smooth(s * 1.12);
+      d.vx = (1.25 * (d.xh - d.x0)) / d.dur; d.vy = 0;
+    } else {
+      d.vy -= 9.81 * dt; H.y += d.vy * dt; H.x += d.vx * dt;
+      const low = Math.abs(d.phi) > 0.5 ? 0.2 : 0.5;
+      if (H.y < low) { H.y = low; d.vy = 0; d.vx *= Math.exp(-5 * dt); } else d.vx *= Math.exp(-1.2 * dt);
+      if (Math.abs(d.phi) > 0.5) this.phi = lerp(this.phi, d.s * 1.5, 1 - Math.exp(-6 * dt));
+    }
+    const u = { x: Math.sin(this.phi), y: Math.cos(this.phi) };
+    const sx = H.x + u.x * SHO, sy = H.y + u.y * SHO, k = smooth(s * 1.15);
+    const lead = d.s > 0 ? this.hl : this.hr, trail = d.s > 0 ? this.hr : this.hl;
+    const h0 = this.h0, a0 = d.s > 0 ? h0[0] : h0[1], b0 = d.s > 0 ? h0[1] : h0[0];
+    const far = Math.abs(d.tx - d.x0) > 2.6;
+    const post = smooth((s - 1.15) * 2);                 // depois da defesa, recolhe os braços
+    const place = (h, o, ox, oy, z) => {
+      let tx = lerp(o.x, d.tx + ox, k), ty = lerp(o.y, d.ty + oy, k);
+      tx = lerp(tx, sx + u.x * 0.55 + ox, post); ty = lerp(ty, sy + u.y * 0.55 + oy, post);
+      const dx = tx - sx, dy = ty - sy, l = Math.hypot(dx, dy), m = this.arm;
+      if (l > m) { tx = sx + (dx / l) * m; ty = sy + (dy / l) * m; }
+      h.x = tx; h.y = Math.max(0.08, ty); h.z = this.z + z;
+    };
+    place(lead, a0, 0, far ? 0 : -0.05, 0.22);
+    place(trail, b0, far ? -d.s * 0.2 : -d.s * 0.16, far ? 0.12 : 0.1, 0.24);
+    const fx = H.x - u.x * 0.82, fy = H.y - u.y * 0.8, sp = 0.17;
+    const grounded = Math.abs(d.phi) < 0.5;
+    const foot = (f, sg) => {
+      if (grounded) { f.x = lerp(f.x, H.x + sg * 0.26, 0.2); f.y = Math.max(0.06, H.y - 0.86); f.z = this.z; return; }
+      const kk = smooth(s * 1.6 - (sg === d.s ? 0.5 : 0));
+      f.x = lerp(f.x, fx + u.y * sg * sp, kk); f.y = Math.max(0.07, lerp(f.y, fy - u.x * sg * sp, kk)); f.z = this.z - 0.05;
+    };
+    foot(this.fl, 1); foot(this.fr, -1);
+  }
+  caps() {
+    const H = this.hip, ux = Math.sin(this.phi), uy = Math.cos(this.phi), z = H.z;
+    const P = (k) => ({ x: H.x + ux * k, y: H.y + uy * k, z });
+    const s = P(SHO), hd = P(0.76);
+    return [
+      { a: this.hl, b: this.hl, r: this.handR, hand: true },
+      { a: this.hr, b: this.hr, r: this.handR, hand: true },
+      { a: P(0), b: P(0.42), r: 0.18 },
+      { a: hd, b: hd, r: 0.125 },
+      { a: s, b: this.hl, r: 0.06 }, { a: s, b: this.hr, r: 0.06 },
+      { a: H, b: this.fl, r: 0.085 }, { a: H, b: this.fr, r: 0.085 },
+    ];
+  }
+  handle(speed) {
+    this.touched = true;
+    if (Math.random() < this.level.err * (speed > 24 ? 1.5 : 1)) return 'spill';
+    const two = Math.hypot(this.hl.x - this.hr.x, this.hl.y - this.hr.y) < 0.75;
+    const p = (1.15 - speed / 27) * (two ? 1 : 0.4) * (0.7 + 0.15 * this.level.id);
+    return Math.random() < p ? 'catch' : 'parry';
+  }
+}
