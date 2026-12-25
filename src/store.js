@@ -1,5 +1,5 @@
 // Progresso salvo em localStorage: moedas, XP, itens, estatísticas, missões e conquistas.
-import { SHOP, MISSIONS, ACHIEVEMENTS, KEEPERS, keeperById } from './data.js';
+import { SHOP, MISSIONS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById } from './data.js';
 import { SHOT_IDS } from './shots.js';
 import { mulberry, clamp } from './util.js';
 
@@ -12,14 +12,39 @@ const fresh = () => ({
   daily: { day: '', list: [] },
 });
 const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
+const listaDe = (c) => (c === 'keeper' ? KEEPERS : SHOP[c] || []);
+const ordenado = (v) => (Array.isArray(v) ? v.map(ordenado) : v && typeof v === 'object' ? Object.keys(v).sort().map((k) => [k, ordenado(v[k])]) : v);   // o banco devolve as chaves em outra ordem
+const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31 + c) | 0; } return t.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
   load() { let t = null; try { t = localStorage.getItem(KEY); if (t) this.s = merge(fresh(), JSON.parse(t)); } catch { this.ok = false; } this.daily(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
-  flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } },
+  flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
   reset() { this.s = fresh(); this.daily(); this.dirty = true; this.flush(); },
+  // ───── nuvem: o que viaja, sem os ajustes do aparelho ─────
+  pacote() { const { set, cfg, ...d } = this.s; return JSON.parse(JSON.stringify(d)); },
+  // assinatura do que importa: missões sorteadas e dicas já vistas mudam sozinhas e não contam como progresso novo
+  marca() { const { set, cfg, daily, tut, tutD, tend, ...d } = this.s; return resumo(ordenado(d)); },
+  temProgresso(s = this.s) { return s.st.kicks > 0 || s.st.mySaves > 0 || s.coins !== 150 || Object.values(s.owned).some((l) => l.length); },
+  // tudo que vem de fora é remontado campo a campo: nada desconhecido entra no jogo
+  limpo(x) {
+    const o = fresh(), obj = (v) => (v && typeof v === 'object' ? v : {}), num = (v, d = 0, a = 0, b = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d), int = (...a) => Math.round(num(...a)), tem = (l, id) => l.some((i) => i.id === id);
+    x = obj(x); o.coins = int(x.coins); o.xp = int(x.xp, 0, 0, 1e7); o.seen = int(x.seen); const E = obj(x.equip), S = obj(x.st), W = obj(x.owned);
+    for (const c of [...Object.keys(SHOP), 'keeper']) if (Array.isArray(W[c])) { const l = listaDe(c).filter((i) => W[c].includes(i.id)).map((i) => i.id); if (l.length) o.owned[c] = l; }
+    for (const c of CHALLENGES) { const n = int(obj(x.challenges)[c.id], 0, 0, 3); if (n) o.challenges[c.id] = n; }
+    for (const a of ACHIEVEMENTS) if (obj(x.done)[a.id]) o.done[a.id] = 1;
+    for (const [k, d] of Object.entries(o.equip)) { const v = E[k]; if (k === 'number') o.equip[k] = int(v, d, 0, 99); else if (k === 'skin') o.equip[k] = int(v, d, 0, SKINS.length - 1); else if (k === 'name') { if (typeof v === 'string') o.equip[k] = v.slice(0, 12); } else if (k === 'foot') o.equip[k] = v === 'L' ? 'L' : 'R'; else if (typeof d === 'string' && d[0] === '#') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (tem(k === 'time' ? TIMES : k === 'weather' ? WEATHERS : listaDe(k === 'gkPat' ? 'pat' : k), v)) o.equip[k] = v; }
+    for (const k in o.st) if (k !== 'byType') o.st[k] = num(S[k]); for (const k of SHOT_IDS) { const t = obj(obj(S.byType)[k]); o.st.byType[k] = { n: int(t.n), g: int(t.g) }; }
+    if (Array.isArray(x.tend)) o.tend = o.tend.map((d, i) => num(x.tend[i], d, 0, 100));
+    if (Array.isArray(x.history)) o.history = x.history.slice(0, 60).map(obj).filter((h) => SHOT_IDS.includes(h.t) && ['gol', 'defesa', 'barreira', 'trave', 'fora'].includes(h.r)).map((h) => ({ d: num(h.d, 0, 0, 1e14), t: h.t, r: h.r, m: num(h.m), v: num(h.v), fk: h.fk ? 1 : 0, x: num(h.x, 0, -99, 99), y: num(h.y, 0, -99, 99) }));
+    const D = obj(x.daily); if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(D.day) && Array.isArray(D.list) && D.list.length === 3 && D.list.every((m) => tem(MISSIONS, m?.id))) o.daily = { day: D.day, list: D.list.map((m) => ({ id: m.id, n: num(m.n, 0, 0, 999), got: !!m.got })) };
+    if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD']) if (x[k]) o[k] = int(x[k]); return o;
+  },
+  trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
+  // itens apenas experimentados na loja não ficam equipados
+  vestir() { const e = this.s.equip, d = fresh().equip; for (const cat of Object.keys(SHOP)) if (!SHOP[cat].some((i) => i.id === e[cat]) || !this.has(cat, e[cat])) e[cat] = d[cat]; if (!this.has('keeper', e.keeper)) this.setKeeper('tiao'); },
   // níveis
   level(xp = this.s.xp) { let l = 1, need = 120, x = xp; while (x >= need) { x -= need; l++; need = 120 + (l - 1) * 55; } return { l, x, need }; },
   add(coins, xp) { const a = this.level().l; this.s.coins += Math.round(coins); this.s.xp += Math.round(xp); const b = this.level().l, ev = []; for (let l = a + 1; l <= b; l++) { const c = 40 + l * 10; this.s.coins += c; ev.push({ kind: 'level', l, c }); } this.save(); return ev; },

@@ -57,6 +57,11 @@ nav button em{font-style:normal;font-size:15px;font-weight:700;background:var(--
 .step{display:flex;align-items:center;gap:4px}.step button{width:46px;height:44px;border-radius:4px;background:#e3e8e3;font-size:24px;font-weight:700;line-height:1}.step b{min-width:34px;text-align:center;font-size:21px;font-variant-numeric:tabular-nums}
 input[type=text],input[type=number]{height:46px;border:2px solid var(--line);border-radius:4px;padding:0 12px;font-weight:650;font-size:17px;background:#fff;width:100%;user-select:text;-webkit-user-select:text}
 
+.nuv{display:grid;gap:9px}.nuv h3,.nuv p.sub{margin:0}.nuv p:empty,.erro:empty{display:none}.nuv .two{gap:8px}.nuv .two .btn{padding:0 10px}
+output.cod{background:var(--ink);color:var(--can);border-radius:4px;padding:11px 10px;text-align:center;font-weight:800;font-size:clamp(24px,7.4vw,31px);font-stretch:84%;line-height:1.1;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text;white-space:nowrap}strong.cod{white-space:nowrap}
+#icod{text-transform:uppercase;font-size:22px;height:52px}.erro{color:#b5241a;font-weight:650;line-height:1.25}
+.qual>div{background:#fff;border-radius:4px;padding:12px;display:grid;gap:10px;align-content:space-between}.qual h3{font-size:20px;line-height:1.1}.qual dl{display:grid;gap:3px;margin:0}.qual dl div{display:flex;justify-content:space-between;gap:8px;font-weight:600}.qual dt{color:var(--mut)}.qual dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}.qual .btn{padding:0 8px;font-size:17px;box-shadow:none;background:var(--can)}
+
 /* seleção de adversário e goleiro */
 .teams{display:grid;gap:3px}.teams button{display:grid;grid-template-columns:38px 1fr auto;gap:13px;align-items:center;text-align:left;padding:7px 12px 7px 8px;min-height:54px;font-weight:700;font-size:18.5px;border-radius:4px;background:#fff}.teams button small{display:block;font-weight:500;color:var(--mut);font-size:14.5px;line-height:1.2}.teams button[aria-pressed=true]{background:var(--cob);color:#fff}.teams button[aria-pressed=true] small{color:#cbd5ff}
 .teams img,.teams .av{width:38px;height:40px;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);object-fit:cover}
