@@ -187,8 +187,8 @@ export function step(b, dt, W) {
 
 // Resolve a velocidade inicial para que a bola chegue ao alvo com a velocidade horizontal pedida.
 export function solve(p0, target, vh, spin, opt = {}) {
-  const d = Math.hypot(target.x - p0.x, p0.z);
-  let az = Math.atan2(target.x - p0.x, p0.z), vy = opt.ground ? 0.25 : (target.y - p0.y) * vh / d + 4.9 * d / vh;
+  const zt = target.z || 0, d = Math.hypot(target.x - p0.x, p0.z - zt);   // z > 0: a bola quica antes do gol
+  let az = Math.atan2(target.x - p0.x, p0.z - zt), vy = opt.ground ? 0.25 : (target.y - p0.y) * vh / d + 4.9 * d / vh;
   const W = { solids: false, wet: opt.wet };
   const cap = vh * (opt.loft || 0.75);
   for (let i = 0; i < 14; i++) {
@@ -197,13 +197,13 @@ export function solve(p0, target, vh, spin, opt = {}) {
     b.v = { x: Math.sin(az) * vh, y: vy, z: -Math.cos(az) * vh };
     b.w = { ...spin };
     let n = 0, px = 0, py = 0, pz = 0;
-    while (b.p.z > 0 && n++ < 480) {
+    while (b.p.z > zt && n++ < 480) {
       px = b.p.x; py = b.p.y; pz = b.p.z;
       air(b, 1 / 120, W);
       if (opt.ground) ground(b, 1 / 120, W);
       if (b.v.z > -0.5) break;
     }
-    const k = b.p.z < 0 ? pz / (pz - b.p.z) : 1;
+    const k = b.p.z < zt ? (pz - zt) / (pz - b.p.z) : 1;
     const ex = target.x - (px + (b.p.x - px) * k), ey = target.y - (py + (b.p.y - py) * k);
     if (Math.abs(ex) < 0.01 && (opt.ground || Math.abs(ey) < 0.01)) break;
     az += clamp(ex / d, -0.2, 0.2) * 0.9; vy += clamp(ey / Math.max(b.t, 0.2), -4, 4) * 0.9;

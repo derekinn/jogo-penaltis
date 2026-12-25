@@ -1,5 +1,5 @@
 // Tipos de chute e interpretação do gesto de arrasto.
-import { clamp, inv, lerp, gauss, rand } from './util.js';
+import { clamp, inv, lerp, gauss, rand, smooth } from './util.js';
 import { R, solve } from './physics.js';
 
 // v: velocidade horizontal (m/s) em 0% e 100% de força; sweet: faixa ideal de força
@@ -21,8 +21,8 @@ export class Gesture {
     const last = P[P.length - 1];
     if (last.r > 8) {
       let da = a - last.a; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
-      const side = Math.abs(da) * r, dr = Math.abs(r - last.r);
-      if (side > dr * 2.2) for (const p of P) p.a += da * 0.8;     // deslizar de lado = mirar, não curvar
+      // deslizar de lado ou voltar o dedo é corrigir a mira: o traço inteiro gira junto. Só avançar fazendo arco dá curva.
+      const dr = r - last.r, k = dr <= 0 ? 1 : smooth(inv(0.9, 1.7, Math.abs(da) * r / dr)); if (k) for (const p of P) p.a += da * k;
     }
     while (P.length > 1 && P[P.length - 1].r >= r) P.pop();
     P.push({ r, a }); this.x = x; this.y = y; this.len = r;
@@ -41,7 +41,8 @@ export class Gesture {
   }
 }
 
-export const bowToSpin = (bow) => Math.sign(bow) * clamp((Math.abs(bow) - 0.025) / 0.16);
+// o polegar já se move em arco: nos chutes que não são de curva, a folga é maior
+export const bowToSpin = (bow, id = 'curva') => Math.sign(bow) * clamp((Math.abs(bow) - (id === 'curva' ? 0.025 : 0.06)) / 0.15);
 
 // Qualidade 0..1 a partir da execução exigida por cada chute.
 export function quality(id, { power, spin, jitter, hold, tempo, contact, lockErr = 0 }) {
@@ -70,7 +71,7 @@ export function buildShot(id, p0, target, power, spin, contact, env = {}) {
   const vh = lerp(s.v[0], s.v[1], clamp(power, 0, 1.08)) * (1 + 0.13 * cy);
   const sy = clamp(spin * s.curve + -cx * 0.45 * Math.max(0.35, s.curve), -1.45, 1.45) * 58;
   const w = { x: -(s.top + cy * 16), y: sy, z: 0 };
-  const t = { x: target.x, y: s.ground ? R : Math.max(R, target.y) };
+  const t = { x: target.x, y: s.ground ? R : Math.max(R, target.y), z: s.ground ? 0 : target.z || 0 };
   const v = solve(p0, t, vh, w, { ground: s.ground, wet: env.wet, loft: s.loft * (1 - 0.15 * cy) });
   return { id, v, w, target: t, vh, power, spin };
 }

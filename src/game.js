@@ -199,7 +199,7 @@ export class Game {
   mark(x, y) { const q = this.onGoal(x, y); if (!q) return; if (this.lock && Math.hypot(q.x - this.lock.x, q.y - this.lock.y) < 0.45) this.lock = null; else this.lock = { x: clamp(q.x, -3.45, 3.45), y: clamp(q.y, 0.2, 2.24) }; this.fx.setLock(this.lock); sfx.click(); this.ui.lock(this.lock); }
   down(x, y, id) {
     if (this.phase === 'aim') {
-      if (this.nearBall(x, y) && this.t > 0.15) { this.pid = id; const b = this.proj(this.bp); this.cs.p.copy(this.ct.p); this.cs.l.copy(this.ct.l); this.cs.f = this.ct.f; this.g = new Gesture(b.x, b.y); this.g.add(x, y); this.in = null; this.canvas.style.cursor = 'grabbing'; this.ui.drag(true); this.read(); return; }
+      if (this.nearBall(x, y) && this.t > 0.15) { this.pid = id; const b = this.proj(this.bp); this.cs.p.copy(this.ct.p); this.cs.l.copy(this.ct.l); this.cs.f = this.ct.f; this.g = new Gesture(b.x, b.y); this.sp = 0; this.g.add(x, y); this.in = null; this.canvas.style.cursor = 'grabbing'; this.ui.drag(true); this.read(); return; }
       this.orb = { id, x, y, on: false };   // toque no gol marca o canto; arrastar fora da bola gira a câmera
     } else if (this.phase.startsWith('def')) this.guideDive(x, y, true);
     else if (this.phase === 'replay') this.endReplay(); else if (this.phase === 'result' && this.t > 0.9) this.after(true); else if (this.phase === 'menu') { if (this.menuCam === 'cfg') { this.cd = this.pickCfg(x, y); if (typeof this.cd === 'number') this.ui.man = this.cd; } else this.dr = x; }
@@ -209,20 +209,27 @@ export class Game {
     if (first && K.state === 'ready') { K.diveTo(tx, ty, this.ball, DEFEND[this.ses.level]); sfx.step(); } else if (K.state === 'dive') K.steer(tx, ty, 0.06); }
   cancel() { this.g = null; this.in = null; this.fx.hideAim(); this.ui.drag(false); }
   // Interpreta o arrasto atual
-  read() {
+  read(dt = 0) {
     const g = this.g, b = this.proj(this.bp), top = this.proj({ x: 0, y: GOAL.h, z: 0 }), side = this.proj({ x: GOAL.hw, y: GOAL.h, z: 0 }), far = this.view ? Math.max(...[-1, 1].map((k) => Math.abs(this.proj({ x: GOAL.hw * k, y: GOAL.h, z: 0 }).x - b.x))) : side.x - top.x, ref = Math.max(90, Math.hypot(far * 0.95, b.y - top.y)) * 1.16, m = g.read(), S = SHOTS[this.shot];
     const up = b.y - g.y; if (g.len < 26 || up < 14) { this.in = null; this.fx.hideAim(); this.ui.meter(null); return; }
-    const power = clamp(g.len / ref, 0, 1.08), { o, d } = this.ray(g.x, g.y); let tx, ty; const t0 = d.z < -1e-4 ? -o.z / d.z : 1e3, py = o.y + d.y * t0;
-    if (py >= R) { tx = o.x + d.x * t0; ty = py; } else { const tg = -o.y / d.y, gx = o.x + d.x * tg, gz = o.z + d.z * tg, dz = this.bp.z - gz; tx = dz > 0.3 ? this.bp.x + (gx - this.bp.x) * (this.bp.z / dz) : this.bp.x + (gx - this.bp.x) * 30; ty = R + 0.02; }
-    let lockErr = 0; if (this.lock) { const q = this.proj({ ...this.lock, z: 0 }); let a = Math.atan2(q.x - b.x, b.y - q.y) - m.angle; lockErr = Math.max(0, Math.abs(a) - 0.05); tx = this.lock.x + a * -1.2; ty = this.lock.y; }
-    const target = { x: clamp(tx, -10, 10), y: clamp(ty, R, 7) }, spin = bowToSpin(m.bow), Q = quality(this.shot, { power, spin, jitter: m.jitter, hold: g.time(), tempo: g.time(), contact: this.contact, lockErr });
-    const sh = buildShot(this.shot, this.bp, target, power, spin, this.contact, { wet: this.world.wet }); const pts = preview(this.bp, sh.v, sh.w, { wet: this.world.wet }); this.in = { power, spin, target, Q, sh, pts, tempo: g.time() };
+    const power = clamp(g.len / ref, 0, 1.08), { o, d } = this.ray(g.x, g.y); let tx, ty, tz = 0; const t0 = d.z < -1e-4 ? -o.z / d.z : 1e3, py = o.y + d.y * t0;
+    if (py >= R && !S.ground) { tx = o.x + d.x * t0; ty = py; }
+    else {   // o dedo aponta para o gramado: a bola quica ali. No chute rasteiro, a reta bola → dedo continua até o gol.
+      let gx = g.x, gy = g.y; if (py >= R) { const a = this.proj({ x: -GOAL.hw, y: 0, z: 0.05 }), c = this.proj({ x: GOAL.hw, y: 0, z: 0.05 }), ex = c.x - a.x, ey = c.y - a.y, vx = g.x - b.x, vy = g.y - b.y, k = ((a.x - b.x) * ey - (a.y - b.y) * ex) / (vx * ey - vy * ex); gx = b.x + vx * k; gy = b.y + vy * k; }
+      const q = this.ray(gx, gy), tg = (R - q.o.y) / q.d.y, X = q.o.x + q.d.x * tg - this.bp.x, Z = Math.max(1.5, this.bp.z - q.o.z - q.d.z * tg), m = clamp(X / Z, -3, 3);
+      ty = R; tz = S.ground ? 0 : Math.max(0, this.bp.z - Z); tx = this.bp.x + m * (this.bp.z - tz);
+    }
+    let lockErr = 0; if (this.lock) { const q = this.proj({ ...this.lock, z: 0 }); let a = Math.atan2(q.x - b.x, b.y - q.y) - m.angle; lockErr = Math.max(0, Math.abs(a) - 0.05); tx = this.lock.x + a * -1.2; ty = this.lock.y; tz = 0; }
+    this.sp = lerp(this.sp, bowToSpin(m.bow, this.shot), 1 - Math.exp(-dt * 13));   // a curva entra aos poucos, sem trancos na linha
+    const target = { x: clamp(tx, -40, 40), y: clamp(ty, R, 7), z: tz }, spin = Math.abs(this.sp) < 0.02 ? 0 : this.sp, Q = quality(this.shot, { power, spin, jitter: m.jitter, hold: g.time(), tempo: g.time(), contact: this.contact, lockErr });
+    const sh = buildShot(this.shot, this.bp, target, power, spin, this.contact, { wet: this.world.wet }); const pts = preview(this.bp, sh.v, sh.w, { wet: this.world.wet }); const e = pts[pts.length - 1], land = tz > 0.05 ? pts.findIndex((p) => p.z <= tz) : -1; if (tz <= 0.05) target.x = clamp(target.x, -10, 10);
+    this.in = { power, spin, target, goalX: tz > 0.05 ? (e.z < 0.5 ? e.x : this.bp.x + (tx - this.bp.x) * this.bp.z / (this.bp.z - tz)) : target.x, land: land < 1 ? pts.length - 1 : land, Q, sh, pts, tempo: g.time() };
     if (Math.abs(power - (this.lastP || 0)) > 0.06) { this.lastP = power; sfx.tick(power); }
     this.ui.meter({ power, spin: Math.abs(sh.w.y) / 58 * Math.sign(-sh.w.y), q: Q.q, why: Q.why, sweet: S.sweet, x: g.x, y: g.y });
   }
   release() {
-    const i = this.in; this.g = null; this.canvas.style.cursor = 'default'; this.ui.drag(false); this.fx.hideAim(); if (!i) { this.ui.meter(null); return; }
-    const s = this.ses; let q = i.Q.q * (this.world.wet ? 0.96 : 1); this.fire(applyError(i.sh, q, this.dist), i.target.x); this.kq = { ...i.Q, power: i.power, spin: i.spin }; s.kicks++; store.s.tut = (store.s.tut || 0) + 1;
+    this.read(0.06); const i = this.in; this.g = null; this.canvas.style.cursor = 'default'; this.ui.drag(false); this.fx.hideAim(); if (!i) { this.ui.meter(null); return; }
+    const s = this.ses; let q = i.Q.q * (this.world.wet ? 0.96 : 1); this.fire(applyError(i.sh, q, this.dist), i.goalX); this.kq = { ...i.Q, power: i.power, spin: i.spin }; s.kicks++; store.s.tut = (store.s.tut || 0) + 1;
   }
   fire(shot, aimX) {
     this.sh = shot; const yaw = Math.atan2(shot.v.x, -shot.v.z), kc = this.phase === 'defAim' ? this.opp : this.me; kc.yaw = yaw; kc.pw = shot.id === 'cavadinha' ? 0.35 : shot.id === 'forte' ? 1.15 : 0.9; this.aimX = aimX; this.go(this.phase === 'defAim' ? 'defRun' : 'run'); this.kt = -RUN; this.rec = []; this.stepT = 0; this.ui.phase(this.phase); sfx.tension(0.15);
@@ -331,7 +338,7 @@ export class Game {
       if (T !== 'cfg') this.world.focus({ x: 0, z: 13 });
     }
     if (ph === 'aim' || ph === 'sim') {
-      this.keeper.update(dt, null); this.kt = null; this.drawActors(dt, null); if (this.g) { this.read(); } if (this.in && this.g) { const f = { full: 0.86, part: 0.5, min: 0.22 }[store.s.set.assist] ?? 0.86; this.fx.showAim(this.in.pts, f, this.in.Q.q, this.cam, this.clock, this.in.target.y < 4 && store.s.set.assist !== 'min' ? this.in.target : null, spread(this.shot, this.in.Q.q, this.dist)); }
+      this.keeper.update(dt, null); this.kt = null; this.drawActors(dt, null); if (this.g) { this.read(real); } if (this.in && this.g) { const f = { full: 1, part: 0.5, min: 0.22 }[store.s.set.assist] ?? 1; this.fx.showAim(this.in.pts, f, this.in.land, this.in.Q.q, this.cam, this.clock, this.in.target.y < 4 && store.s.set.assist !== 'min' ? this.in.target : null, spread(this.shot, this.in.Q.q, this.dist)); }
       if (ph === 'sim' && (this.simT -= real) < 0) { const s = this.ses; s.over = this.soOver(); if (s.over) this.end(); else this.ui.wipe(() => this.setup()), (this.simT = 99); }
     }
     if (ph === 'run') { this.kt += dt; this.stepT -= dt; if (this.stepT < 0) { this.stepT = 0.19; sfx.step(); } this.keeper.update(dt, null); this.drawActors(dt, this.kt); this.snap(); if (this.kt >= 0) { this.kt = 0; this.launch(); } }

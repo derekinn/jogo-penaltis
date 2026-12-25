@@ -56,12 +56,12 @@ export class FX {
     mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.color.needsUpdate = true;
   }
   // Linha prevista: pts em coordenadas do mundo, frac = quanto mostrar, q = qualidade (cor)
-  showAim(pts, frac, q, cam, clock, target, rad) {
-    const n = this.AN, out = []; const tot = (pts.length - 1) * frac;
+  showAim(pts, frac, land, q, cam, clock, target, rad) {
+    const n = this.AN, out = []; const all = pts.length - 1, tot = frac < 1 ? land * frac : all, uL = frac < 1 ? 1 : land / all;   // uL: onde a linha encontra o dedo
     for (let i = 0; i < n; i++) { const f = i / (n - 1) * tot, a = pts[Math.floor(f)], b = pts[Math.min(pts.length - 1, Math.floor(f) + 1)], t = f % 1; out.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) }); }
     A.set('#e8402f'); B.set('#ffd21f'); C.set('#ffffff'); const cc = q < 0.6 ? A.lerp(B, clamp(q / 0.6)) : B.lerp(C, clamp((q - 0.6) / 0.35)); const r = cc.r, g = cc.g, b = cc.b;
-    this.ribbon(out, n, this.ap, this.ac, this.aim, cam, (u, d) => d * 0.0042, (u, o) => { o[0] = r; o[1] = g; o[2] = b; const dash = Math.sin((u * 26 - clock * 5)) > -0.35 ? 1 : 0.18; o[3] = dash * (0.95 - u * 0.75) * clamp(u * 12); }); this.aim.visible = true;
-    const vis = target && rad; this.ret.visible = this.dot.visible = !!vis; if (vis) { this.ret.position.set(target.x, target.y, 0.02); this.ret.scale.setScalar(rad); this.dot.position.copy(this.ret.position); this.dot.scale.setScalar(1.1); this.ret.material.color.setRGB(r, g, b); }
+    this.ribbon(out, n, this.ap, this.ac, this.aim, cam, (u, d) => d * 0.0042, (u, o) => { o[0] = r; o[1] = g; o[2] = b; const dash = Math.sin((u * 26 - clock * 5)) > -0.35 ? 1 : 0.18; o[3] = frac < 1 ? dash * (0.95 - u * 0.75) * clamp(u * 12) : u <= uL ? dash * (0.95 - u / uL * 0.3) * clamp(u * 12) : dash * 0.3 * (1 - (u - uL) / (1 - uL)); }); this.aim.visible = true;
+    const vis = target && rad; this.ret.visible = this.dot.visible = !!vis; if (vis) { const g = target.z > 0.05; this.ret.position.set(target.x, g ? 0.03 : target.y, g ? target.z : 0.02); this.ret.rotation.x = this.dot.rotation.x = g ? -Math.PI / 2 : 0; this.ret.scale.setScalar(g ? Math.max(0.18, rad * 0.6) : rad); this.dot.position.copy(this.ret.position); this.dot.scale.setScalar(1.1); this.ret.material.color.setRGB(r, g, b); }
   }
   hideAim() { this.aim.visible = this.ret.visible = this.dot.visible = false; }
   setLock(p) { this.lock.visible = this.lock2.visible = !!p; if (p) { this.lock.position.set(p.x, p.y, 0.03); this.lock2.position.copy(this.lock.position); } }
