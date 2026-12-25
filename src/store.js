@@ -40,6 +40,10 @@ export const store = {
     if (Array.isArray(x.tend)) o.tend = o.tend.map((d, i) => num(x.tend[i], d, 0, 100));
     if (Array.isArray(x.history)) o.history = x.history.slice(0, 60).map(obj).filter((h) => SHOT_IDS.includes(h.t) && ['gol', 'defesa', 'barreira', 'trave', 'fora'].includes(h.r)).map((h) => ({ d: num(h.d, 0, 0, 1e14), t: h.t, r: h.r, m: num(h.m), v: num(h.v), fk: h.fk ? 1 : 0, x: num(h.x, 0, -99, 99), y: num(h.y, 0, -99, 99) }));
     const D = obj(x.daily); if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(D.day) && Array.isArray(D.list) && D.list.length === 3 && D.list.every((m) => tem(MISSIONS, m?.id))) o.daily = { day: D.day, list: D.list.map((m) => ({ id: m.id, n: num(m.n, 0, 0, 999), got: !!m.got })) };
+    if (x.dia) {
+      const Y = obj(x.dia), dt = (v) => /^20\d\d-[01]\d-[0-3]\d$/.test(v) && !Number.isNaN(Date.parse(v)), lance = (h, n) => dt(obj(h).d) && typeof h.l === 'string' && n.test(h.l), H = Array.isArray(Y.hist) ? Y.hist.filter((h) => lance(h, /^[01]{5}$/)).slice(0, 400).map((h) => ({ d: h.d, l: h.l, p: int(h.p, 0, 0, 1e5) })) : [];
+      o.dia = { meio: lance(Y.meio, /^[01]{1,4}$/) ? { d: Y.meio.d, l: Y.meio.l, p: int(Y.meio.p, 0, 0, 1e5) } : null, hist: H, rec: int(Y.rec), n: int(Y.n) };
+    }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },

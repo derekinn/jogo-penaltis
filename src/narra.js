@@ -30,6 +30,7 @@ export function momento(g) {
     const resto = 5 - s.eu.length, a = s.am.d && s.am.d.lances.split('1').length - 1; if (resto === 1) t = 'ultima';
     if (s.am.d && s.goals + resto >= a && s.goals + resto - 1 < a) { t = 'perde'; decisivo = true; } else if (s.am.d && s.goals === a) { t = 'ganha'; decisivo = true; }
   }
+  if (s.kind === 'dia' && s.eu.length === 4) t = 'ultima';
   if (s.kind === 'livre' && s.kicks === 4) t = 'ultima';
   return { t, decisivo, seq, seco };
 }

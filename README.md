@@ -27,6 +27,12 @@ Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mj
 
 `node test/nuvem.mjs codigo|dois|rede|apagar` testa a nuvem com um servidor de mentira; com `real` no fim, usa o Supabase e apaga o que criou.
 
+## Desafio do dia
+
+Cinco cobranças que saem da data (`src/dia.js`), iguais para todo mundo e com uma tentativa só. Cada dia da semana tem um tema, e o dia vira à meia-noite de Brasília. Não usa o banco: o histórico e a sequência ficam no progresso do jogador. Mudar o sorteio ou os temas muda o desafio do dia atual. O link `/#dia` abre a tela.
+
+`node test/dia.mjs regras|jogo|telas` testa; `telas` aceita o tamanho, como `390x780`.
+
 ## Desafio entre amigos
 
 Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre bate as mesmas, contra o mesmo goleiro; vale a primeira tentativa de cada aparelho, e o empate em gols é decidido nos pontos. O jogo está em `src/amigo.js`, as telas em `src/amigo-tela.js` e o banco em `supabase/migrations/`. O banco guarda só apelido, cor da camisa e resultado, por 60 dias. O resultado é calculado no aparelho, então dá para fraudar: serve para brincar entre amigos, não para prêmio.
