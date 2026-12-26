@@ -71,7 +71,7 @@ Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre ba
 
 ## Ranking da turma
 
-Uma turma junta até 50 aparelhos por link (`/#t=CÓDIGO`) ou código digitado; cada aparelho entra em até três. A tabela mostra o desafio do dia, a soma da semana (de segunda a domingo) e os recordes de travessão, sobrevivência e embaixadinhas. As regras do cliente estão em `src/turma.js`, as telas em `src/turma-tela.js`. Cada atualização manda os últimos oito dias, então resultado feito sem internet sobe na vez seguinte. Como no desafio entre amigos, o resultado é calculado no aparelho.
+Uma turma junta até 50 aparelhos por link (`/#t=CÓDIGO`) ou código digitado; cada aparelho entra em até três. A tabela mostra o desafio do dia, a soma da semana (de segunda a domingo) e os recordes de travessão, sobrevivência, goleiro, jogadas de falta e embaixadinhas. Para somar um recorde, acrescente a chave em `RECS` (`src/turma.js`), uma coluna em `private.jogador` e um parâmetro opcional em `turma_sobe`. As regras do cliente estão em `src/turma.js`, as telas em `src/turma-tela.js`. Cada atualização manda os últimos oito dias, então resultado feito sem internet sobe na vez seguinte. Como no desafio entre amigos, o resultado é calculado no aparelho.
 
 `node test/turma.mjs ciclo|depois|fim|telas [390x780]` testa com um servidor de mentira (com `real` no fim, usa o Supabase e apaga o que criou; se for interrompido, sobra uma turma de teste no banco). `node test/turma-banco.mjs` testa as regras direto no banco.
 

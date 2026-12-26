@@ -8,6 +8,7 @@ import { $, esc, fmt } from './util.js';
 
 const cor = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#1533b5'), pessoas = (n) => (n === 1 ? '1 pessoa' : n + ' pessoas');
 const bolas = (l) => `<span class="dots">${Array.from({ length: N }, (_, i) => `<i class="${l[i] === '1' ? 'g' : 'x'}"></i>`).join('')}</span>`;
+const UNI = { trave: ['acerto', 'acertos'], sobre: ['rodada', 'rodadas'], gol: ['defesa', 'defesas'], jog: ['gol', 'gols'] };
 const recusa = (e) => ({ nao_achei: 'Esta turma não existe mais. Peça um convite novo.', cheia: 'Esta turma está cheia: são 50 pessoas no máximo.', muitas: `Você já está em ${MAX} turmas. Saia de uma para entrar em outra.`, devagar: 'Muitos pedidos seguidos. Espere alguns minutos.', invalido: 'Esse nome não serviu. Tente outro.' }[e.message] || 'Não deu para falar com a nuvem. Confira a internet e tente de novo.');
 
 export const telaTurma = {
@@ -22,7 +23,7 @@ export const telaTurma = {
   amAba(v) { this.sel.aba = v; this.amScreen(); $('.pb').scrollTop = 0; },
   tuLinhas(t, q) {
     const L = turma.tabela(t, q), tem = L.filter((m) => turma.nota(m, q) >= 0), sem = L.filter((m) => turma.nota(m, q) < 0);
-    const val = (m) => q === 'dia' ? `${bolas(m.dia.l)}<span>${fmt(m.dia.p)} pts</span>` : q === 'sem' ? `<small>${m.sem.n === 1 ? '1 dia' : m.sem.n + ' dias'}</small><span>${m.sem.g} ${m.sem.g === 1 ? 'gol' : 'gols'}</span>` : `<small></small><span>${fmt(m[q])}${q === 'emba' ? '' : ` ${q === 'trave' ? (m[q] === 1 ? 'acerto' : 'acertos') : m[q] === 1 ? 'rodada' : 'rodadas'}`}</span>`;
+    const val = (m) => q === 'dia' ? `${bolas(m.dia.l)}<span>${fmt(m.dia.p)} pts</span>` : q === 'sem' ? `<small>${m.sem.n === 1 ? '1 dia' : m.sem.n + ' dias'}</small><span>${m.sem.g} ${m.sem.g === 1 ? 'gol' : 'gols'}</span>` : `<small></small><span>${fmt(m[q])}${UNI[q] ? ' ' + UNI[q][m[q] === 1 ? 0 : 1] : ''}</span>`;
     return `<ol class="rk tu">${[...tem, ...sem].map((m, i) => `<li class="${m.eu ? 'eu' : ''} ${i >= tem.length ? 'nada' : ''}"><em>${i < tem.length ? i + 1 : ''}</em><i style="background:${cor(m.cor)}"></i><b>${esc(m.nome)}${m.eu ? ' (você)' : ''}</b>${i < tem.length ? val(m) : `<small></small><span>${q === 'dia' ? 'não jogou' : 'nada ainda'}</span>`}</li>`).join('')}</ol>`;
   },
   tuScreen(vindo) {
@@ -32,7 +33,7 @@ export const telaTurma = {
     const topo = lug ? `Você está em ${lug}º de ${t.membros.length}.` : q === 'dia' ? 'Bata as cinco cobranças de hoje para entrar na tabela.' : 'A semana vai de segunda a domingo. Jogue o desafio do dia para somar.';
     this.panel('Amigos', `${aba}${turma.lista.length > 1 ? this.seg('tuVer', t.codigo, turma.lista.map((x) => [x.codigo, esc(x.nome)])) : ''}
       <div class="am"><h3>${esc(t.nome)}</h3>${this.seg('tuQual', q, [['dia', 'Hoje'], ['sem', 'Semana'], ['rec', 'Recordes']])}
-      ${R ? this.seg('tuRec', this.sel.tr || 'trave', [['trave', 'Travessão'], ['sobre', 'Sobrevivência'], ['emba', 'Embaixadinhas']]) + this.tuLinhas(t, this.sel.tr || 'trave') : `<p class="sub">${topo}</p>${this.tuLinhas(t, q)}`}
+      ${R ? this.seg('tuRec', this.sel.tr || 'trave', [['trave', 'Travessão'], ['gol', 'Goleiro'], ['jog', 'Jogadas'], ['sobre', 'Sobrevivência'], ['emba', 'Embaixadinhas']], 'cinco') + this.tuLinhas(t, this.sel.tr || 'trave') : `<p class="sub">${topo}</p>${this.tuLinhas(t, q)}`}
       ${q === 'sem' && c ? `<p><strong>${c.eu ? 'Você ganhou' : `${esc(c.nome)} ganhou`} a semana passada</strong>, com ${c.g} ${c.g === 1 ? 'gol' : 'gols'}.</p>` : ''}${turma.falhou ? '<p class="sub" role="status">Sem conexão. Esta é a última tabela que chegou aqui.</p>' : ''}
       <div class="two"><button class="btn blue" data-act="tuChama" data-v="${t.codigo}">Chamar amigos</button><button class="btn alt" data-act="tuCuida" data-v="${t.codigo}">Ver a turma</button></div></div>
       ${turma.lista.length < MAX ? '<button class="btn alt" data-act="tuOutra">Criar ou entrar em outra turma</button>' : ''}`, f ? {} : { foot: `<button class="btn" data-act="open" data-v="dia">${dia.meio() ? 'Continuar o desafio do dia' : 'Jogar o desafio do dia'}</button>` });

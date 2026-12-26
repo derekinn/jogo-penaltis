@@ -8,6 +8,8 @@ import { embaixada } from './emba.js';
 
 const KEY = 'na-gaveta-turmas', LETRAS = '[2-9A-HJ-NP-Z]';
 export const MAX = 3;
+// recordes que vão para a tabela. O das embaixadinhas passa por s() porque o da versão antiga não vale
+export const RECS = ['trave', 'sobre', 'gol', 'jog', 'emba'], meu = (r) => (r === 'emba' ? embaixada.s() : store.s[r])?.rec || 0;
 export const segunda = (d) => somaDias(d, -((semana(d) + 6) % 7));
 const vale = (t) => t && typeof t.codigo === 'string' && typeof t.nome === 'string' && Array.isArray(t.membros);
 
@@ -31,7 +33,7 @@ export const turma = {
     if (!nuvem.ligada || !this.lista.length) return Promise.resolve(); if (this.indo) return (this.outra ||= this.indo.then(() => { this.outra = null; return this.atualiza(); })); this.ult = Date.now();
     return (this.indo = (async () => {
       try {
-        const h = dia.hoje(), r = await this.rpc('sobe', { ...this.eu(), p_dias: dia.s().hist.filter((x) => x.d >= somaDias(h, -7) && x.d <= h).map((x) => ({ d: x.d, l: x.l, p: Math.min(6000, x.p) })), p_trave: store.s.trave?.rec || 0, p_sobre: store.s.sobre?.rec || 0, p_emba: embaixada.s().rec });
+        const h = dia.hoje(), r = await this.rpc('sobe', { ...this.eu(), p_dias: dia.s().hist.filter((x) => x.d >= somaDias(h, -7) && x.d <= h).map((x) => ({ d: x.d, l: x.l, p: Math.min(6000, x.p) })), ...Object.fromEntries(RECS.map((r) => ['p_' + r, meu(r)])) });
         const era = this.lista; this.lista = r.lista.filter(vale); this.passou = this.quemPassou(era); this.falhou = false; this.guardar();
       } catch { this.falhou = true; } finally { this.indo = null; } this.mudou();
     })());
@@ -44,7 +46,7 @@ export const turma = {
     const h = dia.hoje(), f = dia.feito(h), velha = t.hoje !== h, outra = segunda(t.hoje) !== segunda(h);
     return t.membros.map((m) => {
       const x = { ...m, dia: velha ? null : m.dia, sem: outra ? null : m.sem };
-      if (m.eu) { for (const r of ['trave', 'sobre', 'emba']) x[r] = Math.max(m[r] || 0, (r === 'emba' ? embaixada.s() : store.s[r])?.rec || 0); if (f && !x.dia) { x.dia = { l: f.l, p: f.p }; const s = x.sem || { g: 0, p: 0, n: 0 }; x.sem = { g: s.g + gols(f.l), p: s.p + f.p, n: s.n + 1 }; } } return x;
+      if (m.eu) { for (const r of RECS) x[r] = Math.max(m[r] || 0, meu(r)); if (f && !x.dia) { x.dia = { l: f.l, p: f.p }; const s = x.sem || { g: 0, p: 0, n: 0 }; x.sem = { g: s.g + gols(f.l), p: s.p + f.p, n: s.n + 1 }; } } return x;
     }).sort((a, b) => this.nota(b, q) - this.nota(a, q));
   },
   lugar(t, q) { const l = this.tabela(t, q), i = l.findIndex((m) => m.eu); return i < 0 || this.nota(l[i], q) < 0 ? 0 : i + 1; },

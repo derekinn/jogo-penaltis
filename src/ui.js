@@ -56,7 +56,7 @@ export class UI {
   wallet() { const l = store.level(); $('#wallet').innerHTML = `<span><i class="coin"></i>${fmt(store.s.coins)}</span><span class="lv">Nível ${l.l}<i style="width:${l.x / l.need * 100}%"></i></span>`; }
   missions() { return `<div class="mis">${store.s.daily.list.map((m) => { const d = store.mission(m), ok = m.n >= d.n; return `<div><span>${d.t}</span>${m.got ? '<span class="got">Recebida</span>' : ok ? `<button data-act="claim" data-v="${m.id}">Receber ${d.c}</button>` : `<span>${m.n}/${d.n}</span>`}<div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div></div>`; }).join('')}</div>`; }
   claim(id) { const r = store.claim(id); if (!r) return; sfx.coin(5); this.toasts([{ kind: 'coin', c: r.c, t: 'Missão recebida' }, ...r.ev]); this.stack.length ? this.render() : this.home(); }
-  seg(act, cur, list) { return `<div class="seg">${list.map(([v, t]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`; }
+  seg(act, cur, list, c = '') { return `<div class="seg ${c}">${list.map(([v, t]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`; }
   crest(t) { const c = document.createElement('canvas'); c.width = 76; c.height = 80; const g = c.getContext('2d'); g.translate(-38, 0); drawPattern(g, 152, 80, t.pat, t.a, t.b); return c.toDataURL(); }
 
   // ───── pênaltis ─────

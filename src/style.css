@@ -198,6 +198,7 @@ html.app:has(#hud:not([hidden])){background:#1b2c5c linear-gradient(#2f6e2b,#2f6
 /* ranking da turma */
 .rk.tu li{grid-template-columns:20px 7px minmax(0,1fr) auto auto;min-height:38px}.rk em{font-style:normal;font-weight:800;font-stretch:76%;text-align:right;font-variant-numeric:tabular-nums}.rk small{font-size:14.5px;font-weight:550;color:var(--mut)}.rk .nada{color:var(--mut)}.rk .nada>span{font-weight:550;font-size:15px}.rk.tu li>span:last-child{min-width:62px}
 .rk.ge li{grid-template-columns:7px minmax(0,1fr) auto}.rk.ge button{min-height:36px;padding:4px 10px;border-radius:4px;background:#e3e8e3;font-weight:700;font-size:15px}.rk.ge button[data-sim]{background:#d02a1c;color:#fff}
+.seg.cinco{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.seg.cinco button{grid-column:span 2}.seg.cinco button:nth-child(n+4){grid-column:span 3}
 .am .seg button,.pb>.seg button{overflow:hidden;text-overflow:ellipsis}.res .cod{letter-spacing:.02em;white-space:nowrap}#tuDia{display:grid;gap:10px}#tuDia p{margin:0}#modal .rk{max-height:38vh;overflow:auto}
 /* embaixadinhas */
 #emAbre{position:absolute;pointer-events:auto;right:var(--sr);top:calc(var(--st) + 58px);background:#0b1445d9;color:#fff;border-radius:4px;padding:7px 13px 9px;display:grid;text-align:left;min-height:48px;align-content:center;transition:transform .15s}#emAbre:hover{transform:translateY(-2px)}#emAbre b{font-size:19px;font-weight:800;font-stretch:74%;line-height:1.1}#emAbre small{font-size:14.5px;font-weight:600;color:var(--can)}
