@@ -39,6 +39,16 @@ Sem goleiro e sem barreira: só conta a bola que bate no travessão. A mira sobe
 
 `node test/travessao.mjs jogo|erros|telas [390x780]` testa. `node test/travessao-taxa.mjs` simula séries inteiras e mostra a dificuldade: rode ao mexer no balanço.
 
+## Jogadas de falta
+
+Ficam em Faltas, na aba Jogadas: três vidas, e cada gol leva a uma jogada mais difícil. **Rolar** passa a bola para um companheiro, que chuta com o arrasto de sempre enquanto um marcador corre até a bola. **Cruzar** manda a bola na área: um toque no gol, quando o aro fecha, dá a cabeçada naquele canto.
+
+- `src/jogadas.js`: regras (fases, voo do cruzamento, tempo do toque, goleiro, pontos). O recorde fica em `store.s.jog`.
+- `src/jogadas-jogo.js`: andamento, câmeras e toques. Durante a jogada, `game.me` é quem finaliza e `game.eu` é quem cobrou a falta.
+- `src/jogadas-tela.js`: telas. A cabeçada está em `Kicker.cabeceia`, em `src/human.js`.
+
+`node test/jogadas.mjs jogo|replay|telas [390x780]` testa. `node test/jogadas-taxa.mjs 200` simula a dificuldade: rode ao mexer no goleiro, no `SHOTS.cabeca` ou nas fases.
+
 ## Modo goleiro
 
 Só defender, com três vidas. Cada defesa endurece a próxima cobrança: o tempo de reação, o alcance e o aro de aviso saem de `dureza(n)` em `src/goleiro.js`, e a partir da quinta entram faltas com barreira. A cada dez vem um craque, e cinco defesas seguidas devolvem uma vida. As telas estão em `src/goleiro-tela.js` e o recorde fica em `store.s.gol`.

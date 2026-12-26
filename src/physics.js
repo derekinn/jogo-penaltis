@@ -192,7 +192,7 @@ export function solve(p0, target, vh, spin, opt = {}) {
   const W = { solids: false, wet: opt.wet };
   const cap = vh * (opt.loft || 0.75);
   for (let i = 0; i < 14; i++) {
-    vy = opt.ground ? 0.25 : clamp(vy, 0.1, cap);
+    vy = opt.ground ? 0.25 : clamp(vy, opt.min ?? 0.1, cap);
     const b = makeBall(p0);
     b.v = { x: Math.sin(az) * vh, y: vy, z: -Math.cos(az) * vh };
     b.w = { ...spin };
@@ -208,7 +208,7 @@ export function solve(p0, target, vh, spin, opt = {}) {
     if (Math.abs(ex) < 0.01 && (opt.ground || Math.abs(ey) < 0.01)) break;
     az += clamp(ex / d, -0.2, 0.2) * 0.9; vy += clamp(ey / Math.max(b.t, 0.2), -4, 4) * 0.9;
   }
-  vy = opt.ground ? 0.25 : clamp(vy, 0.1, cap);
+  vy = opt.ground ? 0.25 : clamp(vy, opt.min ?? 0.1, cap);
   return { x: Math.sin(az) * vh, y: vy, z: -Math.cos(az) * vh };
 }
 

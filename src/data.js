@@ -143,4 +143,6 @@ export const ACHIEVEMENTS = [
   { id: 'a24', name: 'Dono da bola', desc: 'Faça 50 embaixadinhas sem deixar cair', p: (s, st) => [st.emba?.v === 2 ? st.emba.rec : 0, 50], c: 500 },
   { id: 'a25', name: 'Fechou o gol', desc: 'Faça 10 defesas no mesmo jogo do modo goleiro', p: (s, st) => [st.gol?.rec || 0, 10], c: 300 },
   { id: 'a26', name: 'Muralha', desc: 'Faça 25 defesas no mesmo jogo do modo goleiro', p: (s, st) => [st.gol?.rec || 0, 25], c: 900 },
+  { id: 'a27', name: 'Jogada ensaiada', desc: 'Faça 8 gols no mesmo jogo das jogadas de falta', p: (s, st) => [st.jog?.rec || 0, 8], c: 300 },
+  { id: 'a28', name: 'Testa de ferro', desc: 'Faça 25 gols de cabeça', p: (s, st) => [st.jog?.cab || 0, 25], c: 500 },
 ];

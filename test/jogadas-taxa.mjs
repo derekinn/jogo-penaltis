@@ -1,0 +1,22 @@
+// Dificuldade das jogadas de falta: gols por nível e partidas inteiras. node test/jogadas-taxa.mjs [amostras]
+import { build } from 'esbuild'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+const o = await build({ stdin: { contents: "export * from './src/jogadas.js'; export * from './src/physics.js'; export * from './src/keeper.js'; export * from './src/shots.js';", resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false }), f = join(mkdtempSync(join(tmpdir(), 'jg-')), 'm.mjs'); writeFileSync(f, o.outputFiles[0].text); globalThis.localStorage = { getItem: () => null, setItem() {} }; globalThis.location = { origin: '', protocol: '', hash: '' }; globalThis.window = globalThis;
+const { fase, posta, julga, folgaDe, MINIMO, buildShot, applyError, makeBall, step, Keeper, R, DT, VIDAS, VOLTA } = await import(f), N = +(process.argv[2] || 60), G = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.283 * Math.random()), cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), att = { reflex: 65, reach: 65, pos: 65 };
+function voa(s, p0, wall, K, pula) {
+  const b = makeBall(p0); b.v = { ...s.v }; b.w = { ...s.w }; b.kn = s.kn; let r = ''; const W = { wall, keeper: K, emit: (e) => { if (!r && (e === 'goal' || e === 'out')) r = e; } }; K.kick(p0.x - s.v.x / s.v.z * p0.z + (Math.random() - 0.5), false);
+  for (let t = 0; t < 3 && !r && !b.held; t += DT * 2) { for (const m of wall) { const j = t - m.delay; m.y = (pula || m.marca) && !m.para && j > 0 ? Math.max(0, 3.05 * j - 4.9 * j * j) : 0; } K.update(DT * 2, b); step(b, DT, W); step(b, DT, W); if ((b.touchT || b.hitWall) && b.v.z > 0.3) break; } return r === 'goal';
+}
+// jit: erro do toque em segundos; mira: erro do dedo no gol em metros; q: capricho no chute
+export function cabeca(j, o, jit, mira) {
+  const e = G() * jit, q = julga(e, folgaDe(j, o)); if (q < MINIMO) return false; const wall = j.wall.map((m, i) => ({ ...m, para: !(m.marca && i === o.m) })), K = new Keeper(att, j.nivel); K.reset({ mode: 'cab', ball: { x: 0, z: 11 } }); posta(K, j, o); K.hip.x = K.home;
+  const lado = Math.random() < 0.7 ? -Math.sign(o.x || 1) : Math.sign(o.x || 1), T = { x: cl(lado * 2.8 + G() * mira, -3.45, 3.45), y: cl((Math.random() < 0.6 ? 0.6 : 1.8) + G() * mira, 0.2, 2.24) }, p0 = { x: o.x, y: o.y, z: o.z }, d = Math.hypot(o.x, o.z), k = q; return voa(applyError(buildShot('cabeca', p0, T, 0.35 + 0.65 * k, 0, { x: 0, y: 0 }), 0.3 + 0.7 * k, d), p0, wall, K, false);
+}
+export function rolada(j, q0, mira) {
+  const o = j.op[0], wall = j.wall.map((m) => ({ ...m })), p0 = { x: o.x, y: R, z: o.z }, d = Math.hypot(o.x, o.z), K = new Keeper(att, j.nivel); K.reset({ mode: 'fk', ball: j.ball, wall }); posta(K, j, o); K.hip.x = K.home; let m = null, md = 99; for (const w of wall) if (!w.marca) { const l = Math.hypot(w.x - o.x, w.z - o.z); if (l < md) { md = l; m = w; } } const s = 0.6 * (1 - 0.45 / md); m.para = true; m.x += (o.x - m.x) * s; m.z += (o.z - m.z) * s;
+  const lado = Math.random() < 0.8 ? -Math.sign(K.home) || 1 : Math.sign(K.home) || 1, T = { x: lado * 2.9 + G() * mira, y: 0.9 + Math.random() * 0.9, z: 0 }; return voa(applyError(buildShot('colocado', p0, T, 0.75, (Math.random() - 0.5) * 0.8, { x: 0, y: 0 }), cl(q0 + G() * 0.08, 0.3, 1), d), p0, wall, K, true);
+}
+for (const [nome, jit, mira, q] of [['craque', 0.04, 0.15, 0.95], ['comum', 0.075, 0.25, 0.85], ['iniciante', 0.12, 0.4, 0.7]]) {
+  const T = [], F = {}; const soma = (k, ok) => { (F[k] ||= [0, 0])[1]++; if (ok) F[k][0]++; }; for (let n = 1; n < 20; n += 3) for (let i = 0; i < N; i++) { const j = fase(n), l = j.op.find((o) => o.tipo === 'cruza' && !o.marcado), mk = j.op.find((o) => o.marcado); soma('livre' + n, cabeca(j, l, jit, mira)); if (mk) soma('marcado' + n, cabeca(j, mk, jit, mira)); if (j.frente) soma('rola' + n, rolada(j, q, mira)); }
+  for (let i = 0; i < N; i++) { let v = VIDAS, n = 1, g = 0, sq = 0; while (v > 0 && g < 60) { const j = fase(n), l = j.op.find((o) => o.tipo === 'cruza' && !o.marcado); if (cabeca(j, l, jit, mira)) { g++; n++; if (++sq % VOLTA === 0 && v < VIDAS) v++; } else { v--; sq = 0; } } T.push(g); }
+  T.sort((a, b) => a - b); console.log(`${nome.padEnd(10)} gols: ${T[N * 0.1 | 0]} / ${T[N >> 1]} / ${T[N * 0.9 | 0]} (10%, meio, 90%)`); for (const t of ['livre', 'marcado', 'rola']) console.log('   ', t.padEnd(8), Object.entries(F).filter(([k]) => k.startsWith(t)).map(([k, [a, b]]) => `${k.slice(t.length)}:${Math.round(a / b * 100)}%`).join(' '));
+}

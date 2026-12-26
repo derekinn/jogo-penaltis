@@ -20,6 +20,7 @@ import { turma } from './turma.js';
 import { telaDesafios } from './desafios-tela.js';
 import { telaTravessao } from './travessao-tela.js';
 import { telaGoleiro } from './goleiro-tela.js';
+import { telaJogadas } from './jogadas-tela.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
 const stars = (n) => `<span class="stars" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}">${STAR}</svg>`).join('')}</span>`;
@@ -76,9 +77,9 @@ export class UI {
   // ───── faltas ─────
   fkScreen() {
     const s = this.sel; this.g.menu('stadium'); const st = store.s.st;
-    this.panel('Faltas', `${this.seg('setFk', s.fmode, [['serie', 'Série'], ['livre', 'Falta livre']])}` + (s.fmode === 'serie'
+    this.panel('Faltas', `${this.seg('setFk', s.fmode, [['serie', 'Série'], ['jogada', 'Jogadas'], ['livre', 'Falta livre']])}` + (s.fmode === 'jogada' ? this.jogCorpo() : s.fmode === 'serie'
       ? `<div><h3>Cada gol leva você para mais longe</h3><p class="sub">Você tem três vidas. A distância, a barreira, o vento e o goleiro apertam a cada fase.</p><div class="big"><div><b>${st.bestSeries || 0}</b><span>melhor fase</span></div><div><b>${fmt(st.bestScore)}</b><span>melhor pontuação</span></div><div><b>${dec(st.farGoal, 0)} m</b><span>gol mais longe</span></div></div></div>`
-      : `<div><h3>Monte a sua cobrança</h3><p class="sub">Escolha o ponto da falta, o tamanho da barreira, quem pula e quem está no gol. São cinco chutes valendo pontos.</p></div>`), { foot: s.fmode === 'serie' ? '<button class="btn" data-act="playSerie">Começar série</button>' : '<button class="btn" data-act="open" data-v="livre">Montar cobrança</button>' });
+      : `<div><h3>Monte a sua cobrança</h3><p class="sub">Escolha o ponto da falta, o tamanho da barreira, quem pula e quem está no gol. São cinco chutes valendo pontos.</p></div>`), { foot: s.fmode === 'jogada' ? '<button class="btn" data-act="jogJoga">Começar</button>' : s.fmode === 'serie' ? '<button class="btn" data-act="playSerie">Começar série</button>' : '<button class="btn" data-act="open" data-v="livre">Montar cobrança</button>' });
   }
   setFk(v) { this.sel.fmode = v; this.render(); } playSerie() { this.play({ kind: 'serie', team: TEAMS[(Math.random() * 6) | 0] }); }
 
@@ -315,7 +316,7 @@ export class UI {
     const s = g.ses; if (s.kind === 'trave' || s.kind === 'sobre') turma.atualiza(); $('#hud').hidden = true; $('#splash').innerHTML = ''; $('#wallet').hidden = innerWidth < 700; this.wallet(); const gain = `<div class="gain"><span><i class="coin"></i>+${fmt(s.coins)} moedas</span><span>+${fmt(store.s.xp - s.xp0)} de experiência</span></div>`; let h = '', next = '';
     if (s.kind === 'pen') { const a = s.so.me.filter(Boolean).length, b = s.so.op.filter(Boolean).length; h = `<h2>${win ? (s.cup === 3 ? 'Campeão da copa' : 'Vitória nos pênaltis') : 'Derrota nos pênaltis'}</h2><div class="res"><b>${a} a ${b}</b><span>contra ${s.team.name}</span></div>`; if (s.cup != null) { const c = (store.s.cup ||= { r: 0 }); if (win) { c.r = s.cup >= 3 ? 0 : s.cup + 1; if (s.cup < 3) next = `<button class="btn" data-act="nextCup">Jogar ${CUP[c.r].toLowerCase()}</button>`; } else c.r = 0; store.save(); if (!win) h += '<p>A copa recomeça nas oitavas.</p>'; } }
     if (s.kind === 'serie') h = `<h2>${s.record ? 'Novo recorde' : 'Fim da série'}</h2><div class="res"><b>Fase ${s.stage}</b><span>${fmt(s.points)} pontos</span></div><p>${s.goals} ${s.goals === 1 ? 'gol' : 'gols'} em ${s.kicks} cobranças.</p>`;
-    if (s.kind === 'gol') h = this.gkFim(s); if (s.kind === 'trave') [h, next] = this.trFim(s); if (s.kind === 'sobre') h = this.sbFim(s);
+    if (s.kind === 'jogada') h = this.jogFim(s); if (s.kind === 'gol') h = this.gkFim(s); if (s.kind === 'trave') [h, next] = this.trFim(s); if (s.kind === 'sobre') h = this.sbFim(s);
     if (s.kind === 'livre') h = `<h2>Cinco cobranças</h2><div class="res"><b>${s.goals} de 5</b><span>${fmt(s.points)} pontos</span></div>${s.best ? `<p>Melhor gol: ${SHOTS[s.best.type].name.toLowerCase()} a ${Math.round(s.best.kmh)} km/h.</p>` : ''}`;
     if (s.kind === 'desafio') { const i = CHALLENGES.indexOf(s.ch); h = `<h2>${win ? 'Desafio completo' : 'Não foi dessa vez'}</h2>${win ? stars(s.stars) : `<p>${s.ch.desc} Você fez ${s.got} de ${s.ch.need}.</p>`}`; h += this.premioFim(s); if (win && CHALLENGES[i + 1]) next = `<button class="btn" data-act="playCh" data-v="${i + 1}">Próximo: ${CHALLENGES[i + 1].name}</button>`; }
     if (s.kind === 'amigo') return setTimeout(() => { if (g.phase === 'over') this.amOver(g, gain); }, 900);
@@ -328,7 +329,7 @@ export class UI {
   hud(g) {
     const s = g.ses, e = store.s.equip; let h = ''; const nm = esc((e.name || 'Você').slice(0, 9)); if (!s) return;
     if (s.kind === 'pen') { const D = (a) => { const n = Math.max(5, s.so.me.length, s.so.op.length + (g.phase.startsWith('def') ? 1 : 0)), o = Math.max(0, n - 5); return `<span class="dots">${Array.from({ length: 5 }, (_, i) => { const v = a[i + o]; return `<i class="${v === true ? 'g' : v === false ? 'x' : ''}"></i>`; }).join('')}</span>`; }; h = `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.so.me)}</div><div class="n">${s.so.me.filter(Boolean).length}<i>x</i>${s.so.op.filter(Boolean).length}</div><div>${D(s.so.op)}${s.team.s}<i class="chip" style="background:${s.team.a}"></i></div></div>`; }
-    if (s.kind === 'trave') h = this.trPlacar(s); if (s.kind === 'gol') h = this.gkPlacar(s);
+    if (s.kind === 'trave') h = this.trPlacar(s); if (s.kind === 'gol') h = this.gkPlacar(s); if (s.kind === 'jogada') h = this.jogPlacar(s);
     if (s.kind === 'serie') h = `<div class="sb"><div class="n">Fase ${s.stage}</div><div><span class="dots">${[0, 1, 2].map((i) => `<i class="${i < s.lives ? 'g' : ''}"></i>`).join('')}</span></div><div>${fmt(s.points)}<small>pontos</small></div></div>`;
     if (s.kind === 'amigo' || s.kind === 'dia') { const D = (l) => `<span class="dots">${Array.from({ length: N }, (_, i) => `<i class="${l[i] === '1' ? 'g' : l[i] === '0' ? 'x' : ''}"></i>`).join('')}</span>`, d = s.am?.d; h = d ? `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.eu)}</div><div class="n">${s.goals}<i>x</i>${gols(d.lances)}</div><div>${D(d.lances)}<span class="nm">${esc(d.nome.slice(0, 9))}</span><i class="chip" style="background:${d.cor}"></i></div></div>` : `<div class="sb so"><div><i class="chip" style="background:${e.a}"></i><span class="nm">${nm}</span>${D(s.eu)}</div><div class="n">${s.goals}<i>de</i>${N}</div><div>${fmt(s.points)}<small>pontos</small></div></div>`; }
     if (s.kind === 'livre') h = `<div class="sb"><div class="n">${s.goals}<i>de</i>${s.kicks}</div><div>${fmt(s.points)}<small>pontos</small></div><div><small>Faltam ${5 - s.kicks}</small></div></div>`;
@@ -336,14 +337,14 @@ export class UI {
     if (s.kind === 'desafio') h = `<div class="sb"><div class="n">${s.got}<i>de</i>${s.ch.need}</div><div class="task">${s.ch.desc}</div><div>${s.ch.tempo ? `<b id="relogio">${Math.max(0, Math.ceil(s.tempo))}</b><small>s</small>` : `<small>${s.left} ${s.left === 1 ? 'chute' : 'chutes'}</small>`}</div></div>`;
     if (s.kind === 'sobre') h = this.sbPlacar(s);
     $('#score').innerHTML = h; const w = s.windV || 0, def = g.phase.startsWith('def'), sd = s.kind === 'pen' && s.so.me.length >= 5 && s.so.op.length >= 5 && s.so.me.filter(Boolean).length === s.so.op.filter(Boolean).length;
-    $('#chips').innerHTML = this.sbChips(s) + (sd ? '<span>Morte súbita</span>' : '') + (def || s.kind === 'gol' ? this.gkChips(s, g) || `<span>${keeperById(e.keeper).name} no gol</span>` : `${g.fk ? `<span>${dec(g.dist)} m</span>` : ''}${s.keeperOn !== false ? `<span>${keeperById(s.keeper).name}, ${LEVELS[s.level].name.toLowerCase()}</span>` : ''}${Math.abs(w) > 0.5 ? `<span><svg viewBox="0 0 24 24" style="transform:scaleX(${w > 0 ? 1 : -1})"><path d="M3 12h16m-6-6l6 6-6 6" fill="none" stroke="#ffd21f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>${dec(Math.abs(w))} m/s</span>` : ''}${g.wall.length ? `<span>Barreira ${{ pula: 'pula', parada: 'no chão', sorteio: 'imprevisível' }[s.jump] || 'pula'}</span>` : ''}`);
+    $('#chips').innerHTML = this.sbChips(s) + (sd ? '<span>Morte súbita</span>' : '') + (def || s.kind === 'gol' ? this.gkChips(s, g) || `<span>${keeperById(e.keeper).name} no gol</span>` : `${g.fk ? `<span>${dec(g.dist)} m</span>` : ''}${s.keeperOn !== false ? `<span>${keeperById(s.keeper).name}, ${LEVELS[s.level].name.toLowerCase()}</span>` : ''}${Math.abs(w) > 0.5 ? `<span><svg viewBox="0 0 24 24" style="transform:scaleX(${w > 0 ? 1 : -1})"><path d="M3 12h16m-6-6l6 6-6 6" fill="none" stroke="#ffd21f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>${dec(Math.abs(w))} m/s</span>` : ''}${g.wall.length && s.kind !== 'jogada' ? `<span>Barreira ${{ pula: 'pula', parada: 'no chão', sorteio: 'imprevisível' }[s.jump] || 'pula'}</span>` : ''}`);
     for (const b of $$('#shots button')) b.classList.toggle('usado', !!s.ch?.tipos && s.tipos.includes(b.dataset.v));
     this.footUI(); this.phase(g.phase);
   }
   phase(p) {
     const H = $('#hud'), aim = p === 'aim'; if (aim || p === 'defAim') $('#splash').innerHTML = ''; H.classList.toggle('busy', !aim); $('#rep').hidden = p !== 'replay'; $('#score').style.visibility = p === 'replay' ? 'hidden' : ''; $('#chips').style.visibility = p === 'replay' ? 'hidden' : ''; const s = this.g.ses; $('#bReplay').hidden = !(aim && this.g.last && !this.g.lastDef); $('#bEdit').hidden = !(aim && s?.cfg); if (!aim) $('#meter').hidden = true; this.camUI();
     if (aim) { this.camTip = !store.s.tutC && (store.s.tut || 0) >= 2; if (this.camTip) $('#tip').textContent = matchMedia('(pointer:coarse)').matches ? 'Arraste o campo para girar a câmera. Dois dedos aproximam.' : 'Arraste o campo para girar a câmera. A roda do mouse aproxima.'; else this.lock(this.g.lock); }
-    const d = p === 'defAim' || p === 'defRun'; const hint = $('#hint'); this.hintOn = (aim && (store.s.tut || 0) < 2) || (d && (store.s.tutD || 0) < 4); hint.hidden = !this.hintOn; $('#tip').hidden = this.hintOn; if (d && p === 'defRun') store.s.tutD = (store.s.tutD || 0) + 1; this.hintDef = d; if (d) $('span', hint).textContent = 'Toque no círculo vermelho para defender'; else $('span', hint).textContent = s?.trave ? 'Arraste a bola até o travessão' : 'Arraste a bola até o gol';
+    const d = p === 'defAim' || p === 'defRun'; const hint = $('#hint'); this.hintOn = (aim && (store.s.tut || 0) < 2) || (d && (store.s.tutD || 0) < 4); hint.hidden = !this.hintOn; $('#tip').hidden = this.hintOn; if (d && p === 'defRun') store.s.tutD = (store.s.tutD || 0) + 1; this.hintDef = d; if (d) $('span', hint).textContent = 'Toque no círculo vermelho para defender'; else $('span', hint).textContent = s?.trave ? 'Arraste a bola até o travessão' : 'Arraste a bola até o gol'; this.jogFase(p);
   }
   tick(now) { // mão que ensina o gesto
     if (!this.hintOn || $('#hud').hidden) return; const g = this.g, h = $('#hint'), i = $('i', h), s = $('span', h); if (g.g) { h.style.opacity = 0; return; } h.style.opacity = 1;
@@ -352,7 +353,7 @@ export class UI {
   }
   camUI() { $('#bCam').hidden = !(this.g.phase === 'aim' && this.g.view); if (this.camTip && this.g.view) { this.camTip = false; this.lock(this.g.lock); } }
   camBack() { this.g.resetView(); }
-  foot() { const g = this.g; if (g.phase !== 'aim' || g.g) return; const e = store.s.equip; e.foot = e.foot === 'L' ? 'R' : 'L'; store.save(); g.me.reset(g.bp, e.foot, g.aimYaw()); if (g.view) g.seeKicker(); this.footUI(); sfx.click(); }
+  foot() { const g = this.g; if (g.phase !== 'aim' || g.g || g.jgEscolhe) return; const e = store.s.equip; e.foot = e.foot === 'L' ? 'R' : 'L'; store.save(); g.me.reset(g.bp, e.foot, g.aimYaw()); if (g.view) g.seeKicker(); this.footUI(); sfx.click(); }
   hudBottom() { return $('#hud').hidden ? 0 : $('#tl').getBoundingClientRect().bottom; }
   footUI() { const L = store.s.equip.foot === 'L', b = $('#foot'), t = L ? 'esquerdo' : 'direito'; b.className = L ? 'L' : 'R'; $('span', b).textContent = 'Pé ' + t; b.setAttribute('aria-label', `Batendo com o pé ${t}. Trocar de pé`); }
   shot(v, _b, quiet) { this.g.shot = v; $$('#shots button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === v)); $('#tip').textContent = this.dica(v); if (!quiet) sfx.click(); }
@@ -396,4 +397,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaDesafios, telaTurma, telaEmba, telaVideo);
+Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaEmba, telaVideo);

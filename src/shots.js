@@ -10,8 +10,10 @@ export const SHOTS = {
   cavadinha: { name: 'Cavadinha', v: [6.5, 12.5], curve: 0.15, top: -12, loft: 1.25, sweet: [0.35, 0.88], err: 0.12, tip: 'Lenta e alta. Só funciona se o goleiro cair antes.' },
   rasteiro: { name: 'Rasteiro', v: [13, 27.5], curve: 0.35, top: 10, loft: 0.1, sweet: [0.4, 0.85], err: 0.2, ground: true, tip: 'Sempre no chão. Passa por baixo da barreira que pula.' },
   folha: { name: 'Folha seca', v: [17, 29], curve: 0.12, top: 46, loft: 0.75, sweet: [0.55, 0.82], err: 0.22, knuckle: 3.2, tip: 'Gesto rápido e reto. Sobe, balança e despenca no fim.' },
+  // só nas jogadas de falta: não entra na lista de escolha. min: a bola pode sair para baixo
+  cabeca: { name: 'Cabeçada', v: [8.5, 15], curve: 0, top: 0, loft: 0.75, sweet: [0.4, 1], err: 0.1, min: -14, tip: '' },
 };
-export const SHOT_IDS = Object.keys(SHOTS);
+export const SHOT_IDS = Object.keys(SHOTS).filter((k) => k !== 'cabeca');
 
 // Caminho do dedo: guarda um traço que sempre se afasta da bola, para que corrigir a mira não vire ruído.
 export class Gesture {
@@ -72,7 +74,7 @@ export function buildShot(id, p0, target, power, spin, contact, env = {}) {
   const sy = clamp(spin * s.curve + -cx * 0.45 * Math.max(0.35, s.curve), -1.45, 1.45) * 58;
   const w = { x: -(s.top + cy * 16), y: sy, z: 0 };
   const t = { x: target.x, y: s.ground ? R : Math.max(R, target.y), z: s.ground ? 0 : target.z || 0 };
-  const v = solve(p0, t, vh, w, { ground: s.ground, wet: env.wet, loft: s.loft * (1 - 0.15 * cy) });
+  const v = solve(p0, t, vh, w, { ground: s.ground, wet: env.wet, loft: s.loft * (1 - 0.15 * cy), min: s.min });
   return { id, v, w, target: t, vh, power, spin };
 }
 export function applyError(shot, q, d) {

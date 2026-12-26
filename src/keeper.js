@@ -61,17 +61,17 @@ export class Keeper {
     this.phi = 0; this.state = 'ready'; this.t = 0; this.k = -1; this.dive = null; this.est = null; this.tr = 0;
     this.hl = v3(x + 0.5, 0.92, z + 0.36); this.hr = v3(x - 0.5, 0.92, z + 0.36);
     this.fl = v3(x + 0.3, 0.06, z); this.fr = v3(x - 0.3, 0.06, z);
-    this.touched = false; this.manual = false; this.shuffleV = 0;
+    this.touched = false; this.manual = false; this.atraso = 0; this.shuffleV = 0;
     return this;
   }
   // Momento do contato com a bola. cue = leitura (ruidosa) do corpo do batedor.
   kick(cueX, slow) {
     this.k = 0;
-    const fk = this.mode === 'fk', n = this.noise * (fk ? 1.55 : 1);
+    const fk = this.mode === 'fk', cab = this.mode === 'cab', n = this.noise * (fk ? 1.55 : cab ? 1.2 : 1);
     this.err = { x: gauss() * n, y: gauss() * n * 0.7 };
     // na falta a barreira encobre a bola nos primeiros instantes
-    this.tr = Math.max(0.12, this.react + rand(-0.03, 0.04) + Math.random() * this.level.late + (fk ? 0.16 : 0));
-    this.pace = fk ? 0.77 : 1.06 + 0.05 * this.lv;
+    this.tr = Math.max(0.12, this.react + rand(-0.03, 0.04) + Math.random() * this.level.late + (fk ? 0.16 : 0) + this.atraso);
+    this.pace = fk ? 0.77 : cab ? 1.38 - 0.06 * this.lv : 1.06 + 0.05 * this.lv;
     this.tim = fk ? gauss() * 0.085 * (1.15 - 0.2 * this.lv) : 0;
     this.guess = null;
     if (this.mode === 'pen' && !this.manual && Math.random() < this.level.guess) {
