@@ -66,6 +66,14 @@ Testes: `node test/copa-regras.mjs` e `node test/copa.mjs telas|jogo|festa [390x
 
 Testes: `node test/lances-taxa.mjs` confere que os 12 chutes originais valem três estrelas e simula três pessoas; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
 
+## Evolução do batedor e do goleiro
+
+`src/evolucao.js` tem os seis atributos de cada um (60 a 99), o preço dos pontos e o que cada valor muda na física. No 60 nada muda; no 80 e no 90 entra o estilo do atributo. A experiência sai das estatísticas (`store.s.st`), e o progresso guarda só quantos pontos foram para cada atributo (`store.s.evo`). O que veio da nuvem só vale se os pontos pagam.
+
+Os atributos não valem no que vai para o ranking, entre amigos nem nos lances especiais (`IGUAIS`). As contas recebem os seis números como argumento, para um modo carreira poder usar as mesmas com outros jogadores.
+
+Testes: `node test/evolucao.mjs regras|telas|jogo [390x780]`. `ATR=80 node test/temporada-taxa.mjs` mede vitórias e títulos com todos os atributos em 80: rode ao mexer nos efeitos.
+
 ## Uniforme reserva
 
 `src/reserva.js` mede a distância entre as cores de duas camisas (em Lab, pesando quanto cada cor aparece no desenho). Abaixo de 30 elas se confundem e um dos times troca. Na temporada, fora de casa, troca o clube real da pessoa; nos outros casos troca o adversário. O uniforme montado no vestiário nunca muda. `RES` guarda as segundas camisas conhecidas; quem não está lá usa uma feita com as próprias cores. `node test/reserva.mjs` confere todos os pares e `node test/clubes.mjs saida 1 res` faz a folha com as segundas camisas.

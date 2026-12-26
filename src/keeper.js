@@ -38,14 +38,15 @@ export class Keeper {
     this.setup(attr, level);
     this.reset({ mode: 'pen', ball: { x: 0, z: 11 } });
   }
-  setup(attr, level) {
-    this.lv = level;
+  // ev: atributos do meu goleiro (evolucao.js)
+  setup(attr, level, ev) {
+    this.lv = level; this.ev = ev; const alc = ev?.alc || 1;
     const L = entre(LEVELS, level), q = (a) => (a - 60) / 40;     // -1..1 em torno da média
     this.level = L; this.attr = attr;
     this.react = L.react * (1 - 0.16 * q(attr.reflex));
     this.speed = L.speed * (1 + 0.07 * q(attr.reflex));
-    this.L = 1.2 * (1 + 0.075 * q(attr.reach));
-    this.arm = ARM * (1 + 0.09 * q(attr.reach));
+    this.L = 1.2 * alc * (1 + 0.075 * q(attr.reach));
+    this.arm = ARM * alc * (1 + 0.09 * q(attr.reach));
     this.hipMax = 1.32 + 0.12 * q(attr.reach);
     this.noise = L.noise * (1 - 0.22 * q(attr.pos));
     this.posErr = L.posErr * (1 - 0.3 * q(attr.pos));
@@ -108,7 +109,7 @@ export class Keeper {
     yh = Math.max(yh, dx < 0.6 ? 0.5 - 0.14 * lo : 0.3 - 0.06 * lo);
     const reach = Math.sin(phi) * L, xh = dx > reach ? tx - s * reach : x0;
     const travel = Math.hypot(xh - x0, (yh - 0.84) * 0.7 * (1 - lo));
-    return { tx, ty, s, phi: phi * s, xh, yh, x0, y0: this.hip.y, dur: 0.11 - 0.025 * lo + travel / (this.speed * (this.pace || 1) * (1 + 0.24 * lo)), t: 0 };
+    return { tx, ty, s, phi: phi * s, xh, yh, x0, y0: this.hip.y, dur: 0.11 - 0.025 * lo + travel / (this.speed * (this.pace || 1) * (1 + 0.24 * lo) * (1 + ((this.ev?.ras || 1) - 1) * lo)), t: 0 };
   }
   commit(tx, ty) {
     if (this.state === 'dive') return;
@@ -224,7 +225,7 @@ export class Keeper {
   handle(speed) {
     this.touched = true;
     const firme = this.manual ? 1 - 0.75 * rente(Math.min(this.hl.y, this.hr.y)) : 1;   // mergulho rasteiro certo raramente deixa a bola escapar
-    if (Math.random() < this.level.err * firme * (speed > 24 ? 1.5 : 1)) return 'spill';
+    if (Math.random() < this.level.err * firme * (this.ev?.err ?? 1) * (speed > 24 ? 1.5 : 1)) return 'spill';
     const two = Math.hypot(this.hl.x - this.hr.x, this.hl.y - this.hr.y) < 0.75;
     const p = (1.15 - speed / 27) * (two ? 1 : 0.4) * (0.7 + 0.15 * this.level.id);
     return Math.random() < p ? 'catch' : 'parry';

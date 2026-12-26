@@ -1,4 +1,5 @@
 // Modo goleiro: só defender. Cada defesa deixa a cobrança seguinte mais difícil; gol sofrido tira uma vida.
+import { evolucao } from './evolucao.js';
 import { SHOTS, buildShot, applyError } from './shots.js';
 import { makeBall, step, autoWall, DT, R } from './physics.js';
 import { store } from './store.js';
@@ -38,8 +39,8 @@ export const goleiro = {
   conta(q) {
     const partes = [], mais = (n, t) => { n = Math.round(n); if (n > 0) partes.push([t, n]); };
     mais(100, 'Defesa'); mais(q.agarrou ? 50 : 0, 'Agarrou'); mais(q.voo > 1 ? Math.min(q.voo, 3.5) * 25 : 0, 'Voo'); mais(q.kmh > 85 ? q.kmh - 75 : 0, 'Potência'); mais(q.aposta ? 60 : 0, 'Adivinhou'); mais(q.falta ? 40 : 0, 'De falta'); mais(Math.min(q.seq - 1, 10) * 15, 'Sequência'); if (q.craque) mais(150, 'Craque parado');
-    const pts = partes.reduce((a, [, v]) => a + v, 0), coins = Math.max(1, Math.round(pts / 18)), t = (store.s.gol = this.s()); t.n++; store.s.st.mySaves++;
-    const ev = [...(q.pegou ? store.defendeu(q) : store.track('mySave')), ...store.add(coins, pts / 9 + 3), ...store.achieve()]; store.save(); return { pts, coins, parts: partes, combo: 1, ev };
+    const pts = partes.reduce((a, [, v]) => a + v, 0), coins = Math.max(1, Math.round(pts / 18)), t = (store.s.gol = this.s()), ng = evolucao.nivel('g').n; t.n++; store.s.st.mySaves++;
+    const ev = [...(q.pegou ? store.defendeu(q) : store.track('mySave')), ...store.add(coins, pts / 9 + 3), ...store.achieve(), ...store.evoluiu('g', ng)]; store.save(); return { pts, coins, parts: partes, combo: 1, ev };
   },
   fim(s) { const t = (store.s.gol = this.s()), novo = s.goals > t.rec; t.rec = Math.max(t.rec, s.goals); t.pts = Math.max(t.pts, s.points); return novo; },
 };

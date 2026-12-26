@@ -47,14 +47,14 @@ export class Gesture {
 export const bowToSpin = (bow, id = 'curva') => Math.sign(bow) * clamp((Math.abs(bow) - (id === 'curva' ? 0.025 : 0.06)) / 0.15);
 
 // Qualidade 0..1 a partir da execução exigida por cada chute.
-export function quality(id, { power, spin, jitter, hold, tempo, contact, lockErr = 0 }) {
+export function quality(id, { power, spin, jitter, hold, tempo, contact, lockErr = 0, fri = 1 }) {   // fri: frieza do batedor, quanto pesam os erros de nervosismo
   const s = SHOTS[id]; let q = 1; const why = [];
   const lose = (v, t) => { if (v > 0.02) { q -= v; why.push([v, t]); } };
-  lose(clamp(jitter * 5.5, 0, 0.45), 'Gesto tremido');
+  lose(clamp(jitter * 5.5, 0, 0.45) * fri, 'Gesto tremido');
   const [a, b] = s.sweet;
   lose(power < a ? (a - power) * 0.9 : 0, 'Pouca força');
-  lose(power > b ? (power - b) * 1.9 : 0, 'Força demais');
-  lose(clamp((hold - 3.5) * 0.05, 0, 0.3), 'Demorou para chutar');
+  lose(power > b ? (power - b) * 1.9 * fri : 0, 'Força demais');
+  lose(clamp((hold - 3.5) * 0.05, 0, 0.3) * fri, 'Demorou para chutar');
   if (id === 'forte') lose(Math.abs(spin) * 0.3, 'Chute forte pede traço reto');
   if (id === 'curva') lose(clamp(0.35 - Math.abs(spin), 0, 0.35) * 1.0, 'Faltou desenhar o arco');
   if (id === 'folha') { lose(Math.abs(spin) * 0.35, 'Folha seca pede traço reto'); lose(clamp((tempo - 1.6) * 0.12, 0, 0.18), 'Gesto lento demais'); }
@@ -67,18 +67,19 @@ export function quality(id, { power, spin, jitter, hold, tempo, contact, lockErr
 // Raio de dispersão no gol (m) para a qualidade obtida.
 export const spread = (id, q, d) => (0.05 + SHOTS[id].err * 0.35 + (1 - q) * 1.35 * (1 + SHOTS[id].err)) * (0.72 + d / 42);
 
-// Converte a intenção (alvo, força, efeito, contato) em velocidade e rotação. env.v troca a faixa de velocidade do chute.
+// Converte a intenção (alvo, força, efeito, contato) em velocidade e rotação. env.v troca a faixa de velocidade do chute; env.efe multiplica o efeito do traço.
 export function buildShot(id, p0, target, power, spin, contact, env = {}) {
-  const s = SHOTS[id], cy = contact.y, cx = contact.x;
+  const s = SHOTS[id], cy = contact.y, cx = contact.x, ef = env.efe || 1;
   const vv = env.v || s.v, vh = lerp(vv[0], vv[1], clamp(power, 0, 1.08)) * (1 + 0.13 * cy);
-  const sy = clamp(spin * s.curve + -cx * 0.45 * Math.max(0.35, s.curve), -1.45, 1.45) * 58;
+  const sy = clamp(spin * s.curve + -cx * 0.45 * Math.max(0.35, s.curve), -1.45, 1.45) * ef * 58;
   const w = { x: -(s.top + cy * 16), y: sy, z: 0 };
   const t = { x: target.x, y: s.ground ? R : Math.max(R, target.y), z: s.ground ? 0 : target.z || 0 };
   const v = solve(p0, t, vh, w, { ground: s.ground, wet: env.wet, loft: s.loft * (1 - 0.15 * cy), min: s.min });
   return { id, v, w, target: t, vh, power, spin };
 }
-export function applyError(shot, q, d) {
-  const sg = spread(shot.id, q, d) * 0.62, t = shot.v.z ? d / Math.abs(shot.v.z) : 1;
+// m: quanto do desvio sobra, conforme os atributos de quem bate
+export function applyError(shot, q, d, m = 1) {
+  const sg = spread(shot.id, q, d) * 0.62 * m, t = shot.v.z ? d / Math.abs(shot.v.z) : 1;
   const e = { x: gauss() * sg, y: gauss() * sg * 0.75 };
   const v = { ...shot.v }; v.x += e.x / t; if (!SHOTS[shot.id].ground) v.y += e.y / t;
   const k = 1 - (1 - q) * 0.08 * Math.random(); v.x *= k; v.y *= k; v.z *= k;
@@ -96,4 +97,7 @@ export function aiShot(level, p0) {
   const spin = id === 'curva' ? (side || 1) * rand(0.4, 0.9) : gauss() * 0.1;
   return applyError(buildShot(id, p0, t, power, spin, { x: 0, y: 0 }), clamp(0.66 + level * 0.09 + rand(-0.08, 0.08)), p0.z);
 }
+// o que os atributos do batedor (evolucao.js) mudam num chute. A cavadinha não ganha força: ela vive de ser lenta
+export const envDe = (id, ev) => ({ efe: ev.efe, ...(ev.v !== 1 && id !== 'cavadinha' && { v: [SHOTS[id].v[0], SHOTS[id].v[1] * ev.v] }) });
+export const desvioDe = (id, pen, ev) => (pen ? ev.pen : ev.fal) * (id === 'cavadinha' || id === 'rasteiro' || id === 'folha' ? ev.tec : 1);
 export { inv };

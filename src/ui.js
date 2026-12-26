@@ -26,6 +26,7 @@ import { telaTemporada, escudoImg } from './temporada-tela.js';
 import { telaCopa } from './copa-tela.js';
 import { copa } from './copa.js';
 import { telaLances } from './lances-tela.js';
+import { telaEvolucao } from './evolucao-tela.js';
 import { SEL, ABAS, clubePor, daDiv } from './clubes.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
@@ -38,7 +39,7 @@ const LABEL = { gol: 'Gol', defesa: 'Defendida', barreira: 'Barreira', trave: 'T
 
 export class UI {
   constructor() {
-    this.stack = []; this.panelOpen = false; this.sel = { opp: 0, level: 1, mode: 'amistoso', fmode: 'serie' }; this.tab = 'uniforme'; this.ctab = 'numeros'; this.busy = false;
+    this.stack = []; this.panelOpen = false; this.sel = { opp: 0, level: 1, mode: 'amistoso', fmode: 'serie' }; this.tab = 'uniforme'; this.ctab = 'evolucao'; this.busy = false;
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; unlock(); const a = b.dataset.act; if (!['buy', 'claim', 'shot'].includes(a)) a === 'back' ? sfx.back() : sfx.click(); vibra.faz('toque'); this[a]?.(b.dataset.v, b); });
     document.addEventListener('keydown', (e) => this.key(e));
     $('#shots').innerHTML = SHOT_IDS.map((k, i) => `<button role="radio" data-act="shot" data-v="${k}" title="Tecla ${i + 1}">${icon(k)}${SHOTS[k].name}</button>`).join('');
@@ -50,7 +51,7 @@ export class UI {
   home() {
     this.emFecha(); this.stack = []; this.revert(); this.panelOpen = false; $('#panel').hidden = true; $('#modal').hidden = true; $('#hud').hidden = true; $('#menu').classList.remove('off'); $('#wallet').hidden = false; $('#splash').innerHTML = ''; this.g.menu('home'); this.wallet(); this.edSes = null;
     store.daily(); store.semanal(); const n = [...store.s.daily.list, ...store.s.sem.list].filter((m) => !m.got && m.n >= store.mission(m).n).length + (store.semProntas() === 3 && !store.s.sem.got && store.s.sem.list.every((m) => m.got) ? 1 : 0);
-    this.diaCartao(); this.trCartao(); this.emCartao(); $('#nav').innerHTML = [['temp', 'Copa e liga'], ['pen', 'Pênaltis'], ['fk', 'Faltas'], ['gol', 'Goleiro'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['shop', 'Vestiário e loja'], ['train', 'Treino'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n ? `<em>${n}</em>` : v === 'amigo' ? this.amSelo() : v === 'chs' ? this.chSelo() : ''}</button>`).join('');
+    this.diaCartao(); this.trCartao(); this.emCartao(); $('#nav').innerHTML = [['temp', 'Copa e liga'], ['pen', 'Pênaltis'], ['fk', 'Faltas'], ['gol', 'Goleiro'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['shop', 'Vestiário e loja'], ['train', 'Treino'], ['career', 'Carreira'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n + this.evSelo() ? `<em>${n + this.evSelo()}</em>` : v === 'amigo' ? this.amSelo() : v === 'chs' ? this.chSelo() : ''}</button>`).join('');
     $('#mInfo').innerHTML = `<h2>Missões de hoje</h2>${this.missions()}<button class="sm1" data-act="missoes">${this.semResumo()}</button>`; $('#misAbre').innerHTML = `${this.semResumo()}${n ? `<em>${n}</em>` : ''}`; $('#wball').innerHTML = `<image href="${ballThumb(store.has('ball', store.s.equip.ball) ? store.s.equip.ball : 'classica')}" x="-30" y="-30" width="60" height="60"/>`; this.nuvemCasa();
   }
   open(v) { this.stack.push(v); this.render(); }
@@ -227,9 +228,10 @@ export class UI {
   // ───── carreira ─────
   careerScreen() {
     this.g.menu('stadium'); const s = store.s.st, T = this.ctab, l = store.level();
-    const tabs = `<div class="tabs" role="tablist">${[['numeros', 'Números'], ['missoes', 'Missões'], ['conquistas', 'Conquistas'], ['historico', 'Histórico']].map(([v, t]) => `<button role="tab" data-act="setCtab" data-v="${v}" aria-selected="${v === T}">${t}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs" role="tablist">${[['evolucao', 'Evolução'], ['numeros', 'Números'], ['missoes', 'Missões'], ['conquistas', 'Conquistas'], ['historico', 'Histórico']].map(([v, t]) => `<button role="tab" data-act="setCtab" data-v="${v}" aria-selected="${v === T}">${t}</button>`).join('')}</div>`;
     const kv = (a) => `<div class="kv">${a.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
     const B = {
+      evolucao: () => this.evolui(),
       numeros: () => !s.kicks ? '<div><h3>Nenhuma cobrança ainda</h3><p class="sub">Seus números aparecem aqui depois do primeiro chute.</p></div>' : `<div class="big"><div><b>${fmt(s.goals)}</b><span>gols</span></div><div><b>${pct(s.goals, s.kicks)}%</b><span>aproveitamento</span></div><div><b>${s.bestStreak}</b><span>gols seguidos</span></div></div><div><h3>Aproveitamento por chute</h3><div class="types">${SHOT_IDS.map((k) => { const t = s.byType[k]; return `<div><span>${SHOTS[k].name}</span><span class="t"><i style="width:${pct(t.g, t.n)}%"></i></span><em>${t.n ? `${pct(t.g, t.n)}% de ${t.n}` : 'sem chutes'}</em></div>`; }).join('')}</div></div><div><h3>Mapa das cobranças</h3><p class="sub">Amarelo é gol, vermelho não entrou.</p><canvas id="map"></canvas></div>`
         + kv([['Gols de pênalti', `${s.penG} de ${s.penN}`], ['Gols de falta', `${s.fkG} de ${s.fkN}`], ['Precisão média', `${s.kicks ? Math.round(s.qSum / s.kicks * 100) : 0}%`], ['Chutes defendidos', s.saved], ['Bolas na trave', s.posts], ['Bolas na barreira', s.walls], ['Bolas na gaveta', s.gaveta], ['Alvos acertados', s.targets], ['Gol mais longe', `${dec(s.farGoal)} m`], ['Gol mais forte', `${Math.round(s.topSpeed)} km/h`], ['Maior curva', `${dec(s.topBend)} m`], ['Suas defesas', s.mySaves], ['Disputas vencidas', `${s.wins} de ${s.wins + s.losses}`], ['Copas', s.cups], ['Melhor fase nas faltas', s.bestSeries], ['Pontos somados', fmt(s.points)]]),
       missoes: () => `${this.semMissoes()}<div><h3>Missões de hoje</h3>${this.missions()}</div><div><h3>Nível ${l.l}</h3><div class="bar" style="height:12px"><i style="width:${l.x / l.need * 100}%"></i></div><p class="sub" style="margin:8px 0 0">Faltam ${fmt(l.need - l.x)} de experiência para o nível ${l.l + 1}. Subir de nível rende moedas e libera itens na loja.</p></div>`,
@@ -444,4 +446,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances);
+Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaEvolucao);
