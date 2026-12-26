@@ -1,6 +1,7 @@
 // Desafio entre amigos por link: cinco cobranças iguais para todos, contra o mesmo goleiro. O resultado vai para o Supabase; sem internet, espera aqui e sobe depois.
 import { nuvem } from './nuvem.js';
 import { mulberry } from './util.js';
+import { meuVisual } from './visual.js';
 
 const KEY = 'na-gaveta-amigos', GOLEIROS = ['tiao', 'beto', 'valdir', 'aurea'];
 export const N = 5;
@@ -29,7 +30,7 @@ export const amigo = {
   anota(s) { if (!s.am.d) return; this.d.meio = { c: s.am.d.codigo, d: s.am.d, lances: s.eu, pts: s.points }; this.guardar(); },
   terminou(s, nome, cor) {
     const a = s.am, b = { p_nome: nome, p_cor: cor, p_lances: s.eu, p_pts: Math.min(6000, Math.round(s.points)), p_aparelho: this.ap() };
-    const it = { id: Date.now() + '' + Math.random(), f: a.d ? 'responder' : 'criar', b: a.d ? { ...b, p_codigo: a.d.codigo } : { ...b, p_modo: a.modo, p_nivel: a.nivel, p_semente: a.semente } }; this.d.pend.push(it); if (a.d) this.d.meio = null; this.guardar(); s.item = it; return this.envia(it);
+    const it = { id: Date.now() + '' + Math.random(), f: a.d ? 'responder' : 'criar', b: a.d ? { ...b, p_codigo: a.d.codigo } : { ...b, p_modo: a.modo, p_nivel: a.nivel, p_semente: a.semente, p_visual: meuVisual() } }; this.d.pend.push(it); if (a.d) this.d.meio = null; this.guardar(); s.item = it; return this.envia(it);
   },
   envia(it) {
     if (this.indo.has(it.id)) return this.indo.get(it.id);

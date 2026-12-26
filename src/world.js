@@ -1,4 +1,5 @@
 // Cenário: gramado, linhas, arquibancadas, torcida, céu, iluminação, gol com rede dinâmica e clima.
+import { escudo } from './escudo.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GOAL, PX, BY, NB, R } from './physics.js';
@@ -13,8 +14,11 @@ export const QUALITY = {
 const STADIA = {
   vila: { rows: 15, dep: 0.78, rise: 0.44, front: 1.3, dens: 0.86, seatA: '#c9c1b0', seatB: '#b5ac99', wall: '#1f4fb8', towers: true, back: 'trees' },
   varzea: { rows: 5, dep: 0.85, rise: 0.42, front: 0.7, dens: 0.72, seatA: '#a89c88', seatB: '#978b78', wall: '#d9d2c0', towers: true, back: 'houses' },
-  arena: { rows: 17, dep: 0.8, rise: 0.4, front: 1.1, dens: 0.93, upper: 15, seatA: '#1533b5', seatB: '#ffd21f', wall: '#e9edf5', roof: true, back: 'none' },
-  orla: { rows: 9, dep: 0.82, rise: 0.4, front: 1.0, dens: 0.88, seatA: '#1aa39a', seatB: '#f4efe2', wall: '#f4efe2', towers: true, back: 'coast' },
+  maraca: { rows: 15, dep: 0.84, rise: 0.36, front: 1.0, dens: 0.93, upper: 13, seatA: '#2f6fc4', seatB: '#f2c230', wall: '#eef1f4', roof: true, back: 'none' },
+  bombonera: { rows: 25, dep: 0.6, rise: 0.56, front: 1.2, dens: 0.95, seatA: '#f5c400', seatB: '#17489c', wall: '#103f8c', towers: true, back: 'houses' },
+  arena: { rows: 17, dep: 0.8, rise: 0.4, front: 1.1, dens: 0.93, upper: 15, seatA: '#1f3f8f', seatB: '#dfe5ee', wall: '#e9edf5', roof: true, back: 'none' },
+  orla: { rows: 15, dep: 0.82, rise: 0.38, front: 1.0, dens: 0.92, upper: 9, seatA: '#1d3f8f', seatB: '#a3123f', wall: '#d8cdb8', towers: true, back: 'coast' },
+  wembley: { rows: 16, dep: 0.82, rise: 0.38, front: 1.0, dens: 0.93, upper: 14, seatA: '#c8102e', seatB: '#a80d26', wall: '#dfe3e8', roof: true, arco: true, back: 'none' },
 };
 const SKY = {
   dia: { top: '#2f7fd6', hor: '#bfe0f5', sun: '#fff6df', dir: [-0.55, 0.62, 0.42], key: '#ffe9c2', ki: 3.9, hs: '#bcd8ff', hg: '#5a7a3a', hi: 0.92, fill: 0, fog: '#bcd9ee', exp: 0.98 },
@@ -251,8 +255,22 @@ export class World {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.6, sw * 0.375 + 0.6, 0.5), new THREE.MeshLambertMaterial({ color: '#1a1d26' })); frame.position.set(cfg.roof ? 0 : -18, sy, sz);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw * 0.375), new THREE.MeshBasicMaterial({ map: this.screen })); scr.position.copy(frame.position).add(new THREE.Vector3(0, 0, 0.27)); scr.material.keep = false; S.add(frame, scr);
     if (!cfg.roof) for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, sy, 8), frame.material); p.position.set(-18 + s * sw * 0.35, sy / 2, sz - 0.3); S.add(p); }
+    if (cfg.arco) { // o arco passa por cima da arquibancada do fundo
+      const P = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; P.push(new THREE.Vector3(Math.cos(a) * 66, Math.sin(a) * 47 + 3, sz - 7)); } const C = new THREE.CatmullRomCurve3(P), am = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8f9bb0', emissiveIntensity: 0.55 }), G = [new THREE.TubeGeometry(C, 60, 0.5, 6)];
+      for (let k = 0; k < 3; k++) { const Q = []; for (let i = 0; i <= 160; i++) { const p = C.getPoint(i / 160), a = i / 160 * Math.PI * 34 + k * 2.09, n = Math.atan2(p.y, p.x); Q.push(new THREE.Vector3(p.x + Math.cos(n) * Math.cos(a) * 1.9, p.y + Math.sin(n) * Math.cos(a) * 1.9, p.z + Math.sin(a) * 1.9)); } G.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Q), 320, 0.16, 4)); }
+      S.add(new THREE.Mesh(mergeGeometries(G), am));
+    }
+    if (colors.esc) this.bandeirao(S, seats, colors);
     this.buildBackdrop(S, cfg.back, r);
     this.buildLamps(S);
+  }
+  // Bandeirão do clube aberto sobre a torcida, atrás do gol. Balança mais quando a torcida pula.
+  bandeirao(S, seats, colors) {
+    const a = seats[1], b = seats[Math.min(9, seats.length - 1)], dz = b.o - a.o, dy = b.h - a.h, L = Math.hypot(dz, dy), w = Math.min(17, L * 2), c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * L / w); const g = c.getContext('2d'), H = c.height;
+    for (const [i, k] of [colors.a, colors.b, colors.a].entries()) { g.fillStyle = k; g.fillRect(0, i * H / 3 - 1, 1024, H / 3 + 2); } escudo(g, 512, H / 2, H * 0.4, colors.esc);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const pg = new THREE.PlaneGeometry(w, L, 26, 14); pg.rotateX(-Math.atan2(dz, dy)); pg.translate(12.5, (a.h + b.h) / 2 + 1.5, -(HZ - CZ) - (a.o + b.o) / 2);
+    const m = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uT: this.uT, uEx: this.uEx }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uEx;').replace('#include <begin_vertex>', 'vec3 transformed=position;transformed.y+=(sin(position.x*.9+uT*2.2)*.12+sin(position.x*.37-uT*1.3+position.y)*.14)*(1.+uEx*1.6);'); };
+    S.add(new THREE.Mesh(pg, m)); m.addEventListener('dispose', () => t.dispose());
   }
   buildCrowd(S, seats, cfg, q, colors, r) {
     // torcedor com corpo, ombros, cabeça e braços arredondados; hi = setor atrás do gol, visto de perto
@@ -262,7 +280,7 @@ export class World {
       prim(new THREE.SphereGeometry(0.112, hi ? 8 : 6, hi ? 6 : 4), 1, 0, 1.04, 0.005, 0.95, 1.2, 1.02); for (const s of [-1, 1]) prim(new THREE.CylinderGeometry(0.047, 0.036, 0.44, hi ? 5 : 3, 1, true), s < 0 ? 2 : 3, s * 0.232, 0.69, 0.015, 1, 1, 1);
       return mergeGeometries(parts);
     };
-    const M = [], C = [], Sd = [], c = new THREE.Color(), pal = [colors.a, colors.b, '#f2f2ee', colors.a, '#c9ced6', '#e8402f', '#ffd21f', '#28303f', '#1c86d1', '#dfe4ea', '#7a4a24', '#0f8a56'];
+    const M = [], C = [], Sd = [], c = new THREE.Color(), pal = [colors.a, colors.b, colors.a, colors.c || '#f2f2ee', colors.b, colors.a, '#f2f2ee', '#c9ced6', '#e8402f', '#ffd21f', '#28303f', '#1c86d1', '#dfe4ea', '#7a4a24', '#0f8a56'];
     for (const s of seats) {
       const P = rrect(HX, HZ, CR, s.o);
       for (let i = 0; i < P.length - 1; i++) {
@@ -300,7 +318,7 @@ export class World {
     const nf = Math.round(26 * q.crowd + 6), fgx = new THREE.PlaneGeometry(1.5, 0.95, 8, 3); fgx.translate(0.75, 2.6, 0); const pole = new THREE.CylinderGeometry(0.02, 0.02, 2.6, 4); pole.translate(0, 1.95, 0); const fgm = mergeGeometries([fgx.toNonIndexed(), pole.toNonIndexed()]);
     const fs = []; for (let i = 0; i < nf; i++) fs.push(r()); fgm.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from(fs), 1));
     const fm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); fm.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uT, uEx }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS;uniform float uT,uEx;').replace('#include <begin_vertex>', 'vec3 transformed=position;float sp=2.+uEx*3.;transformed.z+=sin(position.x*3.-uT*sp*2.+aS*20.)*.16*min(1.,position.x);float an=sin(uT*sp*.6+aS*30.)*(.25+.35*uEx);transformed.xy=mat2(cos(an),sin(an),-sin(an),cos(an))*transformed.xy;'); };
-    const fi = new THREE.InstancedMesh(fgm, fm, nf); for (let i = 0; i < nf; i++) { const cand = M.filter((_, k) => k % 7 === 0), m = cand[(r() * cand.length) | 0]; let mm = m; for (let t = 0; t < 8 && mm.elements[14] > 5; t++) mm = cand[(r() * cand.length) | 0]; fi.setMatrixAt(i, mm); fi.setColorAt(i, c.set(i % 3 === 0 ? colors.b : i % 3 === 1 ? colors.a : pal[(r() * pal.length) | 0])); } fi.frustumCulled = false; S.add(fi);
+    const fi = new THREE.InstancedMesh(fgm, fm, nf); for (let i = 0; i < nf; i++) { const cand = M.filter((_, k) => k % 7 === 0), m = cand[(r() * cand.length) | 0]; let mm = m; for (let t = 0; t < 8 && mm.elements[14] > 5; t++) mm = cand[(r() * cand.length) | 0]; fi.setMatrixAt(i, mm); fi.setColorAt(i, c.set(i % 5 === 4 ? '#ffffff' : i % 2 ? colors.a : colors.b)); } fi.frustumCulled = false; S.add(fi);
   }
   buildTowers(S, H) {
     const m = new THREE.MeshLambertMaterial({ color: '#8d959e' }), G = [], o = this.outO + 3;

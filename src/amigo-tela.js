@@ -3,6 +3,8 @@ import { amigo, gols, compara, goleiroDe, N } from './amigo.js';
 import { nuvem } from './nuvem.js';
 import { turma } from './turma.js';
 import { store } from './store.js';
+import { doAmigo } from './visual.js';
+import { escudoImg } from './temporada-tela.js';
 import { sfx } from './audio.js';
 import { keeperById } from './data.js';
 import { LEVELS } from './keeper.js';
@@ -43,7 +45,7 @@ export const telaAmigo = {
       ${s.modo === 'trave' ? '' : `<div><h3>Goleiro</h3>${this.seg('amNivel', s.nivel, LEVELS.map((l) => [l.id, l.name]))}<p class="sub" style="margin:8px 0 0">${keeperById(goleiroDe(s.nivel)).name} no gol.</p></div>`}
       ${amigo.d.pend.some((i) => i.f === 'criar') ? '<p class="sub" role="status" style="margin:0">Um desafio seu ainda não subiu. Ele aparece aqui quando a internet voltar.</p>' : ''}
       ${amigo.d.meus.length ? `<div><h3>Seus desafios</h3>${amigo.lista.length ? amigo.lista.map((d) => `<div class="am ${novo(d) ? 'novo' : ''}"><h4>${contra(d)}</h4>${d.total ? placar(d) : `<p class="sub">Você fez ${de5(d.lances)}. Ninguém respondeu ainda.</p>`}<div class="two"><button class="btn blue" data-act="amManda" data-v="${d.codigo}">Mandar link</button><button class="btn alt" data-act="amApaga" data-v="${d.codigo}">Apagar</button></div></div>`).join('') : `<p class="sub" role="status">${amigo.falhou ? 'Não deu para buscar as respostas agora.' : 'Buscando as respostas…'}</p>`}</div>` : ''}
-      <p class="sub" style="margin:0">Quem tiver o link vê os nomes e os resultados. O desafio vale por 60 dias.</p>`, { foot: `<button class="btn" data-act="amBate">Bater as ${N} cobranças</button>` });
+      <p class="sub" style="margin:0">Quem tiver o link vê os nomes, os resultados e o seu craque. O desafio vale por 60 dias.</p>`, { foot: `<button class="btn" data-act="amBate">Bater as ${N} cobranças</button>` });
     this.amLiga(); if (amigo.lista.length) { amigo.vistos(); this.amDito = 0; } if (Date.now() - (amigo.ult || 0) > 15000) amigo.novas();
   },
   amLiga() { const i = $('#amNome'); if (i) i.onchange = () => this.amNomeia(); },
@@ -61,23 +63,27 @@ export const telaAmigo = {
     try { d = await amigo.abrir(c); } catch (e) { if (!box.isConnected || $('#modal').hidden) return; const some = e.message === 'nao_achei'; return this.modal(`<h2>${some ? 'Desafio encerrado' : 'Não abriu'}</h2><p>${recusa(e)}</p><div class="acts">${some ? '<button class="btn" data-act="amNovo">Criar um desafio</button>' : `<button class="btn" data-act="amTenta" data-v="${c}">Tentar de novo</button>`}<button class="btn alt" data-act="closeModal">Fechar</button></div>`, () => this.closeModal()); }
     if (!box.isConnected || $('#modal').hidden) return; this.amD = d; if (d.meu) { this.closeModal(); return this.amNovo(); }
     const eu = d.respostas.find((r) => r.eu); if (eu) return this.amMostra(d, eu);
-    const m = amigo.meio(c); this.modal(`<h2>${quem(d)} desafiou você</h2><div class="res"><b>${de5(d.lances)}</b><span>é a marca a bater</span></div><p>${contra(d)}. Você bate as mesmas ${N} cobranças, e vale a primeira tentativa. ${d.modo === 'trave' ? 'Vale acertar o travessão, e no empate decidem os pontos.' : 'No empate em gols, decidem os pontos.'}</p>${campoNome()}<div class="acts"><button class="btn" data-act="amAceita">${m ? `Continuar na cobrança ${m.lances.length + 1}` : 'Aceitar desafio'}</button><button class="btn alt" data-act="closeModal">Agora não</button></div><p class="sub" style="margin:0">Quem tiver o link vê seu nome e seu resultado.</p>`, () => this.closeModal());
+    const m = amigo.meio(c), e = !this.stack.length && !this.g.ses && doAmigo(d.visual); this.modal(`<h2>${quem(d)} desafiou você</h2><div class="res"><b>${de5(d.lances)}</b><span>é a marca a bater</span></div><p>${e && d.modo !== 'trave' ? `${MODO[d.modo][1]} contra o craque ${d.nome === NOMEPADRAO ? 'do seu amigo' : `de ${esc(d.nome)}`}, ${LEVELS[d.nivel].name.toLowerCase()}` : contra(d)}. Você bate as mesmas ${N} cobranças, e vale a primeira tentativa. ${d.modo === 'trave' ? 'Vale acertar o travessão, e no empate decidem os pontos.' : 'No empate em gols, decidem os pontos.'}</p>${campoNome()}<div class="acts"><button class="btn" data-act="amAceita">${m ? `Continuar na cobrança ${m.lances.length + 1}` : 'Aceitar desafio'}</button><button class="btn alt" data-act="closeModal">Agora não</button></div><p class="sub" style="margin:0">Quem tiver o link vê seu nome e seu resultado.</p>`, () => this.closeModal(), !!e); if (e) this.visita(e);
     this.amLiga(); $('[data-act=amAceita]').focus({ preventScroll: true });
   },
+  // o craque de quem desafiou aparece ao lado do convite
+  visita(e) { this.vis = true; $('#modal').classList.add('visita'); $('#menu').classList.add('off'); $('#wallet').hidden = true; this.panelOpen = true; this.g.visita(e); },
+  visFim() { if (!this.vis) return; this.vis = false; this.panelOpen = false; this.g.visita(null); },
   amTenta(c) { this.amAbre(c); }, amNovo() { this.closeModal(); this.sel.aba = 'desafio'; this.stack = []; this.open('amigo'); },
   amAceita() { this.amNomeia(); const d = this.amD; this.amJoga({ ...d, d }); },
 
   // ───── fim ─────
   amMostra(d, eu, aviso = '', falhou = false) {
     const v = compara(eu, d), g = gols(eu.lances), h = gols(d.lances); this.amD = d; this.amEu = eu;
-    this.modal(`<h2>${v > 0 ? 'Você ganhou' : v < 0 ? `${quem(d)} ganhou` : 'Empate'}</h2><div class="res"><b>${g} a ${h}</b><span>contra ${quem(d, 'seu amigo')}</span></div>${g === h ? `<p>${v ? `${d.modo === 'trave' ? 'Os acertos' : 'Os gols'} empataram e os pontos decidiram` : 'Empate até nos pontos'}: ${fmt(eu.pts)} a ${fmt(d.pts)}.</p>` : ''}${d.total || d.respostas.length ? placar(d) : ''}${this.amGanho || ''}${aviso ? `<p role="status">${aviso}</p>` : ''}<div class="acts">${falhou ? '<button class="btn" data-act="amReenvia">Tentar de novo</button>' : ''}<button class="btn ${falhou ? 'alt' : ''}" data-act="amConta">Mandar o resultado</button><button class="btn alt" data-act="amVolta">Desafiar de volta</button>${this.vdBotao()}<button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), !!this.g.ses);
+    this.modal(`<h2>${v > 0 ? 'Você ganhou' : v < 0 ? `${quem(d)} ganhou` : 'Empate'}</h2>${this.amPlacar(d, g, h)}${g === h ? `<p>${v ? `${d.modo === 'trave' ? 'Os acertos' : 'Os gols'} empataram e os pontos decidiram` : 'Empate até nos pontos'}: ${fmt(eu.pts)} a ${fmt(d.pts)}.</p>` : ''}${d.total || d.respostas.length ? placar(d) : ''}${this.amGanho || ''}${aviso ? `<p role="status">${aviso}</p>` : ''}<div class="acts">${falhou ? '<button class="btn" data-act="amReenvia">Tentar de novo</button>' : ''}<button class="btn ${falhou ? 'alt' : ''}" data-act="amConta">Mandar o resultado</button><button class="btn alt" data-act="amVolta">Desafiar de volta</button>${this.vdBotao()}<button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), !!this.g.ses);
   },
+  amPlacar(d, g, h) { const e = !d.meu && doAmigo(d.visual); return e ? `<div class="vs p"><img src="${escudoImg(this.g.time(), 132)}" alt=""><b>${g} a ${h}</b><img src="${escudoImg(this.g.time(e), 132)}" alt=""></div>` : `<div class="res"><b>${g} a ${h}</b><span>contra ${quem(d, 'seu amigo')}</span></div>`; },
   amFeito(s, d, erro) {
     this.amD = d; this.modal(`<h2>Você fez ${de5(s.eu)}</h2><div class="res">${bolas(s.eu)}<span>${fmt(s.points)} pontos</span></div>${this.amGanho || ''}<p role="status">${d ? 'Agora mande o link. Quem responder aparece em Amigos, no menu.' : erro || 'Criando o link…'}</p><div class="acts">${d ? `<button class="btn" data-act="amManda" data-v="${d.codigo}">Mandar para um amigo</button><button class="btn blue" data-act="amCopia" data-v="${d.codigo}">Copiar link</button>` : erro ? '<button class="btn" data-act="amReenvia">Tentar de novo</button>' : ''}${this.vdBotao()}<button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), true);
   },
   amOver(g, ganho) { this.amGanho = ganho; this.amS = g.ses; this.amEspera(); },
   async amEspera() {
-    const s = this.amS, aqui = () => this.g.ses === s && this.g.phase === 'over', eu = { nome: store.s.equip.name, cor: store.s.equip.a, lances: s.eu, pts: Math.min(6000, Math.round(s.points)), eu: true };
+    const s = this.amS, aqui = () => this.g.ses === s && this.g.phase === 'over', eu = { nome: store.s.equip.name, cor: this.g.time().a, lances: s.eu, pts: Math.min(6000, Math.round(s.points)), eu: true };
     const local = s.am.d && { ...s.am.d, total: s.am.d.total + 1, respostas: [...s.am.d.respostas.filter((r) => !r.eu), eu] }; s.am.d ? this.amMostra(local, eu, 'Enviando o resultado…') : this.amFeito(s);
     try { const d = await s.envio; if (!aqui()) return; s.am.d ? this.amMostra(d, d.respostas.find((r) => r.eu) || eu) : this.amFeito(s, d); }
     catch (e) { if (!aqui()) return; const t = e.message === 'nao_achei' ? recusa(e) : navigator.onLine === false ? 'Sem internet. O resultado está guardado e sobe quando a conexão voltar.' : 'A nuvem não respondeu. O resultado está guardado e o jogo tenta de novo depois.', fim = ['nao_achei', 'invalido'].includes(e.message); s.am.d ? this.amMostra(local, eu, t, !fim) : this.amFeito(s, null, t); }

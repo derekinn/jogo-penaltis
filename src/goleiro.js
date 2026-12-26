@@ -10,9 +10,10 @@ export const dureza = (n) => { const k = clamp((n - 1) / 44), j = Math.pow(k, 0.
 // a fama do batedor aparece antes da cobrança e quase sempre é verdade
 const FAMA = { colocado: [1, 'Bate colocado'], rasteiro: [1, 'Gosta da bola rasteira'], forte: [3, 'Enche o pé'], cavadinha: [5, 'Adora uma cavadinha'], curva: [6, 'Bate com curva'], folha: [8, 'Bate de folha seca'] };
 export const fama = (t) => FAMA[t][1];
-export function cobranca(n, antes) {
-  const k = clamp((n - 1) / 44), craque = n % CRAQUE === 0, falta = !craque && n > 4 && n % 3 === 0; let ball = { x: 0, z: 11 }, wall = [];
-  if (falta) { const d = rand(17, 19 + 7 * k), a = rand(-0.45, 0.45); ball = { x: Math.sin(a) * d, z: Math.cos(a) * d }; wall = autoWall(ball, 2 + Math.round(rand(0, 1 + k))); }
+// onde: ponto fixo da falta, com `n` homens na barreira (temporada)
+export function cobranca(n, antes, onde) {
+  const k = clamp((n - 1) / 44), craque = !onde && n % CRAQUE === 0, falta = !!onde || (!craque && n > 4 && n % 3 === 0); let ball = { x: 0, z: 11 }, wall = [];
+  if (onde) { ball = { x: onde.x, z: onde.z }; wall = autoWall(ball, onde.n); } else if (falta) { const d = rand(17, 19 + 7 * k), a = rand(-0.45, 0.45); ball = { x: Math.sin(a) * d, z: Math.cos(a) * d }; wall = autoWall(ball, 2 + Math.round(rand(0, 1 + k))); }
   const L = Object.keys(FAMA).filter((t) => FAMA[t][0] <= n && t !== antes && !(falta && (t === 'cavadinha' || t === 'rasteiro'))), tipo = L[(Math.random() * L.length) | 0];
   return { n, ball, wall, falta, craque, tipo, pe: Math.random() < 0.3 ? 'L' : 'R', D: dureza(n + (craque ? 6 : 0)) };
 }

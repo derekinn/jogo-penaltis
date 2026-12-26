@@ -23,12 +23,12 @@ export const MAIS = [
   { id: 'c30', name: 'Abusado', desc: 'Faça 2 gols seguidos de cavadinha.', ball: pen, lv: 1, k: 'beto', tries: 9, need: 2, row: true, ok: tipo('cavadinha'), prize: 360 },
   { id: 'c31', name: 'Banana', desc: 'Faça 2 gols com mais de 1,2 metro de curva.', ball: { x: 5, z: 22 }, wall: 4, lv: 2, k: 'tiao', tries: 8, need: 2, ok: (k) => k.goal && k.bend >= 1.2, prize: 380 },
   { id: 'c32', name: 'Míssil', desc: 'Faça 1 gol de 28 metros a mais de 105 km/h.', ball: { x: -1.5, z: 28 }, wall: 2, lv: 2, k: 'valdir', tries: 8, need: 1, ok: (k) => k.goal && k.kmh >= 105, prize: 420 },
-  { id: 'c33', name: 'Chefe: O Polvo', desc: 'Faça 4 gols em 6 pênaltis no Polvo profissional.', ball: pen, lv: 3, k: 'polvo', env: noite(), tries: 6, need: 4, ok: gol, prize: 700 },
+  { id: 'c33', name: 'Chefe: Neuer', desc: 'Faça 4 gols em 6 pênaltis no Neuer profissional.', ball: pen, lv: 3, k: 'polvo', env: noite(), tries: 6, need: 4, ok: gol, prize: 700 },
 
   { id: 'c34', name: 'Encolheu', desc: 'Acerte 4 alvos. Cada um é menor que o anterior.', ball: pen, lv: -1, alvos: [[2.6, 1.6, 0.4], [-2.4, 1.2, 0.3], [1.4, 1.9, 0.22], [-3, 0.6, 0.15]], tries: 6, need: 4, ok: alvo, prize: 420 },
   { id: 'c35', name: 'Pressa', desc: 'Faça 5 gols de lugares diferentes. O relógio corre enquanto você mira.', spots: [{ x: -5, z: 15 }, { x: 4, z: 17 }, { x: 0, z: 19 }, { x: -7, z: 17 }, { x: 6, z: 20 }], lv: 2, k: 'iara', tempo: 17, need: 5, ok: gol, prize: 440 },
   { id: 'c36', name: 'Só no ângulo', desc: 'Coloque 3 bolas no ângulo contra goleiro profissional.', ball: pen, lv: 3, k: 'iara', tries: 7, need: 3, ok: (k) => k.goal && k.gaveta, prize: 460 },
-  { id: 'c37', name: 'Mão cheia', desc: 'Faça 5 gols seguidos no Seu Valdir.', ball: pen, lv: 3, k: 'valdir', env: tarde, tries: 12, need: 5, row: true, ok: gol, prize: 480 },
+  { id: 'c37', name: 'Mão cheia', desc: 'Faça 5 gols seguidos no Buffon.', ball: pen, lv: 3, k: 'valdir', env: tarde, tries: 12, need: 5, row: true, ok: gol, prize: 480 },
   { id: 'c38', name: 'Noite cega', desc: 'Neblina e sem linha de mira. Faça 3 gols de falta.', ball: { x: -4, z: 20 }, wall: 4, lv: 2, k: 'tiao', cego: true, env: noite('neblina'), tries: 8, need: 3, ok: gol, prize: 500 },
   { id: 'c39', name: 'Mosca', desc: 'Acerte 3 vezes o alvo que se mexe, de longe.', ball: { x: 0, z: 20 }, lv: -1, alvos: [[0, 1.5, 0.38, 2.6, 3.4], [0, 1, 0.34, 2.8, 3], [0, 1.9, 0.34, 2.8, 2.6]], tries: 8, need: 3, ok: alvo, prize: 520 },
   { id: 'c40', name: 'Ferro e distância', desc: 'Acerte o travessão 4 vezes, cada vez de mais longe, com a mira balançando.', spots: [{ x: 2, z: 18 }, { x: -4, z: 21 }, { x: 5, z: 24 }, { x: 0, z: 28 }], lv: -1, barra: true, bal: { amp: 0.4, per: 2.2 }, tries: 8, need: 4, ok: (k) => k.barra, prize: 540 },
@@ -39,7 +39,7 @@ export const MAIS = [
   { id: 'c45', name: 'Tempestade', desc: 'Chuva e vento que muda. Faça 3 gols de falta.', ball: { x: 3, z: 21 }, wall: 3, lv: 2, k: 'iara', rajada: 11, env: noite('chuva'), tries: 10, need: 3, ok: gol, prize: 720 },
   { id: 'c46', name: 'Final da copa', desc: 'Mira balançando e goleiro profissional. Faça 5 gols de pênalti.', ball: pen, lv: 3, k: 'valdir', bal: { amp: 0.5, per: 1.9 }, env: noite(), tries: 7, need: 5, ok: gol, prize: 760 },
   { id: 'c47', name: 'Subindo a serra', desc: 'Faça 4 gols de falta. O goleiro melhora e a bola vai para mais longe.', spots: [{ x: 2, z: 17 }, { x: -3, z: 20 }, { x: 4, z: 23 }, { x: -1, z: 27 }], wall: 3, lv: 0, sobe: true, k: 'polvo', tries: 11, need: 4, ok: gol, prize: 850 },
-  { id: 'c48', name: 'Chefe: Áurea Redoma', desc: 'Faça 3 gols de falta, de 3 lugares, na Áurea profissional.', spots: [{ x: -4, z: 19 }, { x: 3, z: 21 }, { x: 0, z: 24 }], wall: 4, lv: 3, k: 'aurea', env: noite(), tries: 12, need: 3, ok: gol, prize: 2000 },
+  { id: 'c48', name: 'Chefe: Lev Yashin', desc: 'Faça 3 gols de falta, de 3 lugares, no Yashin profissional.', spots: [{ x: -4, z: 19 }, { x: 3, z: 21 }, { x: 0, z: 24 }], wall: 4, lv: 3, k: 'aurea', env: noite(), tries: 12, need: 3, ok: gol, prize: 2000 },
 ].map((c) => ({ ...c, tries: c.tries || 99, targets: c.alvos ? 1 : 0 }));
 // estrelas: sobra de tentativas ou de tempo
 export const estrelas = (c, sobra) => { const k = c.tempo ? sobra / c.tempo : sobra / Math.max(1, c.tries - c.need); return k >= (c.tempo ? 0.45 : 0.6) ? 3 : (c.tempo ? k >= 0.2 : sobra >= 1) ? 2 : 1; };

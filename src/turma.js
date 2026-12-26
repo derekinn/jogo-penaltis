@@ -1,5 +1,6 @@
 // Ranking entre amigos: turmas por link. O servidor junta os resultados do desafio do dia e os recordes de quem está na mesma turma.
 // Cada atualização manda os últimos oito dias, então resultado feito sem internet sobe sozinho na vez seguinte.
+import { meuTime } from './clubes.js';
 import { nuvem } from './nuvem.js';
 import { store } from './store.js';
 import { dia, somaDias, semana } from './dia.js';
@@ -21,7 +22,7 @@ export const turma = {
   },
   guardar() { try { localStorage.setItem(KEY, JSON.stringify(this.lista)); } catch { /* só nesta visita */ } },
   ap() { nuvem.guardar(); return nuvem.d.ap; },
-  eu() { const e = store.s.equip; return { p_nome: e.name, p_cor: e.a, p_aparelho: this.ap() }; },
+  eu() { const e = store.s.equip; return { p_nome: e.name, p_cor: meuTime(e).a, p_aparelho: this.ap() }; },
   arruma(t) { const c = String(t).toUpperCase().replace(/^.*#T=/, '').replace(/[^A-Z0-9]/g, ''); return new RegExp(`^${LETRAS}{8}$`).test(c) ? c : ''; },
   mostra: (c) => c.slice(0, 4) + '-' + c.slice(4),
   doLink() { const m = new RegExp(`[#&]t=(${LETRAS}{8})(?![A-Z0-9])`, 'i').exec(location.hash); return m ? m[1].toUpperCase() : ''; },

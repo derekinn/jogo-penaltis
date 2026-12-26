@@ -9,6 +9,9 @@ import { amigo } from './amigo.js';
 import { instala } from './instala.js';
 import { dia } from './dia.js';
 import { turma } from './turma.js';
+import { temporada } from './temporada.js';
+import { CLUBES } from './clubes.js';
+import { KEEPERS } from './data.js';
 import { tela } from './tela.js';
 import { $ } from './util.js';
 
@@ -26,6 +29,6 @@ async function boot() {
   let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); const dt = Math.max(0.001, (t - last) / 1000); last = t; game.frame(Math.min(dt, 0.5)); ui.tick(t); }; requestAnimationFrame(loop);
   addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
   for (const n of ['touchmove', 'gesturestart']) document.addEventListener(n, (ev) => { if (!ev.target.closest?.('.pb,.tabs,.box')) ev.preventDefault(); }, { passive: false });
-  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, dia, turma, __sfx: { sfx } });
+  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, dia, turma, temporada, clubes: CLUBES, KEEPERS, __sfx: { sfx } });
 }
 boot();

@@ -2,14 +2,16 @@
 import { SHOP, MISSIONS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
 import { SHOT_IDS } from './shots.js';
 import { CAPITULOS } from './desafios.js';
+import { clubePor } from './clubes.js';
+import { temporada } from './temporada.js';
 import { mulberry, clamp } from './util.js';
 
 const KEY = 'folha-seca-v1';   // nome antigo do jogo: não mudar, ou o progresso salvo se perde
 const fresh = () => ({
   v: 1, coins: 150, xp: 0, seen: 0, owned: {}, challenges: {}, done: {}, history: [], tend: [1, 1, 1],
-  equip: { pat: 'stripes', a: '#ffd21f', b: '#0f8a56', shorts: '#1d3fc4', socks: '#ffffff', boots: 'preta', number: 10, name: 'Craque', skin: 3, hair: 'short', hairC: '#17100d', beard: 'none', acc: 'none', accC: '#ffffff', extra: 'none', foot: 'R', ball: 'classica', trail: 'vento', grass: 'listrado', stadium: 'vila', time: 'dia', weather: 'limpo', celeb: 'bracos', keeper: 'tiao', gkPat: 'solid', gkA: '#e8622c', gkB: '#25262b', gloves: 'classica',
+  equip: { pat: 'stripes', a: '#ffd21f', b: '#0f8a56', shorts: '#1d3fc4', socks: '#ffffff', boots: 'preta', number: 10, name: 'Craque', skin: 3, hair: 'short', hairC: '#17100d', beard: 'none', acc: 'none', accC: '#ffffff', extra: 'none', foot: 'R', ball: 'classica', trail: 'vento', grass: 'listrado', stadium: 'maraca', time: 'dia', weather: 'limpo', celeb: 'bracos', keeper: 'tiao', gkPat: 'solid', gkA: '#e8622c', gkB: '#25262b', gloves: 'classica',
     face: 'oval', nose: 'medio', mouth: 'medio', brow: 'normal', eye: '', size: 'medio', build: 'medio', stance: 'cintura', corrida: 'normal', tat: 'none', tatE: 'none', armC: '', ear: 'none', collar: 'redonda', slv: 'curta', slvP: 'auto', lace: '', bootA: '#1d3fc4', bootB: '#ffd21f',
-    club: '', sig: '', cForma: 'classico', cDiv: 'faixa', cSimb: 'bola', cA: '#1533b5', cB: '#ffd21f', cS: '#ffffff' },
+    clube: '', club: '', sig: '', cForma: 'classico', cDiv: 'faixa', cSimb: 'bola', cA: '#1533b5', cB: '#ffd21f', cS: '#ffffff' },
   set: { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, musicOn: true, mute: false, quality: 'auto', assist: 'full', replay: 'best', defend: true, shake: true, silent: true, vib: true, narra: true, inst: false },
   st: { goals: 0, kicks: 0, penN: 0, penG: 0, fkN: 0, fkG: 0, fkGoals: 0, saved: 0, posts: 0, outs: 0, walls: 0, streak: 0, bestStreak: 0, farGoal: 0, topSpeed: 0, topBend: 0, gaveta: 0, qSum: 0, onTarget: 0, mySaves: 0, conceded: 0, wins: 0, losses: 0, cups: 0, bestSeries: 0, bestScore: 0, targets: 0, points: 0, byType: Object.fromEntries(SHOT_IDS.map((k) => [k, { n: 0, g: 0 }])) },
   daily: { day: '', list: [] },
@@ -42,7 +44,7 @@ export const store = {
     for (const c of [...Object.keys(SHOP), 'keeper']) if (Array.isArray(W[c])) { const l = listaDe(c).filter((i) => W[c].includes(i.id)).map((i) => i.id); if (l.length) o.owned[c] = l; }
     for (const c of CHALLENGES) { const n = int(obj(x.challenges)[c.id], 0, 0, 3); if (n) o.challenges[c.id] = n; }
     for (const a of ACHIEVEMENTS) if (obj(x.done)[a.id]) o.done[a.id] = 1;
-    for (const [k, d] of Object.entries(o.equip)) { const v = E[k]; if (k === 'number') o.equip[k] = int(v, d, 0, 99); else if (k === 'skin') o.equip[k] = int(v, d, 0, SKINS.length - 1); else if (k === 'name') { if (typeof v === 'string') o.equip[k] = v.slice(0, 12); } else if (k === 'foot') o.equip[k] = v === 'L' ? 'L' : 'R'; else if (k === 'club' || k === 'sig') { if (typeof v === 'string') o.equip[k] = v.replace(/[\x00-\x1f<>]/g, '').slice(0, k === 'club' ? 18 : 3); } else if (SOMA.includes(k)) o.equip[k] = typeof v === 'string' ? confere(k, v) : d; else if (k === 'eye' || k === 'lace' || k === 'armC') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (k === 'slvP') { if (['auto', 'a', 'b'].includes(v)) o.equip[k] = v; } else if (typeof d === 'string' && d[0] === '#') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (tem(k === 'time' ? TIMES : k === 'weather' ? WEATHERS : listaDe(CATDE[k] || k), v)) o.equip[k] = v; }
+    for (const [k, d] of Object.entries(o.equip)) { const v = E[k]; if (k === 'number') o.equip[k] = int(v, d, 0, 99); else if (k === 'skin') o.equip[k] = int(v, d, 0, SKINS.length - 1); else if (k === 'name') { if (typeof v === 'string') o.equip[k] = v.slice(0, 12); } else if (k === 'clube') { if (clubePor(v)) o.equip[k] = v; } else if (k === 'foot') o.equip[k] = v === 'L' ? 'L' : 'R'; else if (k === 'club' || k === 'sig') { if (typeof v === 'string') o.equip[k] = v.replace(/[\x00-\x1f<>]/g, '').slice(0, k === 'club' ? 18 : 3); } else if (SOMA.includes(k)) o.equip[k] = typeof v === 'string' ? confere(k, v) : d; else if (k === 'eye' || k === 'lace' || k === 'armC') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (k === 'slvP') { if (['auto', 'a', 'b'].includes(v)) o.equip[k] = v; } else if (typeof d === 'string' && d[0] === '#') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (tem(k === 'time' ? TIMES : k === 'weather' ? WEATHERS : listaDe(CATDE[k] || k), v)) o.equip[k] = v; }
     for (const k in o.st) if (k !== 'byType') o.st[k] = num(S[k]); for (const k of SHOT_IDS) { const t = obj(obj(S.byType)[k]); o.st.byType[k] = { n: int(t.n), g: int(t.g) }; }
     if (Array.isArray(x.tend)) o.tend = o.tend.map((d, i) => num(x.tend[i], d, 0, 100));
     if (Array.isArray(x.history)) o.history = x.history.slice(0, 60).map(obj).filter((h) => SHOT_IDS.includes(h.t) && ['gol', 'defesa', 'barreira', 'trave', 'fora'].includes(h.r)).map((h) => ({ d: num(h.d, 0, 0, 1e14), t: h.t, r: h.r, m: num(h.m), v: num(h.v), fk: h.fk ? 1 : 0, x: num(h.x, 0, -99, 99), y: num(h.y, 0, -99, 99) }));
@@ -56,6 +58,7 @@ export const store = {
     if (x.jog) { const T = obj(x.jog); o.jog = { n: int(T.n, 0, 0, 1e6), cab: int(T.cab, 0, 0, 1e6), rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8) }; }
     if (x.sobre) { const T = obj(x.sobre); o.sobre = { rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8), n: int(T.n, 0, 0, 1e6) }; }
     if (x.emba) { const T = obj(x.emba); o.emba = { rec: int(T.rec, 0, 0, 1e5), n: int(T.n, 0, 0, 1e8), ...(T.v === 2 && { v: 2 }) }; }
+    { const T = x.temp && temporada.limpa(x.temp); if (T) o.temp = T; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },

@@ -200,6 +200,21 @@ MOODS.protesto.after = (h, t) => {
   }
 };
 
+// Mais comemorações
+MOODS.aviao = (t) => { const k = smooth(t / 0.35), b = Math.sin(t * 2.6) * 0.3; return { p: mixPose(runPose(t * 9, 0.85), { ...runPose(t * 9, 0.85), spine: [0.3, 0, b], head: [-0.4, 0, -b * 0.6], ...arms([0, 0, 1.5 + b], [0, 0, -1.5 + b], [-0.06, 0, 0], [-0.06, 0, 0]) }, k), f: Math.min(t, 2) * 1.7, spin: Math.sin(t * 1.3) * 0.5, turn: 0 }; };
+MOODS.nana = (t) => { const k = smooth(t / 0.5), s = Math.sin(t * 4.6); return { p: mixPose(runPose(t * 9, 0.5), { hy: 0.94, hips: [0, 0, s * 0.05], spine: [-0.06, s * 0.28, 0], head: [0.28, s * 0.1, 0], ...arms([-0.42, 0.1, 0.16 + s * 0.12], [-0.5, -0.1, -0.16 + s * 0.12], [-1.12, 0, -1.0], [-1.3, 0, 0.95]), thighL: [-0.12, 0, 0.14], thighR: [-0.12, 0, -0.14], shinL: [0.22 + s * 0.08, 0, 0], shinR: [0.22 - s * 0.08, 0, 0] }, k), f: Math.min(t, 0.6) * 1.2, turn: 0 }; };
+MOODS.silencio = (t) => { const k = smooth(t / 0.6), b = Math.sin(t * 1.6); return { p: mixPose(runPose(t * 9, 0.7), { hy: 0.945, spine: [-0.03 + b * 0.008, 0, 0], chest: [-0.06, 0, 0], head: [-0.05, b * 0.16, 0], ...arms([0.1, 0, 0.5], [0.05, 0, -0.3], [-0.9, 0, -0.5], [-0.5, 0, 0]), thighL: [-0.03, 0, 0.12], thighR: [-0.03, 0, -0.12], shinL: [0.06, 0, 0], shinR: [0.06, 0, 0] }, k), f: 1.3 * (1 - Math.exp(-3 * t)), turn: 0 }; };
+MOODS.silencio.after = (h, t) => { const b = smooth((t - 0.45) / 0.4), B = h.bones; if (b <= 0) return; h.toHead('R', [-0.012, -0.085, 0.158], [0.02, 1, 0.02], [0.1, 0, -1], [-0.62, -0.6, 0.12], b); for (const [n, x, z] of [['gripR', 0, 1.5], ['tipR', 0, 1.6], ['thumbR', -0.2, 0]]) { E.set(x, 0, z); B[n].quaternion.slerp(Q.setFromEuler(E), b); } };
+MOODS.giro = (t) => { // corre, salta girando e cai de peito aberto
+  const a = clamp((t - 0.55) / 0.62), ar = Math.sin(a * Math.PI), pre = smooth((t - 0.32) / 0.2) * (1 - smooth((t - 0.55) / 0.1)), cai = smooth((t - 1.12) / 0.12), am = cai * Math.exp(-Math.max(0, t - 1.2) * 5);
+  const base = { hy: 0.94 - pre * 0.2 - am * 0.1, spine: [pre * 0.35 - cai * 0.16, 0, 0], chest: [-cai * 0.14, 0, 0], head: [-0.05 - cai * 0.22, 0, 0], ...arms([-2.5 * ar * (1 - cai) + 0.42 * cai, 0, 0.25 + 0.45 * cai], [-2.5 * ar * (1 - cai) + 0.42 * cai, 0, -0.25 - 0.45 * cai], [-0.5 * (1 - cai), 0, 0], [-0.5 * (1 - cai), 0, 0]), thighL: [-pre * 0.75 - ar * 0.25 - am * 0.5, 0, 0.1 + 0.25 * cai], thighR: [-pre * 0.75 - ar * 0.1 - am * 0.5, 0, -0.1 - 0.25 * cai], shinL: [pre * 1.4 + ar * 0.9 + am * 0.9, 0, 0], shinR: [pre * 1.4 + ar * 0.7 + am * 0.9, 0, 0] };
+  return { p: t < 0.35 ? mixPose(runPose(t * 9, 0.9), base, smooth(t / 0.35)) : base, y: ar * 0.62 - cai * 0.045, f: Math.min(t, 1.15) * 1.5, spin: smooth(a) * Math.PI * 2 * (a < 1 ? 1 : 0), turn: 0 };
+};
+MOODS.medita = (t) => { const k = smooth((t - 0.2) / 0.6), b = Math.sin(t * 1.5); return { p: mixPose(runPose(t * 8, 0.4), { hy: 0.2, spine: [-0.04 + b * 0.012, 0, 0], chest: [b * 0.012, 0, 0], head: [0.06, 0, 0], ...arms([-0.55, 0, 0.42], [-0.55, 0, -0.42], [-0.62, 0, -0.1], [-0.62, 0, 0.1]), thighL: [-1.42, 0.95, 0.35], thighR: [-1.42, -0.95, -0.35], shinL: [2.25, 0, 0], shinR: [2.25, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, k), f: 0.5 * k, turn: 0 }; };
+MOODS.peixinho = (t) => { // mergulha e desliza de barriga
+  const a = clamp((t - 0.45) / 0.4), v = smooth(a), d = Math.max(0, t - 0.7); return { p: mixPose(runPose(t * 10, 0.9), { hy: 0.95, spine: [-0.3 * v, 0, 0], chest: [-0.2 * v, 0, 0], head: [-0.75 * v, 0, 0], ...arms([-2.75, 0, 0.32], [-2.75, 0, -0.32], [-0.12, 0, 0], [-0.12, 0, 0]), thighL: [0.12, 0, 0.12], thighR: [0.12, 0, -0.12], shinL: [0.3 + 0.2 * Math.sin(t * 9) * v, 0, 0], shinR: [0.3 - 0.2 * Math.sin(t * 9) * v, 0, 0], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, smooth((t - 0.2) / 0.3)), y: Math.sin(a * Math.PI) * 0.28 - 0.79 * v, flip: 1.5 * v, f: Math.min(t, 0.8) * 2 + 1.6 * (1 - Math.exp(-1.7 * d)), turn: 0 };
+};
+
 // Goleiro visual: segue a cinemática calculada em keeper.js
 export class KeeperRig {
   constructor(look, kit) { this.h = new Human(look, { ...kit, long: true }, 1.05); this.group = this.h.group; }

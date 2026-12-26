@@ -40,6 +40,16 @@ O vestiário tem dez abas. As opções ficam em `SHOP` (`src/data.js`), e o que 
 
 Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item de `SHOP` nem cor, de uma regra em `limpo()`, que confere o que vem da nuvem. Teste: `node test/personaliza.mjs telas|uso|juntos|placar|corrida|tudo [WxH]`.
 
+## Times reais e temporada
+
+- `src/clubes.js` guarda os clubes (nome, sigla, cores, desenho da camisa, força, goleiro e estádio), separados em Mundial, Série A, B e C. Os escudos são desenhados no estilo do jogo: nada de escudo oficial nem de marca de patrocinador, porque o site é aberto.
+- `equip.clube` diz por qual clube a pessoa joga; vazio é o time montado no vestiário, que não se perde. Todo lugar que mostra o time passa por `meuTime()`.
+- `src/temporada.js` tem as regras: 10 times, 9 rodadas (pênaltis e faltas alternados), acesso e rebaixamento. Vitória vale 3 pontos; na morte súbita, 2 e 1. Os outros jogos saem da semente da temporada, então a tabela é refeita sem guardar resultado por resultado. A partida é salva a cada cobrança.
+- Goleiros homenageiam Taffarel, Casillas, Dida, Buffon, Neuer e Yashin (o mais difícil). Os ids antigos (`tiao`, `aurea`…) ficaram para não perder progresso salvo.
+- Estádios: Maracanã, Vila Belmiro, La Bombonera, Santiago Bernabéu, Camp Nou, Wembley e o Campão do Morro. A torcida e o bandeirão usam as cores do mandante.
+
+Testes: `node test/temporada.mjs telas|regras|jogo|falta|fimfalta`, `node test/clubes.mjs <saída> 0|1|2|3|gol` (folha de uniformes), `node test/estadios.mjs`, `node test/moods.mjs` (comemorações) e `node test/menus.mjs 320x568`.
+
 ## Desafio do dia
 
 Cinco cobranças que saem da data (`src/dia.js`), iguais para todo mundo e com uma tentativa só. Cada dia da semana tem um tema, e o dia vira à meia-noite de Brasília. Não usa o banco: o histórico e a sequência ficam no progresso do jogador. Mudar o sorteio ou os temas muda o desafio do dia atual. O link `/#dia` abre a tela.
@@ -81,6 +91,8 @@ Sobrevivência (`src/sobrevive.js`) sorteia uma tarefa por rodada, cada vez mais
 Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre bate as mesmas, contra o mesmo goleiro; vale a primeira tentativa de cada aparelho, e o empate em gols é decidido nos pontos. O jogo está em `src/amigo.js`, as telas em `src/amigo-tela.js` e o banco em `supabase/migrations/`. O banco guarda só apelido, cor da camisa e resultado, por 60 dias. O resultado é calculado no aparelho, então dá para fraudar: serve para brincar entre amigos, não para prêmio.
 
 `node test/amigo.mjs ciclo|depois|rede|link|falta|trave` testa com um servidor de mentira (com `real` no fim, usa o Supabase e apaga o que criou). `node test/desafio-banco.mjs` testa as regras direto no banco.
+
+O link leva também a aparência do craque de quem desafiou (`src/visual.js`): ele aparece no convite, defende o gol e dá o uniforme da barreira. O banco só aceita um objeto pequeno e sem nada aninhado, e o jogo confere campo a campo ao receber.
 
 ## Ranking da turma
 

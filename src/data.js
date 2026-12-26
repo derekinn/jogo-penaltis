@@ -1,23 +1,19 @@
 // Catálogo: goleiros, times, itens da loja, desafios, missões e conquistas.
 import { MAIS } from './desafios.js';
+import { daDiv } from './clubes.js';
+// Homenagem a goleiros históricos. Os ids são os da primeira versão: os salvos dependem deles.
 export const KEEPERS = [
-  { id: 'tiao', name: 'Tião Muralha', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Regular, sem brilho e sem susto.', look: { skin: 3, hair: 'short', hairC: '#1a1210', beard: 'full', acc: 'none' }, kit: { a: '#e8622c', b: '#25262b', pat: 'solid', shorts: '#25262b', socks: '#e8622c' } },
-  { id: 'iara', name: 'Iara Relâmpago', reflex: 88, reach: 54, pos: 60, price: 600, bio: 'Reage antes de todo mundo, mas alcança menos.', look: { skin: 2, hair: 'pony', hairC: '#2a1710', beard: 'none', acc: 'band' }, kit: { a: '#f4d11e', b: '#0c7a5b', pat: 'chevron', shorts: '#0c7a5b', socks: '#f4d11e' } },
-  { id: 'beto', name: 'Beto Elástico', reflex: 60, reach: 92, pos: 52, price: 900, bio: 'Braço comprido que chega na gaveta.', look: { skin: 4, hair: 'dreads', hairC: '#17100d', beard: 'goatee', acc: 'none' }, kit: { a: '#19b3c4', b: '#0b3d63', pat: 'gradient', shorts: '#0b3d63', socks: '#19b3c4' } },
-  { id: 'valdir', name: 'Seu Valdir', reflex: 48, reach: 64, pos: 94, price: 1400, bio: 'Quarenta e seis anos de área. Já sabe onde a bola vai.', look: { skin: 1, hair: 'short', hairC: '#b9b7b2', beard: 'mustache', acc: 'cap' }, kit: { a: '#3b4a3f', b: '#e9e4d4', pat: 'solid', shorts: '#1d1f1e', socks: '#3b4a3f' } },
-  { id: 'polvo', name: 'O Polvo', reflex: 80, reach: 86, pos: 70, price: 2600, level: 6, bio: 'Ninguém sabe quem está debaixo da máscara.', look: { skin: 2, hair: 'none', hairC: '#000', beard: 'none', acc: 'lucha' }, kit: { a: '#7a2bbd', b: '#ff5fa2', pat: 'hoops', shorts: '#2b1145', socks: '#ff5fa2' } },
-  { id: 'aurea', name: 'Áurea Redoma', reflex: 92, reach: 84, pos: 92, price: 5000, level: 12, bio: 'Três anos sem tomar gol de falta.', look: { skin: 3, hair: 'bun', hairC: '#0f0b0a', beard: 'none', acc: 'none' }, kit: { a: '#d9a520', b: '#fff3c9', pat: 'pin', shorts: '#fff8e2', socks: '#d9a520' } },
+  { id: 'tiao', name: 'Taffarel', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Brasil. Frio na hora dos pênaltis.', look: { skin: 0, hair: 'short', hairC: '#8a6236', beard: 'none', acc: 'none' }, kit: { a: '#2f8f6b', b: '#ffd21f', pat: 'chevron', shorts: '#17171c', socks: '#17171c' } },
+  { id: 'iara', name: 'Casillas', reflex: 88, reach: 54, pos: 60, price: 600, bio: 'Espanha. Reage antes de todo mundo.', look: { skin: 1, hair: 'short', hairC: '#2a1a12', beard: 'goatee', acc: 'none' }, kit: { a: '#e6d21c', b: '#17171c', pat: 'solid', shorts: '#17171c', socks: '#e6d21c' } },
+  { id: 'beto', name: 'Dida', reflex: 60, reach: 92, pos: 52, price: 900, bio: 'Brasil. Braço comprido que chega na gaveta.', look: { skin: 4, hair: 'none', hairC: '#17100d', beard: 'none', acc: 'none' }, kit: { a: '#5d6773', b: '#17171c', pat: 'gradient', shorts: '#17171c', socks: '#5d6773' } },
+  { id: 'valdir', name: 'Buffon', reflex: 56, reach: 66, pos: 95, price: 1400, bio: 'Itália. Já sabe onde a bola vai.', look: { skin: 1, hair: 'short', hairC: '#1c1310', beard: 'full', acc: 'none' }, kit: { a: '#d9a520', b: '#17171c', pat: 'pin', shorts: '#17171c', socks: '#d9a520' } },
+  { id: 'polvo', name: 'Neuer', reflex: 82, reach: 86, pos: 74, price: 2600, level: 6, bio: 'Alemanha. Sai do gol e fecha o ângulo.', look: { skin: 0, hair: 'short', hairC: '#cfa75c', beard: 'none', acc: 'none' }, kit: { a: '#28b9b0', b: '#0d3b4f', pat: 'bolt', shorts: '#0d3b4f', socks: '#28b9b0' } },
+  { id: 'aurea', name: 'Lev Yashin', reflex: 95, reach: 90, pos: 95, price: 5000, level: 12, bio: 'União Soviética. O Aranha Negra, o maior de todos.', look: { skin: 0, hair: 'short', hairC: '#3a2618', beard: 'none', acc: 'cap', accC: '#17171c' }, kit: { a: '#17171c', b: '#3a3d46', pat: 'solid', shorts: '#17171c', socks: '#17171c' } },
 ];
 export const keeperById = (id) => KEEPERS.find((k) => k.id === id) || KEEPERS[0];
 
-export const TEAMS = [
-  { name: 'Serra Alta', s: 'SER', a: '#0f7a4d', b: '#ffffff', pat: 'stripes', lv: 0, k: 'tiao' },
-  { name: 'Mangue Azul', s: 'MAN', a: '#1c86d1', b: '#0c2d57', pat: 'hoops', lv: 1, k: 'beto' },
-  { name: 'Tubarões do Cais', s: 'TUB', a: '#5b6b78', b: '#e6edf2', pat: 'sash', lv: 1, k: 'iara' },
-  { name: 'Real Cajueiro', s: 'CAJ', a: '#e2502a', b: '#ffd23c', pat: 'half', lv: 2, k: 'valdir' },
-  { name: 'Estação Norte', s: 'EST', a: '#8d1f3f', b: '#f3e7d3', pat: 'pin', lv: 2, k: 'polvo' },
-  { name: 'Trovão do Vale', s: 'TRO', a: '#17171c', b: '#ffcc00', pat: 'chevron', lv: 3, k: 'aurea' },
-];
+// Adversários: os clubes reais, da Série A para baixo e depois os de fora
+export const TEAMS = [1, 2, 3, 0].flatMap(daDiv);
 export const CUP = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
 
 export const SKINS = ['#f3cfb3', '#e0ac85', '#c48a5f', '#96613c', '#6b4228', '#452a1b'];
@@ -84,10 +80,13 @@ export const SHOP = {
     { id: 'circulos', name: 'Círculos', price: 400 }, { id: 'terrao', name: 'Terrão', price: 500 }, { id: 'azul', name: 'Sintético azul', price: 900, level: 6 },
   ],
   stadium: [
-    { id: 'vila', name: 'Caldeirão da Vila', price: 0, bio: 'Arquibancada de cimento colada no campo e refletor em torre.' },
+    { id: 'maraca', name: 'Maracanã', price: 0, bio: 'Rio de Janeiro. Casa do Flamengo, redondo e com a cobertura branca.' },
+    { id: 'vila', name: 'Vila Belmiro', price: 0, bio: 'Santos. Arquibancada colada no campo e refletor em torre.' },
     { id: 'varzea', name: 'Campão do Morro', price: 500, bio: 'Várzea raiz, com as casas do morro olhando o jogo.' },
-    { id: 'arena', name: 'Arena Central', price: 1500, level: 4, bio: 'Dois anéis, cobertura completa e telão.' },
-    { id: 'orla', name: 'Estádio da Orla', price: 2200, level: 7, bio: 'Aberto para o mar e para os prédios da avenida.' },
+    { id: 'bombonera', name: 'La Bombonera', price: 1000, bio: 'Buenos Aires. Arquibancada quase em pé, que treme quando a torcida pula.' },
+    { id: 'arena', name: 'Santiago Bernabéu', price: 1500, level: 4, bio: 'Madri. Casa do Real Madrid, todo coberto e com telão.' },
+    { id: 'orla', name: 'Camp Nou', price: 2200, level: 7, bio: 'Barcelona. Um dos maiores do mundo, aberto para a cidade e o mar.' },
+    { id: 'wembley', name: 'Wembley', price: 3000, level: 9, bio: 'Londres. Cadeiras vermelhas e o arco que se vê de longe.' },
   ],
   gloves: [
     { id: 'classica', name: 'Branca', price: 0, a: '#f2f2ee', b: '#1d3fc4' }, { id: 'laranja', name: 'Laranja', price: 120, a: '#ff7a1f', b: '#17171c' },
@@ -96,6 +95,8 @@ export const SHOP = {
   celeb: [
     { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 }, { id: 'joelhos', name: 'De joelhos', price: 300 },
     { id: 'protesto', name: 'Protesto', price: 0 },
+    { id: 'silencio', name: 'Pedindo silêncio', price: 0 }, { id: 'aviao', name: 'Aviãozinho', price: 200 }, { id: 'nana', name: 'Embala o bebê', price: 300 },
+    { id: 'medita', name: 'Meditação', price: 400 }, { id: 'giro', name: 'Salto com giro', price: 700 }, { id: 'peixinho', name: 'Peixinho', price: 800 },
     { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'mortal', name: 'Mortal para trás', price: 1200, level: 6 },
   ],
 };
@@ -119,11 +120,11 @@ export const CHALLENGES = [
   { id: 'c11', name: 'Contorno', desc: 'Faça 1 gol dando a volta por fora da barreira.', ball: { x: -5, z: 22 }, wall: 4, jump: true, lv: 1, k: 'tiao', tries: 6, need: 1, ok: (k) => k.goal && k.around, prize: 220 },
   { id: 'c12', name: 'Folha seca', desc: 'Faça 2 gols de folha seca.', ball: { x: -2, z: 24 }, wall: 4, lv: 2, k: 'beto', tries: 7, need: 2, ok: (k) => k.goal && k.type === 'folha', prize: 260 },
   { id: 'c13', name: 'Noite de chuva', desc: 'Faça 2 gols de falta no gramado molhado.', ball: { x: 5, z: 21 }, wall: 4, lv: 2, k: 'iara', env: { time: 'noite', weather: 'chuva' }, tries: 6, need: 2, ok: (k) => k.goal, prize: 280 },
-  { id: 'c14', name: 'O Polvo', desc: 'Vença O Polvo 3 vezes em 5 pênaltis.', ball: pen, lv: 2, k: 'polvo', tries: 5, need: 3, ok: (k) => k.goal, prize: 320 },
+  { id: 'c14', name: 'O Paredão', desc: 'Vença o Neuer 3 vezes em 5 pênaltis.', ball: pen, lv: 2, k: 'polvo', tries: 5, need: 3, ok: (k) => k.goal, prize: 320 },
   { id: 'c15', name: 'Do meio da rua', desc: 'Faça 1 gol a 32 metros.', ball: { x: 0, z: 32 }, wall: 3, lv: 2, k: 'tiao', tries: 6, need: 1, ok: (k) => k.goal, prize: 340 },
   { id: 'c16', name: 'Vento contra', desc: 'Faça 2 gols com vento forte de lado.', ball: { x: 0, z: 23 }, wall: 4, lv: 2, k: 'valdir', wind: 9, tries: 7, need: 2, ok: (k) => k.goal, prize: 380 },
   { id: 'c17', name: 'Duas gavetas', desc: 'Coloque 2 bolas no ângulo contra goleiro profissional.', ball: pen, lv: 3, k: 'beto', tries: 7, need: 2, ok: (k) => k.goal && k.gaveta, prize: 450 },
-  { id: 'c18', name: 'A Redoma', desc: 'Faça 2 gols de falta em Áurea Redoma.', ball: { x: -3, z: 21 }, wall: 5, lv: 2, k: 'aurea', env: { time: 'noite', weather: 'limpo' }, tries: 8, need: 2, ok: (k) => k.goal, prize: 800 },
+  { id: 'c18', name: 'O Aranha Negra', desc: 'Faça 2 gols de falta no Lev Yashin.', ball: { x: -3, z: 21 }, wall: 5, lv: 2, k: 'aurea', env: { time: 'noite', weather: 'limpo' }, tries: 8, need: 2, ok: (k) => k.goal, prize: 800 },
   ...MAIS,
 ];
 
@@ -164,6 +165,9 @@ export const ACHIEVEMENTS = [
   { id: 'a26', name: 'Muralha', desc: 'Faça 25 defesas no mesmo jogo do modo goleiro', p: (s, st) => [st.gol?.rec || 0, 25], c: 900 },
   { id: 'a27', name: 'Jogada ensaiada', desc: 'Faça 8 gols no mesmo jogo das jogadas de falta', p: (s, st) => [st.jog?.rec || 0, 8], c: 300 },
   { id: 'a28', name: 'Testa de ferro', desc: 'Faça 25 gols de cabeça', p: (s, st) => [st.jog?.cab || 0, 25], c: 500 },
+  { id: 'a29', name: 'Subiu', desc: 'Suba de divisão na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div && h.pos <= 2) ? 1 : 0, 1], c: 400 },
+  { id: 'a30', name: 'Campeão brasileiro', desc: 'Ganhe a Série A na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div === 1 && h.pos === 1) ? 1 : 0, 1], c: 1200 },
+  { id: 'a31', name: 'Campeão do mundo', desc: 'Ganhe o Mundial de Clubes na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => !h.div && h.pos === 1) ? 1 : 0, 1], c: 2500 },
 ];
 
 // Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.

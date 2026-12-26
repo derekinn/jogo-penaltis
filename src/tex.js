@@ -14,7 +14,7 @@ export const mix = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.m
 export const lum = (h) => { const [r, g, b] = hex(h); return (r * 0.3 + g * 0.59 + b * 0.11) / 255; };
 
 // Desenha o padrão da camisa num retângulo qualquer (também usado nas miniaturas da loja).
-export function drawPattern(g, w, h, pat, a, b) {
+export function drawPattern(g, w, h, pat, a, b, c = b) {
   g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.strokeStyle = b;
   const u = w / 16;
   if (pat === 'stripes') for (let i = 0; i < 16; i += 2) g.fillRect(i * u + u / 2, 0, u, h);
@@ -23,14 +23,21 @@ export function drawPattern(g, w, h, pat, a, b) {
   if (pat === 'pin') for (let i = 0; i < 32; i++) g.fillRect(i * u / 2, 0, u * 0.08, h);
   if (pat === 'sash') for (const x of [0, w / 2]) { g.lineWidth = h * 0.2; g.beginPath(); g.moveTo(x + w * 0.05, h * 0.02); g.lineTo(x + w * 0.45, h * 1.02); g.stroke(); }
   if (pat === 'chevron') for (const x of [w / 4, 3 * w / 4]) { g.lineWidth = h * 0.15; g.beginPath(); g.moveTo(x - w / 4, h * 0.18); g.lineTo(x, h * 0.5); g.lineTo(x + w / 4, h * 0.18); g.stroke(); }
+  // só dos clubes: três cores em listras ou aros, faixas no peito, listra central e mangas de outra cor
+  if (pat === 'tri') for (let i = 0; i < 8; i++) { g.fillStyle = b; g.fillRect(i * 2 * u + u * 0.5, 0, u, h); g.fillStyle = c; g.fillRect(i * 2 * u + u * 0.42, 0, u * 0.16, h); g.fillRect(i * 2 * u + u * 1.42, 0, u * 0.16, h); }
+  if (pat === 'tri3') for (let y = 0; y < 3; y++) { g.fillStyle = b; g.fillRect(0, (y * 2 + 0.9) * h / 6, w, h / 7); g.fillStyle = c; g.fillRect(0, (y * 2 + 0.72) * h / 6, w, h / 34); g.fillRect(0, (y * 2 + 1.76) * h / 6, w, h / 34); }
+  if (pat === 'peito') { g.fillRect(0, h * 0.3, w, h * 0.075); g.fillStyle = c; g.fillRect(0, h * 0.4, w, h * 0.075); }
+  if (pat === 'faixaH') g.fillRect(0, h * 0.27, w, h * 0.24);
+  if (pat === 'centro') for (const x of [w / 4, 3 * w / 4]) { g.fillStyle = c; g.fillRect(x - u * 1.25, 0, u * 2.5, h); g.fillStyle = b; g.fillRect(x - u, 0, u * 2, h); }
+  g.fillStyle = b;
   if (pat === 'gradient') { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0.15, a); q.addColorStop(0.95, b); g.fillStyle = q; g.fillRect(0, 0, w, h); }
   if (pat === 'check') for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) if ((x + y) % 2) g.fillRect(x * u, y * h / 10, u + 0.5, h / 10 + 0.5);
   if (pat === 'wave') { g.lineWidth = h * 0.07; for (let y = -1; y < 9; y++) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, (y + 0.5) * h / 7 + Math.sin(x / w * Math.PI * 12) * h * 0.05); g.stroke(); } }
   if (pat === 'bolt') for (const x of [w / 4, 3 * w / 4]) { const k = w / 16; g.beginPath(); g.moveTo(x + k, 0); g.lineTo(x - 2 * k, h * 0.55); g.lineTo(x - 0.2 * k, h * 0.55); g.lineTo(x - 1.4 * k, h); g.lineTo(x + 2.2 * k, h * 0.4); g.lineTo(x + 0.4 * k, h * 0.4); g.lineTo(x + 2.6 * k, 0); g.fill(); }
 }
-export function shirtTex({ pat = 'solid', a, b, number = '', name = '', collar, crest }, look = {}) {
+export function shirtTex({ pat = 'solid', a, b, c: c3, number = '', name = '', collar, crest }, look = {}) {
   const W = 1024, H = 640, c = cv(W, H), g = c.getContext('2d');
-  drawPattern(g, W, H, pat, a, b);
+  drawPattern(g, W, H, pat, a, b, c3);
   // sombras de tecido
   const r = mulberry(7); g.globalAlpha = 0.05;
   for (let i = 0; i < 70; i++) { g.strokeStyle = r() > 0.5 ? '#000' : '#fff'; g.lineWidth = 4 + r() * 14; const x = r() * W, y = r() * H; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 40 * (r() - 0.5), y + 60, x + 60 * (r() - 0.5), y + 140 * r()); g.stroke(); }
