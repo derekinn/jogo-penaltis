@@ -23,7 +23,7 @@ import { telaTravessao } from './travessao-tela.js';
 import { telaGoleiro } from './goleiro-tela.js';
 import { telaJogadas } from './jogadas-tela.js';
 import { telaTemporada, escudoImg } from './temporada-tela.js';
-import { DIVS, clubePor } from './clubes.js';
+import { SEL, ABAS, clubePor, daDiv } from './clubes.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
 const stars = (n) => `<span class="stars" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}">${STAR}</svg>`).join('')}</span>`;
@@ -69,12 +69,15 @@ export class UI {
     const s = this.sel, cup = store.s.cup || { r: 0 }; this.g.menu('stadium'); const t = TEAMS[s.opp];
     const lv = `<div><h3>Nível do goleiro</h3>${this.seg('setLevel', s.level, LEVELS.map((l) => [l.id, l.name]))}</div>`;
     const body = `${this.seg('setMode', s.mode, [['amistoso', 'Amistoso'], ['copa', 'Copa']])}` + (s.mode === 'copa'
-      ? `<div><h3>Caminho até a taça</h3><p class="sub">Quatro disputas seguidas, cada uma mais difícil. A final é contra um gigante de fora. Perdeu, volta para as oitavas.</p><div class="cup">${CUP.map((c, i) => `<div class="${i < cup.r ? 'ok' : i === cup.r ? 'on' : ''}">${c}</div>`).join('')}</div></div><div><h3>Próximo adversário</h3><div class="teams"><button aria-pressed="true"><img src="${this.crest(this.cupTeam())}" alt=""><span>${this.cupTeam().name}<small>${LEVELS[cup.r].name}, ${keeperById(this.cupTeam().k).name} no gol</small></span></button></div></div>`
-      : `${lv}<div><h3>Adversário</h3>${this.seg('setOdiv', s.odiv ??= 1, DIVS.map((x, i) => [i, x.curto]))}<div class="teams" style="margin-top:8px">${TEAMS.map((x, i) => (x.div === s.odiv && x.id !== store.s.equip.clube ? `<button data-act="setOpp" data-v="${i}" aria-pressed="${i === s.opp}"><img src="${this.crest(x)}" alt=""><span>${x.name}<small>${keeperById(x.k).name} no gol</small></span></button>` : '')).join('')}</div></div>`)
+      ? `<div><h3>Caminho até a taça</h3><p class="sub">Quatro disputas seguidas, cada uma mais difícil. ${clubePor(store.s.equip.clube)?.div === SEL ? 'Só com seleções, e as melhores ficam para o fim.' : 'Começa com times da Série A e termina contra os gigantes de fora.'} Perdeu, volta para as oitavas.</p><div class="cup">${CUP.map((c, i) => `<div class="${i < cup.r ? 'ok' : i === cup.r ? 'on' : ''}">${c}</div>`).join('')}</div></div><div><h3>Próximo adversário</h3><div class="teams"><button aria-pressed="true"><img src="${this.crest(this.cupTeam())}" alt=""><span>${this.cupTeam().name}<small>${LEVELS[cup.r].name}, ${keeperById(this.cupTeam().k).name} no gol</small></span></button></div></div>`
+      : `${lv}<div><h3>Adversário</h3>${this.seg('setOdiv', s.odiv ??= 1, ABAS)}<div class="teams" style="margin-top:8px">${TEAMS.map((x, i) => (x.div === s.odiv && x.id !== store.s.equip.clube ? `<button data-act="setOpp" data-v="${i}" aria-pressed="${i === s.opp}"><img src="${this.crest(x)}" alt=""><span>${x.name}<small>${keeperById(x.k).name} no gol</small></span></button>` : '')).join('')}</div></div>`)
       + `<div><h3>Quando eles cobram</h3>${this.seg('setDef', store.s.set.defend ? 1 : 0, [[1, 'Eu defendo'], [0, 'Só ver o resultado']])}</div><p class="sub" style="margin:0">Cinco cobranças para cada lado. Se empatar, morte súbita.</p>`;
     this.panel('Pênaltis', body, { foot: `<button class="btn" data-act="playPen">${s.mode === 'copa' ? `Jogar ${CUP[cup.r].toLowerCase()}` : `Enfrentar ${t.name}`}</button>` });
   }
-  cupTeam() { const r = (store.s.cup || { r: 0 }).r; const l = TEAMS.filter((x) => x.div === [3, 2, 1, 0][r] && x.id !== store.s.equip.clube), n = store.s.st.cups; return l[(n * 7 + r * 3 + 1) % l.length]; }
+  // quem joga por uma seleção só pega seleções; os outros, a Série A e depois os de fora, do mais fraco para o mais forte
+  cupTeam() {
+    const r = (store.s.cup || { r: 0 }).r, eu = store.s.equip.clube, fila = (d) => daDiv(d).filter((x) => x.id !== eu).sort((a, b) => a.f - b.f), F = clubePor(eu)?.div === SEL ? fila(SEL) : null, q = F || fila(r < 2 ? 1 : 0), m = F ? 4 : 2, i = F ? r : r % 2, l = q.slice(Math.floor(i * q.length / m), Math.floor((i + 1) * q.length / m)), n = store.s.st.cups; return l[(n * 5 + r * 3 + 1) % l.length];
+  }
   setLevel(v) { this.sel.level = +v; if (this.cfg) { this.cfg.level = +v; this.saveCfg(); } this.render(); } setMode(v) { this.sel.mode = v; this.render(); } setOpp(v) { this.sel.opp = +v; this.render(); } setOdiv(v) { this.sel.odiv = +v; this.sel.opp = TEAMS.findIndex((x) => x.div === +v && x.id !== store.s.equip.clube); this.render(); } setDef(v) { store.s.set.defend = !!+v; store.save(); this.render(); }
   playPen() { const s = this.sel; if (s.mode === 'copa') { const r = (store.s.cup ||= { r: 0 }).r, t = this.cupTeam(); this.play({ kind: 'pen', team: t, keeper: t.k, level: r, cup: r }); } else this.play({ kind: 'pen', team: TEAMS[s.opp], keeper: TEAMS[s.opp].k, level: s.level }); }
   play(cfg) { this.emFecha(); this.revert(); this.wipe(() => { this.visFim(); $('#panel').hidden = true; $('#menu').classList.add('off'); $('#wallet').hidden = true; $('#modal').hidden = true; $('#hud').hidden = false; $('#splash').innerHTML = ''; this.panelOpen = false; this.g.fresh = true; this.g.start(cfg); }); }

@@ -257,7 +257,12 @@ export class Game {
     } else if (this.phase.startsWith('def')) this.guideDive(x, y, true);
     else if (this.phase === 'replay') this.endReplay(); else if (this.phase === 'result' && this.t > 0.9) this.after(true); else if (this.phase === 'menu') { if (this.menuCam === 'cfg') { this.cd = this.pickCfg(x, y); if (typeof this.cd === 'number') this.ui.man = this.cd; } else if (this.menuCam === 'emba') this.ui.emToca(); else { this.dr = x; this.tq = { x, y }; } }
   }
-  guideDive(x, y, first) { const { o, d } = this.ray(x, y), t = -o.z / d.z, tx = o.x + d.x * t, ty = clamp(o.y + d.y * t, 0.12, 2.4), K = this.keeper; if (t <= 0) return;
+  // Com a câmera atrás do gol, a bola que vem longe aparece acima do ponto em que vai chegar. Quem toca nela, ou no caminho dela até o aro, quer dizer o aro.
+  miraDef(x, y) {
+    const e = this.phase === 'defFly' && (this.defGuess() || arrival(this.ball)); if (!e) return [x, y]; const A = this.proj({ x: e.x, y: e.y, z: 0 }), B = this.proj(this.ball.p), vx = B.x - A.x, vy = B.y - A.y, L = vx * vx + vy * vy; if (L < 100) return [x, y];
+    const k = clamp(((x - A.x) * vx + (y - A.y) * vy) / L), longe = Math.hypot(x - A.x - vx * k, y - A.y - vy * k); return longe > Math.max(46, this.h * 0.075) ? [x, y] : [x - vx * k, y - vy * k];
+  }
+  guideDive(x, y, first) { [x, y] = this.miraDef(x, y); const { o, d } = this.ray(x, y), t = -o.z / d.z, tx = o.x + d.x * t, ty = clamp(o.y + d.y * t, 0.12, 2.4), K = this.keeper; if (t <= 0) return;
     if (this.phase !== 'defFly') { if (Math.abs(tx) > 4.6) return; this.pre = { x: clamp(tx, -3.5, 3.5), y: ty }; this.fx.setLock(this.pre); sfx.click(); return; } // aposta: pula na hora do chute
     if (first && K.state === 'ready') { K.diveTo(tx, ty, this.ball, this.D); sfx.step(); } else if (K.state === 'dive') K.steer(tx, ty, 0.06); }
   cancel() { this.g = null; this.in = null; this.fx.hideAim(); this.ui.drag(false); }

@@ -27,6 +27,8 @@ export function arrival(b, z = 0.3) {
   return { x: b.p.x + b.v.x * tt + 0.5 * ax * tt * tt, y, tt };
 }
 
+// 1 na bola rente ao chão, 0 acima da altura do joelho
+export const rente = (y) => 1 - smooth((y - 0.3) / 0.45);
 const SHO = 0.5, ARM = 0.72;
 
 export class Keeper {
@@ -99,10 +101,11 @@ export class Keeper {
     const x0 = this.hip.x, dx = Math.abs(tx - x0), s = Math.sign(tx - x0) || 1, L = this.L;
     let phi = (Math.PI / 2) * smooth(dx / 1.75), yh = ty - Math.cos(phi) * L;
     if (yh > this.hipMax) { phi = Math.min(phi, Math.acos(clamp((ty - this.hipMax) / L))); yh = this.hipMax; }
-    yh = Math.max(yh, dx < 0.6 ? 0.5 : 0.3);
+    const lo = this.manual ? rente(ty) : 0;   // quem defende com o dedo se joga no chão: desce mais perto do corpo e sai mais rápido
+    yh = Math.max(yh, dx < 0.6 ? 0.5 - 0.14 * lo : 0.3 - 0.06 * lo);
     const reach = Math.sin(phi) * L, xh = dx > reach ? tx - s * reach : x0;
-    const travel = Math.hypot(xh - x0, (yh - 0.84) * 0.7);
-    return { tx, ty, s, phi: phi * s, xh, yh, x0, y0: this.hip.y, dur: 0.11 + travel / (this.speed * (this.pace || 1)), t: 0 };
+    const travel = Math.hypot(xh - x0, (yh - 0.84) * 0.7 * (1 - lo));
+    return { tx, ty, s, phi: phi * s, xh, yh, x0, y0: this.hip.y, dur: 0.11 - 0.025 * lo + travel / (this.speed * (this.pace || 1) * (1 + 0.24 * lo)), t: 0 };
   }
   commit(tx, ty) {
     if (this.state === 'dive') return;
@@ -112,7 +115,7 @@ export class Keeper {
   // Salto pedido pela pessoa: aproxima do ponto real quando o toque foi perto
   diveTo(tx, ty, b, D) {
     const e = b && arrival(b, this.z);
-    if (e) { const d = Math.hypot(e.x - tx, e.y - ty), h = D.help * clamp((D.rad - d) / D.rad * 2); tx = lerp(tx, e.x, h); ty = lerp(ty, e.y, h); }
+    if (e) { const lo = rente(e.y), dx = Math.abs(e.x - tx), d = Math.hypot(dx, (e.y - ty) * (1 - 0.6 * lo)), h = D.help * clamp((D.rad - d) / D.rad * 2); tx = lerp(tx, e.x, h); ty = lerp(ty, e.y, Math.max(h, lo * clamp((D.rad - dx) / D.rad * 3))); }   // no chão o que conta é acertar o lado
     this.pace = D.pace; this.commit(tx, ty); if (e && this.dive) this.dive.dur = Math.max(this.dive.dur, e.tt * 0.88);   // não chega cedo demais
   }
   steer(tx, ty, rate) {
@@ -217,7 +220,8 @@ export class Keeper {
   }
   handle(speed) {
     this.touched = true;
-    if (Math.random() < this.level.err * (speed > 24 ? 1.5 : 1)) return 'spill';
+    const firme = this.manual ? 1 - 0.75 * rente(Math.min(this.hl.y, this.hr.y)) : 1;   // mergulho rasteiro certo raramente deixa a bola escapar
+    if (Math.random() < this.level.err * firme * (speed > 24 ? 1.5 : 1)) return 'spill';
     const two = Math.hypot(this.hl.x - this.hr.x, this.hl.y - this.hr.y) < 0.75;
     const p = (1.15 - speed / 27) * (two ? 1 : 0.4) * (0.7 + 0.15 * this.level.id);
     return Math.random() < p ? 'catch' : 'parry';

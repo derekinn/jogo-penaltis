@@ -1,6 +1,6 @@
-// Temporada: nove rodadas contra clubes sorteados da divisão, com tabela, acesso e rebaixamento.
+// Temporada: nove rodadas contra times sorteados do grupo, com tabela. Da Série A se sobe para o Mundial, e do Mundial se cai; a Copa das Seleções é só o título.
 import { store } from './store.js';
-import { DIVS, clubePor, daDiv, meuTime } from './clubes.js';
+import { DIVS, SEL, clubePor, daDiv, meuTime } from './clubes.js';
 import { mulberry, clamp } from './util.js';
 
 export const RODADAS = 9, SOBEM = 2, CAEM = 2;
@@ -17,12 +17,12 @@ export const ponto = (sem, r, i) => { const q = mulberry(sem + r * 31 + i * 7919
 
 export const temporada = {
   get t() { return store.s.temp?.adv ? store.s.temp : null; },
-  // clube real começa na divisão dele; clube próprio, na Série C
-  inicio: () => clubePor(store.s.equip.clube)?.div ?? 3,
+  // clube próprio começa na Série A
+  inicio: () => clubePor(store.s.equip.clube)?.div ?? 1,
   nova(div) {
     const v = store.s.temp || {}, eu = store.s.equip.clube, p = daDiv(div).filter((c) => c.id !== eu).map((c) => c.id), adv = []; while (adv.length < RODADAS) adv.push(...p.splice((Math.random() * p.length) | 0, 1));
-    // os três clubes mais pedidos não faltam na divisão deles
-    for (const id of ['rma', 'bar', 'fla']) if (p.includes(id)) { p.splice(p.indexOf(id), 1); const i = adv.findIndex((x) => !['rma', 'bar', 'fla'].includes(x)); adv[i] = id; }
+    // os mais pedidos não faltam no grupo deles
+    const F = ['rma', 'bar', 'fla', 'bra', 'arg']; for (const id of F) if (p.includes(id)) { p.splice(p.indexOf(id), 1); const i = adv.findIndex((x) => !F.includes(x)); adv[i] = id; }
     for (let i = adv.length - 1; i; i--) { const j = (Math.random() * (i + 1)) | 0; [adv[i], adv[j]] = [adv[j], adv[i]]; }
     store.s.temp = { n: (v.n || 0) + 1, div, sem: (Math.random() * 1e9) | 0, r: 0, adv, meus: [], jogo: null, hist: v.hist || [], tit: v.tit || 0 }; store.save(); return store.s.temp;
   },
@@ -46,16 +46,17 @@ export const temporada = {
   conclui(s) {
     const t = this.t, n = (l) => l.filter(Boolean).length, antes = t.r ? this.posicao() : 0, sub = +(s.so.me.length > 5 || s.so.op.length > 5); t.meus.push([n(s.so.me), n(s.so.op), sub]); t.r++; t.jogo = null;
     const pos = this.posicao(), D = DIVS[t.div]; let moedas = s.over === 'win' ? D.vit : Math.round(D.vit * 0.2), fim = null;
-    if (t.r >= RODADAS) { const para = pos <= SOBEM && t.div ? t.div - 1 : pos > TOTAL - CAEM && t.div < 3 ? t.div + 1 : t.div; fim = { pos, div: t.div, para }; if (pos === 1) { moedas += D.taca; if (t.div < 2) t.tit++; } else if (para < t.div) moedas += D.taca / 2; t.hist = [{ n: t.n, div: t.div, pos }, ...t.hist].slice(0, 20); }
+    if (t.r >= RODADAS) { const para = this.destino(); fim = { pos, div: t.div, para }; if (pos === 1) { moedas += D.taca; t.tit++; } else if (para < t.div) moedas += D.taca / 2; t.hist = [{ n: t.n, div: t.div, pos }, ...t.hist].slice(0, 20); }
     store.save(); return { antes, pos, moedas, fim };
   },
   get acabou() { return !!this.t && this.t.r >= RODADAS; },
-  destino() { const t = this.t, pos = this.posicao(); return pos <= SOBEM && t.div ? t.div - 1 : pos > TOTAL - CAEM && t.div < 3 ? t.div + 1 : t.div; },
+  destino() { const d = this.t.div, pos = this.posicao(); return d === 1 && pos <= SOBEM ? 0 : !d && pos > TOTAL - CAEM ? 1 : d; },
   // o que veio da nuvem é conferido campo a campo
   limpa(x) {
-    const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, hist = (Array.isArray(x?.hist) ? x.hist : []).filter((h) => h && int(h.n, 1, 1e5) && int(h.div, 0, 3) && int(h.pos, 1, TOTAL)).slice(0, 20).map(({ n, div, pos }) => ({ n, div, pos })), tit = int(x?.tit, 0, 1e5) ? x.tit : 0;
-    if (x && !x.adv && int(x.n, 1, 1e5)) return { n: x.n, hist, tit };   // entre uma temporada e outra
-    if (!x || !int(x.div, 0, 3) || !int(x.n, 1, 1e5) || !int(x.sem, 0, 1e9) || !Array.isArray(x.adv) || x.adv.length !== RODADAS || new Set(x.adv).size !== RODADAS || !x.adv.every((i) => clubePor(i)) || !Array.isArray(x.meus) || x.meus.length !== x.r || x.r > RODADAS) return null;
+    const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, hist = (Array.isArray(x?.hist) ? x.hist : []).filter((h) => h && int(h.n, 1, 1e5) && int(h.div, 0, SEL) && int(h.pos, 1, TOTAL)).slice(0, 20).map(({ n, div, pos }) => ({ n, div, pos })), tit = int(x?.tit, 0, 1e5) ? x.tit : 0;
+    // entre uma temporada e outra, ou parada numa divisão ou contra um time que saiu do jogo: fica o que já foi conquistado
+    if (x && int(x.n, 1, 1e5) && (!x.adv || x.div === 2 || x.div === 3 || (Array.isArray(x.adv) && x.adv.length === RODADAS && x.adv.some((i) => typeof i === 'string' && /^[a-z]{3}$/.test(i) && !clubePor(i))))) return { n: x.n, hist, tit };
+    if (!x || ![0, 1, SEL].includes(x.div) || !int(x.n, 1, 1e5) || !int(x.sem, 0, 1e9) || !Array.isArray(x.adv) || x.adv.length !== RODADAS || new Set(x.adv).size !== RODADAS || !x.adv.every((i) => clubePor(i)) || !Array.isArray(x.meus) || x.meus.length !== x.r || x.r > RODADAS) return null;
     if (!x.meus.every((m) => Array.isArray(m) && m.length === 3 && int(m[0], 0, 99) && int(m[1], 0, 99) && m[0] !== m[1] && int(m[2], 0, 1))) return null; const l = (v) => typeof v === 'string' && /^[01]{0,60}$/.test(v), J = x.jogo;
     return { n: x.n, div: x.div, sem: x.sem, r: x.r, adv: [...x.adv], meus: x.meus.map((m) => [...m]), jogo: J && l(J.me) && l(J.op) && [0, 1].includes(J.me.length - J.op.length) ? { me: J.me, op: J.op } : null, hist, tit };
   },

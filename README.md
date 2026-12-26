@@ -42,13 +42,19 @@ Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item 
 
 ## Times reais e temporada
 
-- `src/clubes.js` guarda os clubes (nome, sigla, cores, desenho da camisa, força, goleiro e estádio), separados em Mundial, Série A, B e C. Os escudos são desenhados no estilo do jogo: nada de escudo oficial nem de marca de patrocinador, porque o site é aberto.
+- `src/clubes.js` guarda os clubes e as seleções (nome, sigla, cores, desenho da camisa, força, goleiro e estádio), separados em Série A, Seleções e Mundial (`GRUPOS`). Os números 2 e 3 em `DIVS` eram as Séries B e C e só dão nome ao histórico antigo. Os escudos são desenhados no estilo do jogo: nada de escudo oficial nem de marca de patrocinador, porque o site é aberto.
 - `equip.clube` diz por qual clube a pessoa joga; vazio é o time montado no vestiário, que não se perde. Todo lugar que mostra o time passa por `meuTime()`.
-- `src/temporada.js` tem as regras: 10 times, 9 rodadas (pênaltis e faltas alternados), acesso e rebaixamento. Vitória vale 3 pontos; na morte súbita, 2 e 1. Os outros jogos saem da semente da temporada, então a tabela é refeita sem guardar resultado por resultado. A partida é salva a cada cobrança.
+- `src/temporada.js` tem as regras: 10 times, 9 rodadas (pênaltis e faltas alternados). Da Série A sobem dois para o Mundial, de onde caem dois; a Copa das Seleções é à parte. Vitória vale 3 pontos; na morte súbita, 2 e 1. Os outros jogos saem da semente da temporada, então a tabela é refeita sem guardar resultado por resultado. A partida é salva a cada cobrança.
 - Goleiros homenageiam Taffarel, Casillas, Dida, Buffon, Neuer e Yashin (o mais difícil). Os ids antigos (`tiao`, `aurea`…) ficaram para não perder progresso salvo.
 - Estádios: Maracanã, Vila Belmiro, La Bombonera, Santiago Bernabéu, Camp Nou, Wembley e o Campão do Morro. A torcida e o bandeirão usam as cores do mandante.
 
-Testes: `node test/temporada.mjs telas|regras|jogo|falta|fimfalta`, `node test/clubes.mjs <saída> 0|1|2|3|gol` (folha de uniformes), `node test/estadios.mjs`, `node test/moods.mjs` (comemorações) e `node test/menus.mjs 320x568`.
+## Defesa de bola rasteira
+
+- `rente(y)` em `src/keeper.js` diz o quanto a bola vem no chão. Só para o goleiro controlado pela pessoa (`manual`), ela faz o salto descer mais, sair mais rápido e escapar menos das mãos.
+- `Game.miraDef()` corrige o toque: com a câmera atrás do gol, a bola que vem longe aparece acima do ponto em que vai chegar. Tocar nela, ou no caminho até o aro, vale como tocar no aro.
+- Medidas: `node test/rasteiras.mjs` (chance por altura e distância), `node test/toque-baixo.mjs` (com o dedo) e `node test/goleiro-taxa.mjs` (partidas inteiras).
+
+Testes: `node test/temporada.mjs telas|regras|jogo|falta|fimfalta`, `node test/clubes.mjs <saída> 0|1|4|gol` (folha de uniformes), `node test/estadios.mjs`, `node test/moods.mjs` (comemorações) e `node test/menus.mjs 320x568`.
 
 ## Desafio do dia
 

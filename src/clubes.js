@@ -1,13 +1,16 @@
-// Clubes reais: nome, cores e desenho da camisa. O escudo é do jogo, no estilo do vestiário, e não o oficial.
+// Clubes e seleções reais: nome, cores e desenho da camisa. O escudo é do jogo, no estilo do vestiário, e não o oficial.
 import { escudoDe, siglaDe } from './escudo.js';
 
-// Divisões da temporada, da mais alta para a mais baixa. Elencos de 2027.
-export const DIVS = [
-  { nome: 'Mundial de Clubes', curto: 'Mundial', nivel: [2, 3], cob: 26, vit: 140, taca: 3000 },
-  { nome: 'Série A', curto: 'Série A', nivel: [1, 2], cob: 16, vit: 100, taca: 2000 },
-  { nome: 'Série B', curto: 'Série B', nivel: [1, 1], cob: 9, vit: 75, taca: 1000 },
-  { nome: 'Série C', curto: 'Série C', nivel: [0, 1], cob: 4, vit: 55, taca: 600 },
-];
+// Grupos de times. Na temporada, Série A e Mundial se ligam por acesso e queda; a Copa das Seleções é à parte.
+// 2 e 3 eram as Séries B e C: ficam só com o nome, para o histórico de quem já jogou lá.
+export const SEL = 4;
+export const DIVS = {
+  0: { nome: 'Mundial de Clubes', curto: 'Mundial', nivel: [2, 3], cob: 26, vit: 140, taca: 3000 },
+  1: { nome: 'Série A', curto: 'Série A', nivel: [1, 2], cob: 9, vit: 90, taca: 1800 },
+  2: { curto: 'Série B' }, 3: { curto: 'Série C' },
+  [SEL]: { nome: 'Copa das Seleções', curto: 'Seleções', nivel: [2, 2], cob: 18, vit: 120, taca: 2600 },
+};
+export const GRUPOS = [1, SEL, 0], ABAS = GRUPOS.map((d) => [d, DIVS[d].curto]);   // na ordem em que aparecem nas telas
 const V = '#c8102e', P = '#16161a', B = '#ffffff';
 // id, nome, sigla, força, estampa, cor 1, cor 2, cor 3, calção, meião, forma do escudo, fundo do escudo, cores do escudo, goleiro, estádio
 const L = [[
@@ -48,41 +51,32 @@ const L = [[
   ['nov', 'Novorizontino', 'NOV', 75, 'stripes', '#fbd116', P, B, P, '#fbd116', 'classico', 'listras', '#fbd116', P, B, 'tiao'],
   ['vil', 'Vila Nova', 'VIL', 74, 'solid', '#d2122e', B, B, B, '#d2122e', 'suico', 'topo', '#d2122e', B, P, 'beto'],
 ], [
-  ['bot', 'Botafogo', 'BOT', 79, 'stripes', P, B, B, P, '#8a8f98', 'classico', 'liso', P, B, B, 'valdir'],
-  ['sci', 'Internacional', 'INT', 79, 'solid', '#d2091b', B, B, B, B, 'redondo', 'liso', '#d2091b', B, B, 'tiao'],
-  ['rem', 'Remo', 'REM', 72, 'solid', '#12254d', B, B, B, '#12254d', 'classico', 'liso', '#12254d', B, B, 'iara'],
-  ['cha', 'Chapecoense', 'CHA', 72, 'solid', '#00853f', B, B, '#00853f', '#00853f', 'redondo', 'topo', '#00853f', B, B, 'beto'],
-  ['cea', 'Ceará', 'CEA', 74, 'stripes', P, B, B, P, P, 'suico', 'listras', P, B, '#ffcf33', 'valdir'],
-  ['spt', 'Sport', 'SPT', 74, 'hoops', '#d2091b', P, '#ffcf33', P, P, 'classico', 'topo', P, '#d2091b', '#ffcf33', 'iara'],
-  ['cri', 'Criciúma', 'CRI', 72, 'solid', '#ffd400', P, B, P, '#ffd400', 'suico', 'listras', '#ffd400', P, B, 'tiao'],
-  ['goi', 'Goiás', 'GOI', 73, 'solid', '#00693c', B, B, B, '#00693c', 'redondo', 'faixa', '#00693c', B, P, 'beto'],
-  ['crb', 'CRB', 'CRB', 70, 'stripes', '#d2091b', B, B, '#d2091b', B, 'classico', 'metade', '#d2091b', B, P, 'tiao'],
-  ['cui', 'Cuiabá', 'CUI', 71, 'solid', '#006c3b', '#ffd400', '#ffd400', '#006c3b', '#006c3b', 'hexagono', 'metade', '#006c3b', '#ffd400', B, 'valdir'],
-  ['acg', 'Atlético-GO', 'ACG', 72, 'hoops', '#d2091b', P, B, B, P, 'suico', 'topo', '#d2091b', P, B, 'iara'],
-  ['ope', 'Operário-PR', 'OPE', 69, 'stripes', B, P, P, P, B, 'redondo', 'listras', B, P, '#d2091b', 'tiao'],
-  ['ath', 'Athletic', 'ATH', 68, 'stripes', P, B, B, P, P, 'losango', 'metade', P, B, '#ffcf33', 'beto'],
-  ['bsp', 'Botafogo-SP', 'BSP', 68, 'peito', B, '#d2091b', P, P, B, 'classico', 'topo', B, '#d2091b', P, 'tiao'],
-  ['nau', 'Náutico', 'NAU', 70, 'stripes', '#d2091b', B, B, B, '#d2091b', 'suico', 'listras', '#d2091b', B, P, 'iara'],
-  ['sbe', 'São Bernardo', 'SBE', 68, 'solid', '#ffd400', P, P, P, '#ffd400', 'hexagono', 'topo', '#ffd400', P, P, 'tiao'],
-], [
-  ['ava', 'Avaí', 'AVA', 68, 'stripes', '#0072bc', B, B, '#0072bc', B, 'suico', 'listras', '#0072bc', B, P, 'beto'],
-  ['lon', 'Londrina', 'LON', 65, 'solid', '#5fb7e6', B, B, B, '#5fb7e6', 'redondo', 'metade', '#5fb7e6', B, P, 'tiao'],
-  ['ame', 'América-MG', 'AME', 68, 'stripes', '#0b7a3c', P, B, P, P, 'classico', 'listras', '#0b7a3c', P, B, 'iara'],
-  ['pon', 'Ponte Preta', 'PON', 67, 'sash', B, P, P, P, B, 'classico', 'faixa', B, P, '#d2091b', 'tiao'],
-  ['pay', 'Paysandu', 'PAY', 68, 'stripes', '#4aa3df', B, B, '#4aa3df', B, 'suico', 'topo', '#4aa3df', B, P, 'beto'],
-  ['gua', 'Guarani', 'GUA', 66, 'solid', '#00693c', B, B, B, '#00693c', 'losango', 'liso', '#00693c', B, B, 'tiao'],
-  ['fig', 'Figueirense', 'FIG', 64, 'stripes', P, B, B, P, P, 'redondo', 'metade', P, B, '#0b7a3c', 'tiao'],
-  ['bpb', 'Botafogo-PB', 'BPB', 63, 'stripes', P, B, '#d2091b', P, B, 'classico', 'liso', P, B, '#e2001a', 'iara'],
-  ['bru', 'Brusque', 'BRU', 63, 'half', '#ffd400', '#d2091b', '#0b7a3c', '#0b7a3c', '#ffd400', 'hexagono', 'quartos', '#ffd400', '#d2091b', B, 'tiao'],
-  ['ypi', 'Ypiranga', 'YPI', 62, 'solid', '#ffd400', '#0b7a3c', '#0b7a3c', '#0b7a3c', '#ffd400', 'suico', 'faixa', '#ffd400', '#0b7a3c', P, 'beto'],
-  ['flo', 'Floresta', 'FLO', 60, 'solid', '#0b7a3c', B, B, B, '#0b7a3c', 'hexagono', 'liso', '#0b7a3c', B, B, 'tiao'],
-  ['abc', 'ABC', 'ABC', 63, 'solid', B, P, P, P, B, 'redondo', 'topo', B, P, P, 'tiao'],
-  ['asa', 'ASA', 'ASA', 61, 'stripes', P, B, B, P, P, 'flamula', 'listras', P, B, '#ffcf33', 'iara'],
-  ['gam', 'Gama', 'GAM', 60, 'solid', '#00853f', B, B, B, '#00853f', 'classico', 'metade', '#00853f', B, P, 'tiao'],
-  ['ube', 'Uberlândia', 'UBE', 60, 'solid', '#0a7d42', B, B, '#0a7d42', B, 'losango', 'topo', '#0a7d42', B, B, 'beto'],
+  ['arg', 'Argentina', 'ARG', 96, 'stripes', '#75aadb', B, P, B, B, 'classico', 'listras', '#75aadb', B, '#c9a23a', 'aurea', 'bombonera'],
+  ['esp', 'Espanha', 'ESP', 96, 'solid', '#c60b1e', '#ffc400', '#ffc400', '#14234f', '#14234f', 'suico', 'topo', '#c60b1e', '#ffc400', B, 'iara', 'arena'],
+  ['fra', 'França', 'FRA', 96, 'solid', '#1b2a5e', B, B, B, '#d8102f', 'redondo', 'metade', '#1b2a5e', '#d8102f', B, 'aurea'],
+  ['bra', 'Brasil', 'BRA', 94, 'solid', '#fedd00', '#009739', '#009739', '#1d3fa0', B, 'classico', 'topo', '#fedd00', '#009739', '#1d3fa0', 'tiao', 'maraca'],
+  ['ing', 'Inglaterra', 'ING', 94, 'solid', B, '#14284b', '#14284b', '#14284b', B, 'suico', 'cruz', B, '#cf142b', '#14284b', 'valdir', 'wembley'],
+  ['prt', 'Portugal', 'POR', 93, 'solid', '#c8102e', '#046a38', '#ffd21f', '#046a38', '#c8102e', 'classico', 'metade', '#046a38', '#c8102e', '#ffd21f', 'iara'],
+  ['ale', 'Alemanha', 'ALE', 91, 'solid', B, P, P, P, B, 'redondo', 'topo', '#d8102f', P, '#ffce00', 'polvo'],
+  ['hol', 'Holanda', 'HOL', 91, 'solid', '#f36c21', '#16244f', B, '#f36c21', '#f36c21', 'suico', 'topo', '#f36c21', '#16244f', B, 'polvo'],
+  ['ita', 'Itália', 'ITA', 89, 'solid', '#0b5cb5', B, B, B, '#0b5cb5', 'classico', 'metade', '#0b8a4a', '#cf142b', B, 'valdir'],
+  ['bel', 'Bélgica', 'BEL', 88, 'solid', '#c8102e', '#ffcd00', '#ffcd00', '#c8102e', '#c8102e', 'redondo', 'metade', P, '#c8102e', '#ffcd00', 'polvo'],
+  ['cro', 'Croácia', 'CRO', 88, 'check', B, '#e2001a', '#0b3a82', B, '#0b3a82', 'classico', 'quartos', B, '#e2001a', '#0b3a82', 'beto'],
+  ['uru', 'Uruguai', 'URU', 88, 'solid', '#5cb8e6', B, P, P, P, 'suico', 'listras', '#5cb8e6', B, P, 'beto'],
+  ['mar', 'Marrocos', 'MAR', 89, 'solid', '#c1272d', '#006233', B, '#006233', '#c1272d', 'redondo', 'liso', '#c1272d', B, '#0b8a4a', 'valdir'],
+  ['col', 'Colômbia', 'COL', 88, 'solid', '#fcd116', '#003893', '#003893', '#003893', '#ce1126', 'classico', 'topo', '#fcd116', '#003893', '#ce1126', 'beto'],
+  ['jap', 'Japão', 'JAP', 86, 'solid', '#14286b', B, B, '#14286b', '#14286b', 'redondo', 'liso', B, B, '#cf142b', 'iara'],
+  ['sen', 'Senegal', 'SEN', 86, 'solid', B, '#00853f', '#00853f', B, B, 'classico', 'metade', '#00853f', '#e31b23', '#fdef42', 'tiao'],
+  ['mex', 'México', 'MEX', 85, 'solid', '#006847', B, B, B, '#ce1126', 'suico', 'metade', '#006847', '#ce1126', B, 'beto'],
+  ['eua', 'Estados Unidos', 'EUA', 85, 'solid', B, '#14284b', '#14284b', '#14284b', B, 'classico', 'listras', B, '#cf142b', '#14284b', 'tiao'],
+  ['equ', 'Equador', 'EQU', 85, 'solid', '#ffd100', '#034ea2', '#034ea2', '#034ea2', '#ce1126', 'suico', 'topo', '#ffd100', '#034ea2', '#ce1126', 'iara'],
+  ['kor', 'Coreia do Sul', 'COR', 84, 'solid', '#d8232f', B, B, P, '#d8232f', 'redondo', 'metade', '#cd2e3a', '#0f64cd', B, 'tiao'],
+  ['nga', 'Nigéria', 'NGA', 84, 'solid', '#008751', B, B, '#008751', '#008751', 'classico', 'listras', B, '#008751', P, 'tiao'],
+  ['cmr', 'Camarões', 'CAM', 82, 'solid', '#007a5e', '#ce1126', '#fcd116', '#ce1126', '#fcd116', 'suico', 'metade', '#007a5e', '#ce1126', '#fcd116', 'beto'],
+  ['prg', 'Paraguai', 'PAR', 82, 'stripes', '#d52b1e', B, '#0038a8', '#0038a8', '#0038a8', 'redondo', 'topo', B, '#d52b1e', '#0038a8', 'tiao'],
+  ['chi', 'Chile', 'CHI', 80, 'solid', '#d52b1e', B, B, '#0039a6', B, 'classico', 'topo', '#d52b1e', '#0039a6', B, 'iara'],
 ]];
-const GERAL = ['arena', 'arena', 'vila', 'varzea'];   // sem estádio próprio no jogo, um parecido com o tamanho da divisão
-export const CLUBES = L.flatMap((l, div) => l.map(([id, name, s, f, pat, a, b, c, shorts, socks, forma, dv, A, D, S, k, est]) => ({ id, name, s, div, f, pat: pat === 'mangas' ? 'solid' : pat, slvP: ['mangas', 'hoops', 'tri3'].includes(pat) ? 'b' : 'a', a, b, c, shorts, socks, sockB: a === socks ? b : a, esc: { forma, div: dv, simb: ['bot', 'cru'].includes(id) ? 'estrela' : 'sigla', A, B: D, S, sig: s, est: 0 }, k, est: est || GERAL[div], casa: !!est, lv: 3 - div })));
+export const CLUBES = L.flatMap((l, i) => l.map(([id, name, s, f, pat, a, b, c, shorts, socks, forma, dv, A, D, S, k, est]) => ({ id, name, s, div: [0, 1, SEL][i], f, pat: pat === 'mangas' ? 'solid' : pat, slvP: ['mangas', 'hoops', 'tri3'].includes(pat) ? 'b' : 'a', a, b, c, shorts, socks, sockB: a === socks ? b : a, esc: { forma, div: dv, simb: id === 'cru' || id === 'mar' ? 'estrela' : 'sigla', A, B: D, S, sig: s, est: 0 }, k, est: est || 'arena', casa: !!est })));
 export const clubePor = (id) => CLUBES.find((c) => c.id === id);
 export const daDiv = (d) => CLUBES.filter((c) => c.div === d);
 // O time de quem joga: um clube real ou o que a pessoa montou no vestiário

@@ -1,6 +1,6 @@
 // Catálogo: goleiros, times, itens da loja, desafios, missões e conquistas.
 import { MAIS } from './desafios.js';
-import { daDiv } from './clubes.js';
+import { GRUPOS, daDiv } from './clubes.js';
 // Homenagem a goleiros históricos. Os ids são os da primeira versão: os salvos dependem deles.
 export const KEEPERS = [
   { id: 'tiao', name: 'Taffarel', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Brasil. Frio na hora dos pênaltis.', look: { skin: 0, hair: 'short', hairC: '#8a6236', beard: 'none', acc: 'none' }, kit: { a: '#2f8f6b', b: '#ffd21f', pat: 'chevron', shorts: '#17171c', socks: '#17171c' } },
@@ -12,8 +12,8 @@ export const KEEPERS = [
 ];
 export const keeperById = (id) => KEEPERS.find((k) => k.id === id) || KEEPERS[0];
 
-// Adversários: os clubes reais, da Série A para baixo e depois os de fora
-export const TEAMS = [1, 2, 3, 0].flatMap(daDiv);
+// Adversários: Série A, seleções e os gigantes de fora
+export const TEAMS = GRUPOS.flatMap(daDiv);
 export const CUP = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
 
 export const SKINS = ['#f3cfb3', '#e0ac85', '#c48a5f', '#96613c', '#6b4228', '#452a1b'];
@@ -165,8 +165,9 @@ export const ACHIEVEMENTS = [
   { id: 'a26', name: 'Muralha', desc: 'Faça 25 defesas no mesmo jogo do modo goleiro', p: (s, st) => [st.gol?.rec || 0, 25], c: 900 },
   { id: 'a27', name: 'Jogada ensaiada', desc: 'Faça 8 gols no mesmo jogo das jogadas de falta', p: (s, st) => [st.jog?.rec || 0, 8], c: 300 },
   { id: 'a28', name: 'Testa de ferro', desc: 'Faça 25 gols de cabeça', p: (s, st) => [st.jog?.cab || 0, 25], c: 500 },
-  { id: 'a29', name: 'Subiu', desc: 'Suba de divisão na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div && h.pos <= 2) ? 1 : 0, 1], c: 400 },
+  { id: 'a29', name: 'Subiu', desc: 'Suba para o Mundial na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div > 0 && h.div < 4 && h.pos <= 2) ? 1 : 0, 1], c: 400 },
   { id: 'a30', name: 'Campeão brasileiro', desc: 'Ganhe a Série A na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div === 1 && h.pos === 1) ? 1 : 0, 1], c: 1200 },
+  { id: 'a32', name: 'Dono da seleção', desc: 'Ganhe a Copa das Seleções na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div === 4 && h.pos === 1) ? 1 : 0, 1], c: 1800 },
   { id: 'a31', name: 'Campeão do mundo', desc: 'Ganhe o Mundial de Clubes na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => !h.div && h.pos === 1) ? 1 : 0, 1], c: 2500 },
 ];
 
