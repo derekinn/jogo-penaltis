@@ -37,7 +37,7 @@ export const jogadas = {
   s() { return store.s.jog || { n: 0, cab: 0, rec: 0, pts: 0 }; },
   conta(k, { tipo, marcado, seq, q, n }) {
     const partes = [], mais = (v, t) => { v = Math.round(v); if (v > 0) partes.push([t, v]); }, c = tipo === 'cruza', t = (store.s.jog = this.s()), ev = [];
-    if (k.goal) { t.n++; if (c) t.cab++; mais(120, 'Gol'); mais(50, c ? 'De cabeça' : 'Bola rolada'); mais(c ? (q - 0.6) * 100 : 0, 'Na hora certa'); mais(marcado ? 50 : 0, 'Marcado'); mais(k.gaveta ? 80 : 0, 'Na gaveta'); mais(Math.min(seq - 1, 10) * 15, 'Sequência'); mais(n * 4, 'Fase'); ev.push(...store.track('goal'), ...store.track('goalFk')); if (k.gaveta) ev.push(...store.track('gaveta')); } else mais(5, 'Tentativa');
+    if (k.goal) { t.n++; if (c) t.cab++; mais(120, 'Gol'); mais(50, c ? 'De cabeça' : 'Bola rolada'); mais(c ? (q - 0.6) * 100 : 0, 'Na hora certa'); mais(marcado ? 50 : 0, 'Marcado'); mais(k.gaveta ? 80 : 0, 'Na gaveta'); mais(Math.min(seq - 1, 10) * 15, 'Sequência'); mais(n * 4, 'Fase'); ev.push(...store.track('goal'), ...store.track('goalFk'), ...store.track(c ? 'cab' : 'rola')); if (k.gaveta) ev.push(...store.track('gaveta')); } else mais(5, 'Tentativa');
     const pts = partes.reduce((a, [, v]) => a + v, 0), coins = Math.max(1, Math.round(pts / 15)); ev.push(...store.track('kick'), ...store.add(coins, pts / 8 + 3), ...store.achieve()); store.save(); return { pts, coins, parts: partes, combo: 1, ev };
   },
   fim(s) { const t = (store.s.jog = this.s()), novo = s.goals > t.rec; t.rec = Math.max(t.rec, s.goals); t.pts = Math.max(t.pts, s.points); return novo; },

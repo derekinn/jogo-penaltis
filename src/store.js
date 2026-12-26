@@ -1,5 +1,5 @@
 // Progresso salvo em localStorage: moedas, XP, itens, estatísticas, missões e conquistas.
-import { SHOP, MISSIONS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
+import { SHOP, MISSIONS, SEMANAIS, DA_SEMANA, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
 import { SHOT_IDS } from './shots.js';
 import { CAPITULOS } from './desafios.js';
 import { clubePor } from './clubes.js';
@@ -14,8 +14,9 @@ const fresh = () => ({
     clube: '', club: '', sig: '', cForma: 'classico', cDiv: 'faixa', cSimb: 'bola', cA: '#1533b5', cB: '#ffd21f', cS: '#ffffff' },
   set: { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, musicOn: true, mute: false, quality: 'auto', assist: 'full', replay: 'best', defend: true, shake: true, silent: true, vib: true, narra: true, inst: false },
   st: { goals: 0, kicks: 0, penN: 0, penG: 0, fkN: 0, fkG: 0, fkGoals: 0, saved: 0, posts: 0, outs: 0, walls: 0, streak: 0, bestStreak: 0, farGoal: 0, topSpeed: 0, topBend: 0, gaveta: 0, qSum: 0, onTarget: 0, mySaves: 0, conceded: 0, wins: 0, losses: 0, cups: 0, bestSeries: 0, bestScore: 0, targets: 0, points: 0, byType: Object.fromEntries(SHOT_IDS.map((k) => [k, { n: 0, g: 0 }])) },
-  daily: { day: '', list: [] },
+  daily: { day: '', list: [] }, sem: { w: '', list: [], p: null, got: false },
 });
+const DIAMS = 864e5, SEM_MOEDAS = 1500;   // moedas para quem já tem todos os prêmios da semana
 const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
 // chaves de equip que usam o catálogo de outra: a tatuagem do braço esquerdo
 const CATDE = { gkPat: 'pat', tatE: 'tat' };
@@ -28,14 +29,14 @@ const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; fo
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
-  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; } } catch { this.ok = false; } this.daily(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
   flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
-  reset() { this.s = fresh(); this.daily(); this.dirty = true; this.flush(); },
+  reset() { this.s = fresh(); this.daily(); this.semanal(); this.dirty = true; this.flush(); },
   // ───── nuvem: o que viaja, sem os ajustes do aparelho ─────
   pacote() { const { set, cfg, ...d } = this.s; return JSON.parse(JSON.stringify(d)); },
   // assinatura do que importa: missões sorteadas e dicas já vistas mudam sozinhas e não contam como progresso novo
-  marca() { const { set, cfg, daily, tut, tutD, tutC, tend, ...d } = this.s; return resumo(ordenado(d)); },
+  marca() { const { set, cfg, daily, sem, tut, tutD, tutC, tend, ...d } = this.s; return resumo(ordenado(d)); },
   temProgresso(s = this.s) { return s.st.kicks > 0 || s.st.mySaves > 0 || s.coins !== 150 || Object.values(s.owned).some((l) => l.length); },
   // tudo que vem de fora é remontado campo a campo: nada desconhecido entra no jogo
   limpo(x) {
@@ -49,6 +50,7 @@ export const store = {
     if (Array.isArray(x.tend)) o.tend = o.tend.map((d, i) => num(x.tend[i], d, 0, 100));
     if (Array.isArray(x.history)) o.history = x.history.slice(0, 60).map(obj).filter((h) => SHOT_IDS.includes(h.t) && ['gol', 'defesa', 'barreira', 'trave', 'fora'].includes(h.r)).map((h) => ({ d: num(h.d, 0, 0, 1e14), t: h.t, r: h.r, m: num(h.m), v: num(h.v), fk: h.fk ? 1 : 0, x: num(h.x, 0, -99, 99), y: num(h.y, 0, -99, 99) }));
     const D = obj(x.daily); if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(D.day) && Array.isArray(D.list) && D.list.length === 3 && D.list.every((m) => tem(MISSIONS, m?.id))) o.daily = { day: D.day, list: D.list.map((m) => ({ id: m.id, n: num(m.n, 0, 0, 999), got: !!m.got })) };
+    { const Z = obj(x.sem), P = Array.isArray(Z.p) && DA_SEMANA.find(([c, i]) => c === Z.p[0] && i === Z.p[1]); if (/^20\d\d-[01]\d-[0-3]\d$/.test(Z.w) && Array.isArray(Z.list) && Z.list.length === 3 && Z.list.every((m, i) => SEMANAIS.some((d) => d.id === m?.id && d.g === i))) o.sem = { w: Z.w, list: Z.list.map((m) => ({ id: m.id, n: num(m.n, 0, 0, 999), got: !!m.got })), p: P ? [...P] : null, got: !!Z.got }; }
     if (x.dia) {
       const Y = obj(x.dia), dt = (v) => /^20\d\d-[01]\d-[0-3]\d$/.test(v) && !Number.isNaN(Date.parse(v)), lance = (h, n) => dt(obj(h).d) && typeof h.l === 'string' && n.test(h.l), H = Array.isArray(Y.hist) ? Y.hist.filter((h) => lance(h, /^[01]{5}$/)).slice(0, 400).map((h) => ({ d: h.d, l: h.l, p: int(h.p, 0, 0, 1e5) })) : [];
       o.dia = { meio: lance(Y.meio, /^[01]{1,4}$/) ? { d: Y.meio.d, l: Y.meio.l, p: int(Y.meio.p, 0, 0, 1e5) } : null, hist: H, rec: int(Y.rec), n: int(Y.n) };
@@ -61,7 +63,7 @@ export const store = {
     { const T = x.temp && temporada.limpa(x.temp); if (T) o.temp = T; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
-  trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
+  trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.semanal(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
   // itens apenas experimentados na loja não ficam equipados
   vestir() { const e = this.s.equip, d = fresh().equip; for (const k of [...Object.keys(SHOP), ...Object.keys(CATDE)]) { const cat = CATDE[k] || k; if (SOMA.includes(k)) e[k] = confere(k, e[k], (id) => this.has(k, id)); else if (!SHOP[cat].some((i) => i.id === e[k]) || !this.has(cat, e[k])) e[k] = d[k]; } if (!this.has('keeper', e.keeper)) this.setKeeper('tiao'); },
   // níveis
@@ -76,9 +78,27 @@ export const store = {
   // missões do dia (sorteadas pela data local)
   today() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; },
   daily() { const t = this.today(); if (this.s.daily.day === t) return; const r = mulberry([...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)), pool = [...MISSIONS], list = []; while (list.length < 3) list.push({ id: pool.splice((r() * pool.length) | 0, 1)[0].id, n: 0, got: false }); this.s.daily = { day: t, list }; this.save(); },
-  mission(m) { return MISSIONS.find((x) => x.id === m.id); },
-  track(ev, n = 1) { const out = []; for (const m of this.s.daily.list) { const d = this.mission(m); if (d && d.ev === ev && m.n < d.n) { m.n = Math.min(d.n, m.n + n); if (m.n >= d.n) out.push({ kind: 'mission', t: d.t, c: d.c }); } } return out; },
-  claim(id) { const m = this.s.daily.list.find((x) => x.id === id), d = m && this.mission(m); if (!d || m.got || m.n < d.n) return 0; m.got = true; const ev = this.add(d.c, d.c * 0.6); return { c: d.c, ev }; },
+  // a semana começa na segunda, na hora do aparelho
+  segunda(d = new Date()) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); },
+  semanal() {
+    const s = this.segunda(), w = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, '0')}-${String(s.getDate()).padStart(2, '0')}`, v = this.s.sem; if (v.w === w) return;
+    if (v.w && !v.got && v.list.every((m) => m.n >= this.mission(m).n)) this.premioSemana();   // completou e esqueceu de pegar: o prêmio não se perde
+    const i = Math.round(Date.UTC(s.getFullYear(), s.getMonth(), s.getDate()) / DIAMS / 7), r = mulberry(i * 7919 + 13), usadas = new Set(v.list.map((m) => m.id));
+    const list = [0, 1, 2].map((g) => { const L = SEMANAIS.filter((m) => m.g === g && !usadas.has(m.id)); return { id: L[(r() * L.length) | 0].id, n: 0, got: false }; });
+    this.s.sem = { w, list, p: DA_SEMANA.map((_, k) => DA_SEMANA[(i + k) % DA_SEMANA.length]).find(([c, id]) => !this.has(c, id)) || null, got: false }; this.save();
+  },
+  semProntas() { return this.s.sem.list.filter((m) => m.n >= this.mission(m).n).length; },
+  // o prêmio da semana, com as moedas das missões que ainda não foram recebidas
+  premioSemana() {
+    const S = this.s.sem; if (S.got || !S.list.length || this.semProntas() < S.list.length) return null; S.got = true; let c = 0; for (const m of S.list) if (!m.got) { m.got = true; c += this.mission(m).c; }
+    if (S.p && !this.has(...S.p)) (this.s.owned[S.p[0]] ||= []).push(S.p[1]); else c += SEM_MOEDAS; return { c, item: S.p && this.item(...S.p), ev: this.add(c, 300) };
+  },
+  diasSemana() { const s = this.segunda(); return Math.round((new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7) - new Date(new Date().setHours(0, 0, 0, 0))) / DIAMS); },
+  // uma defesa minha conta para várias missões. q: { y, falta, craque, agarrou }
+  defendeu(q) { return [...this.track('mySave'), ...this.track(q.y < 0.5 ? 'rasteira' : ''), ...this.track(q.falta ? 'defFalta' : ''), ...this.track(q.craque ? 'craque' : ''), ...this.track(q.agarrou ? 'agarrou' : '')]; },
+  mission(m) { return MISSIONS.find((x) => x.id === m.id) || SEMANAIS.find((x) => x.id === m.id); },
+  track(ev, n = 1) { const out = []; if (ev) for (const m of [...this.s.daily.list, ...this.s.sem.list]) { const d = this.mission(m); if (d && d.ev === ev && m.n < d.n) { m.n = Math.min(d.n, m.n + n); if (m.n >= d.n) out.push({ kind: 'mission', t: d.t, c: d.c, sem: d.g != null }); } } return out; },
+  claim(id) { const m = [...this.s.daily.list, ...this.s.sem.list].find((x) => x.id === id), d = m && this.mission(m); if (!d || m.got || m.n < d.n) return 0; m.got = true; const ev = this.add(d.c, d.c * 0.6); return { c: d.c, ev }; },
   achieve() { const out = []; for (const a of ACHIEVEMENTS) if (!this.s.done[a.id]) { const [v, n] = a.p(this.s.st, this.s); if (v >= n) { this.s.done[a.id] = 1; out.push({ kind: 'ach', name: a.name, desc: a.desc, c: a.c }, ...this.add(a.c, a.c * 0.5)); } } return out; },
   // Registra uma cobrança e devolve pontos, moedas e novidades
   kick(k, mult, fk) {
@@ -89,7 +109,7 @@ export const store = {
       S.goals++; T.g++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); if (fk) { S.fkG++; S.fkGoals++; } else S.penG++;
       S.farGoal = Math.max(S.farGoal, k.dist); S.topSpeed = Math.max(S.topSpeed, k.kmh); S.topBend = Math.max(S.topBend, k.bend); if (k.gaveta) S.gaveta++;
       add(100, 'Gol'); add(k.gaveta ? 100 : k.corner * 55, k.gaveta ? 'Na gaveta' : 'Colocação'); add(clamp(k.q - 0.6, 0, 0.4) * 125, 'Execução'); add(fk ? (k.dist - 11) * 5 : 0, 'Distância'); add(k.kmh > 100 ? k.kmh - 90 : 0, 'Potência'); add(k.bend >= 0.6 ? k.bend * 40 : 0, 'Curva'); add(k.over ? 30 : 0, 'Por cima da barreira'); add(k.under ? 60 : 0, 'Por baixo da barreira'); add(k.type === 'cavadinha' ? 40 : 0, 'Ousadia');
-      ev.push(...this.track('goal'), ...this.track(fk ? 'goalFk' : 'goalPen'), ...this.track('type:' + k.type)); if (k.gaveta) ev.push(...this.track('gaveta')); if (k.over) ev.push(...this.track('over'));
+      ev.push(...this.track('goal'), ...this.track(fk ? 'goalFk' : 'goalPen'), ...this.track('type:' + k.type)); if (k.gaveta) ev.push(...this.track('gaveta')); if (k.over) ev.push(...this.track('over')); if (k.dist >= 25) ev.push(...this.track('longe')); if (k.bend >= 1) ev.push(...this.track('veneno'));
     } else { S.streak = 0; if (k.saved) S.saved++; else if (k.wall) S.walls++; else if (k.post) S.posts++; else S.outs++; add(k.post ? 15 : 5, k.post ? 'Quase' : 'Tentativa'); }
     if (k.target) { S.targets++; add(80, 'Alvo'); ev.push(...this.track('target')); }
     ev.push(...this.track('kick'));

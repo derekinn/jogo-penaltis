@@ -15,10 +15,28 @@ const F = {
   tQuente: ['Achou a altura!', 'Está calibrado hoje.', 'Pode dar aula disso.'], tAcerto: ['Que barulho bonito!', 'Bem no travessão!', 'Balançou a trave toda!'], tCheio: ['Em cheio! Nem ele acredita.', 'No meio do travessão!'], tQuase: ['Por um triz!', 'O travessão sentiu o vento.', 'Faltou um dedo.'], tCima: ['Soltou no alto demais.', 'Espere a mira descer.'], tBaixo: ['Entrou, mas aqui não vale.', 'Solte com a mira mais alta.'], tLonge: ['Essa foi longe.', 'Respire e tente de novo.'],
   craque: ['Olha quem vai bater: é o craque deles.', 'Esse não costuma errar.'], dFalta: ['Falta! A barreira ajuda, mas a bola faz curva.', 'De falta agora. Olho na bola.'],
   cabeca: ['Subiu mais que todo mundo!', 'Testada firme, sem defesa.', 'Parou no ar!'], ensaiada: ['Jogada de treino!', 'A barreira ficou olhando.', 'Enganou todo mundo.'],
-  peguei: ['Cresceu na hora certa!', 'Fechou o gol!', 'Leu tudo!'], levei: ['Não deu para chegar.', 'Bateram bem essa.'], perderam: ['Tremeram na hora!', 'Sentiram a pressão.'],
+  peguei: ['Cresceu na hora certa!', 'Fechou o gol!', 'Leu tudo!', 'Hoje não passa nada!'], levei: ['Não deu para chegar.', 'Bateram bem essa.', 'Indefensável.'],
+  rasteira: ['Buscou rente à grama!', 'No cantinho, e ele chegou!', 'Raspou o chão e pegou!'], alta: ['Voou para tirar do ângulo!', 'Que ponte!'], bomba: ['Segurou um foguete!', 'Bola a mais de cem, e ele pegou!'], craqueParado: ['O craque saiu de cabeça baixa!', 'Nem o craque passa!'], craqueGol: ['O craque não perdoa.'],
+  virada: ['Virou! Que disputa!', 'Estava perdendo, agora está na frente!'], viradaT: ['{t} vira o jogo!', 'Virada! {t} na frente!'], empata: ['Tudo igual!', 'Buscou o empate!'], frente: ['Saiu na frente!'], frenteT: ['{t} na frente!'],
+  acabou: ['Acabou! A vitória é sua!', 'Fim de papo! Você venceu!'], acabouT: ['Acabou! Vitória: {t}!', 'Fim de papo! {t} venceu!'], pegouAcabou: ['Pegou e acabou!', 'A defesa da vitória!'], vivo: ['Ainda está vivo!', 'Salvou na hora H!'], vivoGol: ['Aguentou a pressão!', 'Sangue frio! Continua vivo!'],
+  porUmFio: ['Na última vida, e pegou!', 'Por um fio, mas continua!'], porUmFioGol: ['Na última vida, e entrou!', 'Por um fio, mas continua!'], caiu: ['Não deu desta vez.', 'Acabou para você.'], caiuT: ['{r} leva a melhor.', 'Vitória: {r}.'], delesFrente: ['{r} na frente.', 'Eles passaram na frente.'], delesEmpata: ['{r} empata.', 'Eles buscaram o empate.'],
+  subita: ['Morte súbita! Quem piscar, perde.', 'Agora é um de cada vez.'], abre: ['{t} contra {r}!', 'Bola na marca. Começou!'], abreFora: ['Estádio cheio contra você.', 'Casa do adversário. Cale essa torcida!'], perderam: ['Tremeram na hora!', 'Sentiram a pressão.'],
 };
-let ult = ''; const diz = (k) => { const l = F[k].filter((t) => t !== ult || F[k].length < 2); return (ult = l[(Math.random() * l.length) | 0]); };
+// as últimas frases ditas não voltam enquanto houver outra
+let ditas = []; const diz = (k, nomes = {}) => { const L = F[k].filter((t) => !/\{t\}/.test(t) || nomes.t), l = L.filter((t) => !ditas.includes(t)), u = l.length ? l : L, f = u[(Math.random() * u.length) | 0]; ditas = [f, ...ditas].slice(0, 12); return f.replace(/\{(\w)\}/g, (_, c) => nomes[c]); };
+// só diz o nome do time se a pessoa escolheu um
+const nomes = (g) => ({ t: g.time().name || '', r: g.ses.team?.name || 'Adversário' }), comNome = (k, N) => diz(N.t ? k + 'T' : k, N);
 const POR = ['', '', '', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
+
+// O que esta cobrança mudou na disputa de pênaltis: virada, empate, fim. `forte` é o que merece tela e torcida especiais.
+export function disputa(g, def, marcou) {
+  const s = g.ses; if (s.kind !== 'pen') return null; const so = { me: [...s.so.me], op: [...s.so.op] }; so[def ? 'op' : 'me'].push(marcou); const fim = g.soOver(so), a = so.me.filter(Boolean).length, b = so.op.filter(Boolean).length, N = nomes(g);
+  if (fim === 'win') return { fala: def && g.done === 'save' ? diz('pegouAcabou', N) : comNome('acabou', N), forte: true, som: 'decide', titulo: def && g.done === 'save' ? 'Pegou e acabou!' : 'Acabou!', telao: 'VITÓRIA!' }; if (fim === 'lose') return { fala: comNome('caiu', { ...N, t: 'r' }) };
+  if (def) { if (!marcou) return s.mom === 'dPerde' ? { fala: g.done === 'save' ? diz('vivo', N) : F.vivo[0], forte: true, som: 'paredao', titulo: g.done === 'save' ? 'Salvou!' : 'Ainda vivo!' } : null; if (b > a) s.atras = true; return b === a + 1 ? { fala: diz('delesFrente', N) } : b === a ? { fala: diz('delesEmpata', N) } : null; }
+  if (!marcou) return null; if (a > b && s.atras) { s.atras = false; return { fala: comNome('virada', N), forte: true, som: 'virada', titulo: 'Virada!', telao: 'VIRADA!' }; } if (s.mom === 'perde') return { fala: diz('vivoGol', N), forte: true }; if (a === b && b) return { fala: diz('empata', N) }; return a === 1 && !b && so.me.length > 1 ? { fala: comNome('frente', N) } : null;
+}
+// modos de três vidas: acertar com uma vida só
+export const porUmFio = (s, bom, def, pegou = true) => (bom && pegou && s.lives === 1 && ['perde', 'dPerde'].includes(s.mom) ? { fala: diz(def ? 'porUmFio' : 'porUmFioGol'), forte: true } : null);
 
 // O que está em jogo nesta cobrança. `decisivo` cala os tambores e deixa a torcida tensa.
 export function momento(g) {
@@ -39,7 +57,7 @@ export function momento(g) {
   return { t, decisivo, seq, seco };
 }
 export function antes(g, m) {
-  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (m.t) return diz(m.t); if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 2 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
+  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (m.t) return diz(m.t); if (s.kind === 'pen') { const N = nomes(g), n = s.so.me.length; if (!n && !s.so.op.length) return diz(s.fora ? 'abreFora' : 'abre', N); if (n === 5 && s.so.op.length === 5) return diz('subita'); } if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 2 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
   if (novo && Math.abs(w) > 3) return diz(w > 0 ? 'ventoD' : 'ventoE'); if (m.seq >= 3 && m.seq % 2) return diz('quente'); if (m.seco >= 3 && m.seco % 2) return diz('seco');
   if (novo && g.dist > 27) return diz('longe'); if (novo && !s.kicks && g.world.wet) return diz('chuva'); return '';
 }
@@ -50,4 +68,7 @@ export function depois(k, { seq = 0, held = false } = {}) {
   if (k.goal) { if (seq >= 3 && seq <= 10 && seq !== 4) return `${POR[seq]} gols seguidos!`; return diz(k.jog === 'cruza' ? 'cabeca' : k.jog && !k.gaveta ? 'ensaiada' : k.gaveta ? 'gaveta' : k.type === 'cavadinha' ? 'cavadinha' : k.under ? 'porBaixo' : k.viaPost ? 'travGol' : k.dist > 27 ? 'distante' : k.type === 'folha' ? 'folha' : k.bend > 1 ? 'curva' : k.kmh > 108 ? 'forte' : 'gol'); }
   return diz(k.saved ? (held ? 'encaixou' : 'pegou') : k.wall ? 'barreira' : k.post ? 'trave' : raspou(k) ? 'raspou' : k.y > GOAL.h + 1 ? 'isolou' : 'fora');
 }
-export const defesa = (res, goal, seq = 0) => !goal && seq >= 3 && seq <= 10 && seq !== 4 ? `${POR[seq]} defesas seguidas!` : diz(goal ? 'levei' : res === 'save' ? 'peguei' : 'perderam');
+export function defesa(res, goal, seq = 0, k, c) {
+  if (goal) return diz(c?.craque ? 'craqueGol' : 'levei'); if (seq >= 3 && seq <= 10 && seq !== 4) return `${POR[seq]} defesas seguidas!`; if (res !== 'save') return diz('perderam');
+  return diz(c?.craque ? 'craqueParado' : k?.kmh > 100 ? 'bomba' : k?.y < 0.5 ? 'rasteira' : k?.y > 1.7 ? 'alta' : 'peguei');
+}

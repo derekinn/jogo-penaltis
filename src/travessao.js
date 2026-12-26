@@ -32,7 +32,7 @@ export const travessao = {
     const partes = [], mais = (n, t) => { n = Math.round(n); if (n > 0) partes.push([t, n]); };
     if (m.acertou) { mais(200, 'Travessão'); mais((dist - 16) * 8, 'Distância'); mais(m.cheio ? 80 : 0, 'Em cheio'); if (sozinho) mais(Math.min(seq - 1, 10) * 20, 'Sequência'); } else mais(m.falta < 0.6 ? 90 * (1 - m.falta / 0.6) : 0, 'Quase');
     const pts = partes.reduce((a, [, v]) => a + v, 0), coins = Math.max(1, Math.round(pts / 26)), t = (store.s.trave = this.s()); if (m.acertou) t.n++;
-    const ev = [...store.track('kick'), ...store.add(coins, pts / 9 + 3), ...store.achieve()]; store.save(); return { pts, coins, parts: partes, combo: 1, ev };
+    const ev = [...store.track('kick'), ...store.track(m.acertou ? 'trave' : ''), ...store.add(coins, pts / 9 + 3), ...store.achieve()]; store.save(); return { pts, coins, parts: partes, combo: 1, ev };
   },
   fim(s) { const t = (store.s.trave = this.s()), novo = s.goals > t.rec; t.rec = Math.max(t.rec, s.goals); t.pts = Math.max(t.pts, s.points); return novo; },
 };

@@ -21,6 +21,7 @@ export const EYEC = ['#2c180c', '#5a3a1e', '#8a5a24', '#6d7a3a', '#3d7a55', '#5b
 export const HAIRC = ['#17100d', '#3a2114', '#6b3d1e', '#b07a3a', '#e6c66e', '#b9b7b2', '#c43a2b', '#2e6bd6', '#e85aa0', '#2fae62'];
 export const COLORS = ['#ffd21f', '#ff8a1f', '#e8402f', '#a3152f', '#ff6fa8', '#7a2bbd', '#1d3fc4', '#1c86d1', '#19b3c4', '#0f8a56', '#7bc62d', '#ffffff', '#c9ced6', '#5b6b78', '#17171c', '#7a4a24'];
 
+const SEMANA = 'Complete as missões da semana';
 // Itens compráveis por categoria. price 0 = já liberado.
 export const SHOP = {
   // rosto e corpo: tudo liberado
@@ -51,6 +52,7 @@ export const SHOP = {
     { id: 'canario', name: 'Canário', price: 250, a: '#ffd21f', b: '#0f8a56' }, { id: 'vulcao', name: 'Vulcão', price: 350, a: '#ff4a1f', b: '#ffd21f' },
     { id: 'chiclete', name: 'Chiclete', price: 450, a: '#ff6fa8', b: '#19b3c4' },
     { id: 'mata', name: 'Mata', price: 300, a: '#0f6b45', b: '#c6f032' }, { id: 'praia', name: 'Praia', price: 300, a: '#19b3c4', b: '#ffffff' }, { id: 'medida', name: 'Sob medida', price: 700, livre: true, a: '#1d3fc4', b: '#ffd21f' }, { id: 'ouro', name: 'Pé de ouro', price: 1500, level: 8, a: '#d9a520', b: '#fff3c9' },
+    { id: 'relampago', name: 'Relâmpago', premio: SEMANA, a: '#f7e017', b: '#5b1fd6' }, { id: 'esmeralda', name: 'Esmeralda', premio: SEMANA, a: '#00a878', b: '#e9c46a' },
     { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', a: '#4b1fa8', b: '#ff8a1f' },
   ],
   hair: [
@@ -68,11 +70,13 @@ export const SHOP = {
     { id: 'classica', name: 'Clássica 70', price: 0 }, { id: 'capotao', name: 'Capotão', price: 200 }, { id: 'canarinho', name: 'Canarinho', price: 300 },
     { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 600 },
     { id: 'neon', name: 'Vaga-lume', price: 900, level: 5 }, { id: 'galaxia', name: 'Galáxia', price: 1200, level: 7 }, { id: 'ouro', name: 'Bola de ouro', price: 3500, level: 11 },
+    { id: 'vitral', name: 'Vitral', premio: SEMANA }, { id: 'onca', name: 'Onça-pintada', premio: SEMANA },
     { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda' },
   ],
   trail: [
     { id: 'none', name: 'Sem rastro', price: 0 }, { id: 'vento', name: 'Vento', price: 0, c: ['#ffffff', '#cfe6ff'] }, { id: 'fogo', name: 'Fogo', price: 400, c: ['#ffd21f', '#ff3a12'] },
     { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 550, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1500, level: 8, c: ['rainbow', 'rainbow'] },
+    { id: 'aurora', name: 'Aurora', premio: SEMANA, c: ['#b6ffd9', '#e0359b'] }, { id: 'ouropo', name: 'Ouro em pó', premio: SEMANA, c: ['#fff6c8', '#e09a00'] },
     { id: 'raio', name: 'Raio roxo', premio: 'Passe da rodada 10 na Sobrevivência', c: ['#f3e2ff', '#8a2bff'] },
   ],
   grass: [
@@ -91,6 +95,7 @@ export const SHOP = {
   gloves: [
     { id: 'classica', name: 'Branca', price: 0, a: '#f2f2ee', b: '#1d3fc4' }, { id: 'laranja', name: 'Laranja', price: 120, a: '#ff7a1f', b: '#17171c' },
     { id: 'limao', name: 'Limão', price: 200, a: '#c6f032', b: '#17171c' }, { id: 'couro', name: 'Couro antigo', price: 350, a: '#8a5a30', b: '#3b2413' }, { id: 'rosa', name: 'Rosa-choque', price: 350, a: '#ff4f9a', b: '#ffffff' },
+    { id: 'brasa', name: 'Brasa', premio: SEMANA, a: '#e8331c', b: '#ffc21f' }, { id: 'cristal', name: 'Cristal', premio: SEMANA, a: '#9be8f5', b: '#6a2fd0' },
   ],
   celeb: [
     { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 }, { id: 'joelhos', name: 'De joelhos', price: 300 },
@@ -136,6 +141,15 @@ export const MISSIONS = [
   { id: 'vit', ev: 'win', n: 1, t: 'Vença uma disputa de pênaltis', c: 100 }, { id: 'alvo', ev: 'target', n: 6, t: 'Acerte 6 alvos', c: 70 },
   { id: 'over', ev: 'over', n: 2, t: 'Faça 2 gols por cima da barreira', c: 100 }, { id: 'chutes', ev: 'kick', n: 20, t: 'Bata 20 cobranças', c: 60 },
 ];
+// Missões da semana: uma de cada grupo (bater, defender, disputar), iguais para todo mundo. A última coluna é o grupo.
+export const SEMANAIS = [
+  ['gols', 'goal', 30, 'Faça 30 gols', 200, 0], ['gav', 'gaveta', 8, 'Coloque 8 bolas na gaveta', 260, 0], ['fk', 'goalFk', 15, 'Faça 15 gols de falta', 240, 0], ['longe', 'longe', 5, 'Faça 5 gols a mais de 25 metros', 260, 0],
+  ['veneno', 'veneno', 5, 'Faça 5 gols com 1 metro de curva', 260, 0], ['cab', 'cab', 8, 'Faça 8 gols de cabeça', 250, 0], ['trave', 'trave', 10, 'Acerte o travessão 10 vezes', 250, 0], ['over', 'over', 8, 'Faça 8 gols por cima da barreira', 260, 0],
+  ['def', 'mySave', 20, 'Defenda 20 cobranças', 220, 1], ['rast', 'rasteira', 12, 'Defenda 12 bolas rasteiras', 240, 1], ['dfk', 'defFalta', 6, 'Defenda 6 cobranças de falta', 240, 1], ['cra', 'craque', 2, 'Pare o craque 2 vezes no modo goleiro', 260, 1], ['agar', 'agarrou', 8, 'Agarre 8 bolas sem dar rebote', 240, 1],
+  ['vit', 'win', 4, 'Vença 4 disputas', 240, 2], ['sel', 'winSel', 2, 'Vença 2 disputas por uma seleção', 240, 2], ['lig', 'winLig', 3, 'Vença 3 partidas da temporada', 260, 2], ['copa', 'winCopa', 3, 'Vença 3 fases da copa', 260, 2], ['chs', 'chs', 3, 'Complete 3 desafios', 220, 2],
+].map(([id, ev, n, t, c, g]) => ({ id: 's_' + id, ev, n, t, c, g }));
+// Prêmios exclusivos, um por semana, nesta ordem
+export const DA_SEMANA = [['ball', 'vitral'], ['trail', 'aurora'], ['boots', 'relampago'], ['gloves', 'brasa'], ['ball', 'onca'], ['trail', 'ouropo'], ['boots', 'esmeralda'], ['gloves', 'cristal']];
 export const ACHIEVEMENTS = [
   { id: 'a1', name: 'Primeiro grito', desc: 'Faça seu primeiro gol', p: (s) => [s.goals, 1], c: 30 },
   { id: 'a2', name: 'Artilheiro', desc: 'Faça 50 gols', p: (s) => [s.goals, 50], c: 200 },

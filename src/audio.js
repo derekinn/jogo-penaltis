@@ -24,6 +24,7 @@ for (const e of ['pointerup', 'touchend', 'click', 'keydown']) document.addEvent
 document.addEventListener('visibilitychange', () => { if (!C) return; pedido = 0; try { if (document.hidden) C.suspend().catch(() => {}); else { conferir = true; C.resume().catch(() => {}); } } catch { /* o próximo toque resolve */ } });
 // faixa com tudo o que o jogo toca, para o vídeo do replay
 export function trilha() { if (!C || C.state !== 'running') return null; const o = saida, d = C.createMediaStreamDestination(); o.connect(d); return { faixa: d.stream.getAudioTracks()[0], solta() { try { o.disconnect(d); } catch { /* o som foi refeito */ } } }; }
+export function medidor() { const a = C.createAnalyser(); a.fftSize = 2048; saida.connect(a); return a; }   // só para os testes
 export const som = () => (C ? C.state : 'nada');
 export function setVol(v) { Object.assign(vol, v); sessao(); apply(); }
 function apply() { if (!C) return; const t = C.currentTime; bus.master.gain.setTargetAtTime(vol.mute ? 0 : vol.master, t, 0.03); for (const k of ['sfx', 'crowd', 'music']) bus[k].gain.setTargetAtTime(vol[k], t, 0.03); }
@@ -45,8 +46,13 @@ function ambience() {
   s.start(); amb = g;
   const drum = () => { if (ok() && sfx.drums && !document.hidden) { const t = C.currentTime + 0.05, b = 0.27; if (sfx.tenso) { for (const k of [0, 0.22, 1.04, 1.26]) { osc('sine', 88, t + k, 0.2, 0.34, bus.crowd, 50, 0.008); osc('triangle', 176, t + k, 0.12, 0.13, bus.crowd, 95, 0.008); } batida = setTimeout(drum, 2080); return; } for (const [k, p] of [[0, 0.16], [2, 0.09], [3, 0.09], [4, 0.16], [6, 0.1]]) { osc('sine', 92, t + k * b, 0.3, p, bus.crowd, 55); osc('triangle', 210, t + k * b, 0.14, p * 0.5, bus.crowd, 120); } for (let i = 0; i < 8; i++) hiss(t + i * b, 0.05, i % 2 ? 0.018 : 0.03, 'bandpass', 2600, 2, bus.crowd); if (Math.random() < 0.3) [196, 196, 220, 196, 165].forEach((f, i) => choir(t + i * b * 1.6, 0.32, [430, 820, 2500], f, f, 7, 0.13, 0.05)); } batida = setTimeout(drum, 2160); }; drum();
 }
+// cantos de arquibancada: [segundo, nota]. Cada time fica sempre com o mesmo
+const CANTOS = [
+  [[0, 196], [0.4, 247], [0.8, 262], [1.2, 247], [1.8, 196], [2.2, 220], [2.6, 196]], [[0, 220], [0.35, 220], [0.7, 262], [1.05, 220], [1.4, 196], [2, 175], [2.6, 196]],
+  [[0, 175], [0.5, 220], [1, 262], [1.5, 294], [1.9, 262], [2.3, 220], [2.7, 262]], [[0, 262], [0.3, 247], [0.6, 220], [1.2, 262], [1.5, 247], [1.8, 220], [2.4, 196]], [[0, 196], [0.3, 196], [0.6, 196], [1.1, 262], [1.5, 247], [2.1, 220], [2.7, 196]],
+];
 export const sfx = {
-  drums: false, tenso: false,
+  drums: false, tenso: false, hino: 0,
   tension(v) { clima = 0.035 + v * 0.13; if (amb) amb.gain.setTargetAtTime(0.035 + v * 0.13, C.currentTime, 0.4); },
   click() { if (ok()) { const t = C.currentTime; osc('triangle', 620, t, 0.05, 0.13, bus.sfx, 880); } },
   back() { if (ok()) osc('triangle', 520, C.currentTime, 0.07, 0.12, bus.sfx, 340); },
@@ -58,12 +64,22 @@ export const sfx = {
   net(h) { if (!ok()) return; const t = C.currentTime, k = clamp(h / 20, 0.2, 1); hiss(t, 0.32, 0.42 * k, 'bandpass', 3800, 0.6, bus.sfx, 1300, 0.012); hiss(t + 0.05, 0.3, 0.2 * k, 'highpass', 5200, 0.5, bus.sfx, null, 0.03); osc('sine', 90, t, 0.12, 0.25 * k, bus.sfx, 50); },
   save(h) { if (!ok()) return; const t = C.currentTime, k = clamp(h / 22, 0.3, 1); hiss(t, 0.08, 0.75 * k, 'lowpass', 1500, 0.8, bus.sfx); osc('sine', 200, t, 0.1, 0.55 * k, bus.sfx, 70, 0.002); },
   body(h) { if (ok()) { const t = C.currentTime; osc('sine', 120, t, 0.12, 0.6, bus.sfx, 50); hiss(t, 0.07, 0.4, 'lowpass', 900, 0.7, bus.sfx); } },
-  cheer(k = 1) { if (!ok()) return; const t = C.currentTime; hiss(t, 3.6 * k + 0.6, 0.5 * k, 'bandpass', 900, 0.55, bus.crowd, 700, 0.22); hiss(t, 2.4 * k, 0.24 * k, 'bandpass', 2300, 0.8, bus.crowd, 1700, 0.18); choir(t + 0.02, 1.9 * k + 0.3, [470, 860, 2550], 205, 235, 16, 0.75 * k); if (k > 0.9) for (let i = 0; i < 5; i++) osc('square', rand(380, 520), t + rand(0.5, 2.6), rand(0.3, 0.8), 0.018, bus.crowd); },
+  cheer(k = 1, d = 0) { if (!ok()) return; const t = C.currentTime + d; hiss(t, 3.6 * k + 0.6, 0.5 * k, 'bandpass', 900, 0.55, bus.crowd, 700, 0.22); hiss(t, 2.4 * k, 0.24 * k, 'bandpass', 2300, 0.8, bus.crowd, 1700, 0.18); choir(t + 0.02, 1.9 * k + 0.3, [470, 860, 2550], 205, 235, 16, 0.75 * k); if (k > 0.9) for (let i = 0; i < 5; i++) osc('square', rand(380, 520), t + rand(0.5, 2.6), rand(0.3, 0.8), 0.018, bus.crowd); },
   groan() { if (!ok()) return; const t = C.currentTime; choir(t, 0.95, [340, 780, 2300], 235, 150, 14, 0.6, 0.1); hiss(t, 1.3, 0.22, 'bandpass', 620, 0.8, bus.crowd, 380, 0.1); },
   gasp() { if (ok()) { const t = C.currentTime; choir(t, 0.5, [420, 900, 2400], 230, 290, 12, 0.5, 0.05); hiss(t, 0.7, 0.2, 'bandpass', 1100, 0.7, bus.crowd); } },
-  palmas(d = 1.6, k = 1) { if (!ok()) return; const t = C.currentTime; for (let i = 0; i < 46; i++) { const u = Math.random(); hiss(t + u * d, 0.03, rand(0.04, 0.12) * k * (1 - u * 0.7), 'bandpass', rand(1100, 2300), 1.4, bus.crowd, null, 0.001); } },
+  palmas(d = 1.6, k = 1, e = 0) { if (!ok()) return; const t = C.currentTime + e; for (let i = 0; i < 46; i++) { const u = Math.random(); hiss(t + u * d, 0.03, rand(0.04, 0.12) * k * (1 - u * 0.7), 'bandpass', rand(1100, 2300), 1.4, bus.crowd, null, 0.001); } },
   vaia(k = 1) { if (!ok()) return; const t = C.currentTime; choir(t, 1.7, [320, 640, 2100], 150, 128, 14, 0.6 * k, 0.25); hiss(t, 1.9, 0.14 * k, 'bandpass', 430, 0.8, bus.crowd, 330, 0.25); for (let i = 0; i < 3; i++) osc('sine', rand(1700, 2100), t + rand(0.2, 1.3), 0.45, 0.025 * k, bus.crowd, rand(2300, 2800), 0.06); },
-  canto(d = 0) { if (!ok()) return; const t = C.currentTime + d; [[0, 196], [0.4, 247], [0.8, 262], [1.2, 247], [1.8, 196], [2.2, 220], [2.6, 196]].forEach(([a, f], i) => { choir(t + a, i === 3 || i === 6 ? 0.5 : 0.3, i % 2 ? [400, 2000, 2700] : [460, 850, 2500], f, f, 9, 0.34, 0.05); if (i % 2 === 0) hiss(t + a, 0.05, 0.12, 'bandpass', 1500, 1.2, bus.crowd); }); },
+  canto(d = 0, h = this.hino) { if (!ok()) return; const t = C.currentTime + d; CANTOS[h % CANTOS.length].forEach(([a, f], i) => { choir(t + a, i === 3 || i === 6 ? 0.5 : 0.3, i % 2 ? [400, 2000, 2700] : [460, 850, 2500], f, f, 9, 0.34, 0.05); if (i % 2 === 0) hiss(t + a, 0.05, 0.12, 'bandpass', 1500, 1.2, bus.crowd); }); },
+  // na gaveta: a arquibancada prende o ar e solta um "ôôô" que sobe
+  gaveta() { if (!ok()) return; const t = C.currentTime; choir(t, 0.22, [420, 900, 2400], 250, 300, 10, 0.4, 0.03); this.cheer(1.2, 0.2); choir(t + 0.25, 2.6, [430, 800, 2500], 190, 330, 18, 0.8, 0.3); this.palmas(2.6, 1.1, 0.5); },
+  // cavadinha: "o-lé", duas vezes
+  ole() { if (!ok()) return; const t = C.currentTime; this.cheer(0.6); for (const d of [0.45, 1.6]) { choir(t + d, 0.3, [430, 800, 2500], 208, 220, 16, 0.8, 0.04); choir(t + d + 0.36, 0.55, [520, 1900, 2650], 294, 262, 18, 0.95, 0.04); hiss(t + d + 0.36, 0.5, 0.2, 'bandpass', 1700, 0.8, bus.crowd); } },
+  // virada: o rumor cresce com os tambores e explode
+  virada() { if (!ok()) return; const t = C.currentTime; hiss(t, 0.35, 0.4, 'bandpass', 700, 0.6, bus.crowd, 1500, 0.55); choir(t, 0.4, [500, 950, 2500], 165, 330, 16, 0.6, 0.5); for (let i = 0; i < 10; i++) osc('sine', 96, t + 0.8 * (1 - Math.pow(1 - i / 10, 1.7)), 0.16, 0.2 + i * 0.02, bus.crowd, 52); this.cheer(1.25, 0.75); this.palmas(3, 1.1, 1.2); this.canto(2.6); },
+  // decidiu: a explosão mais longa, com buzina
+  decide() { if (!ok()) return; const t = C.currentTime; this.cheer(1.35); this.cheer(1.1, 1.3); this.cheer(0.9, 2.6); choir(t + 0.3, 3.4, [520, 1000, 2600], 215, 262, 18, 0.7, 0.4); for (const [d, n] of [[0.9, 0.5], [1.6, 0.22], [1.9, 0.22], [2.2, 1.1]]) for (const f of [277, 349, 415]) osc('sawtooth', f, t + d, n, 0.028, bus.crowd, null, 0.03); this.palmas(3.6, 1.2, 0.6); },
+  // defesa que salva: susto, grito e palmas no ritmo
+  paredao() { if (!ok()) return; const t = C.currentTime; this.gasp(); this.cheer(1.05, 0.28); for (const d of [1.7, 2.1, 2.5, 2.7, 2.9, 3.4, 3.8, 4.2, 4.4, 4.6]) for (let i = 0; i < 7; i++) hiss(t + d + rand(0, 0.03), 0.035, 0.12, 'bandpass', rand(1100, 2200), 1.3, bus.crowd, null, 0.001); },
   whistle(n = 1) { if (!ok()) return; let t = C.currentTime; for (let i = 0; i < n; i++) { const d = i === n - 1 ? 0.55 : 0.18; for (const f of [2720, 2890]) { const o = C.createOscillator(), g = C.createGain(), l = C.createOscillator(), lg = C.createGain(); o.type = 'sine'; o.frequency.value = f; l.frequency.value = 34; lg.gain.value = 90; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.02); g.gain.setValueAtTime(0.1, t + d - 0.04); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(bus.sfx); o.start(t); l.start(t); o.stop(t + d + 0.02); l.stop(t + d + 0.02); } t += d + 0.08; } },
   coin(n = 3) { if (ok()) for (let i = 0; i < n; i++) { const t = C.currentTime + i * 0.07; osc('square', 988 + i * 90, t, 0.06, 0.05, bus.sfx); osc('square', 1319 + i * 120, t + 0.04, 0.16, 0.05, bus.sfx); } },
   level() { if (ok()) [523, 659, 784, 1047].forEach((f, i) => { osc('triangle', f, C.currentTime + i * 0.09, 0.3, 0.16, bus.sfx); osc('sine', f * 2, C.currentTime + i * 0.09, 0.25, 0.05, bus.sfx); }); },

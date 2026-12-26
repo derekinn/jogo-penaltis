@@ -1,6 +1,7 @@
 // Telas da temporada e escolha do time. Entram na interface por Object.assign em ui.js.
 import { temporada, RODADAS, SOBEM, CAEM } from './temporada.js';
 import { DIVS, SEL, ABAS, clubePor, daDiv, meuTime } from './clubes.js';
+import { parecem } from './reserva.js';
 import { store } from './store.js';
 import { escudoURL } from './escudo.js';
 import { SHOP } from './data.js';
@@ -17,7 +18,7 @@ export const telaTemporada = {
     if (temporada.acabou) return this.tempBalanco();
     const m = temporada.partida(), D = DIVS[t.div], T = temporada.tabela(), casa = m.casa ? eu : m.c, fora = m.casa ? m.c : eu, est = SHOP.stadium.find((x) => x.id === (m.casa || m.c.casa ? m.est : ''));
     const lado = (c) => `<div><img src="${escudoImg(c, 132)}" alt=""><b>${nomeDe(c)}</b></div>`;
-    this.panel(D.nome, `<div class="jogo"><p>Rodada ${t.r + 1} de ${RODADAS}</p><div class="vs">${lado(casa)}<i>x</i>${lado(fora)}</div><p>${m.falta ? 'Disputa de faltas' : 'Disputa de pênaltis'}, ${m.casa ? 'em casa' : 'fora de casa'}${est ? `, ${{ vila: 'na', bombonera: 'em', wembley: 'em' }[est.id] || 'no'} ${est.name}` : ''}</p>${t.jogo && t.jogo.me ? `<p><strong>Parou em ${[...t.jogo.me].filter((x) => x === '1').length} a ${[...t.jogo.op].filter((x) => x === '1').length}.</strong> Continua daí.</p>` : ''}</div>
+    this.panel(D.nome, `<div class="jogo"><p>Rodada ${t.r + 1} de ${RODADAS}</p><div class="vs">${lado(casa)}<i>x</i>${lado(fora)}</div><p>${m.falta ? 'Disputa de faltas' : 'Disputa de pênaltis'}, ${m.casa ? 'em casa' : 'fora de casa'}${est ? `, ${{ vila: 'na', bombonera: 'em', wembley: 'em' }[est.id] || 'no'} ${est.name}` : ''}</p>${parecem(m.c, eu) ? `<p>${!m.casa && clubePor(eu.id) ? 'Camisas parecidas: você joga com o uniforme reserva.' : `Camisas parecidas: ${nomeDe(m.c)} joga com o uniforme reserva.`}</p>` : ''}${t.jogo && t.jogo.me ? `<p><strong>Parou em ${[...t.jogo.me].filter((x) => x === '1').length} a ${[...t.jogo.op].filter((x) => x === '1').length}.</strong> Continua daí.</p>` : ''}</div>
       <div><h3>Classificação</h3>${this.tempTabela(T, t)}<p class="sub" style="margin:8px 0 0">${t.div === 1 ? `Os ${SOBEM} primeiros sobem para o Mundial.` : t.div === SEL ? 'O primeiro leva a taça.' : `O primeiro é campeão do mundo. Os ${CAEM} últimos caem para a Série A.`} Vitória vale 3 pontos. Na morte súbita, 2 para quem ganha e 1 para quem perde.</p></div>
       ${t.r ? `<div><h3>Resultados da rodada ${t.r}</h3>${this.tempJogos(t.r - 1)}</div>` : ''}
       <div><h3>Seu time</h3>${this.timeCartao(eu)}</div>${this.tempHist(t)}

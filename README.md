@@ -48,6 +48,18 @@ Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item 
 - Goleiros homenageiam Taffarel, Casillas, Dida, Buffon, Neuer e Yashin (o mais difícil). Os ids antigos (`tiao`, `aurea`…) ficaram para não perder progresso salvo.
 - Estádios: Maracanã, Vila Belmiro, La Bombonera, Santiago Bernabéu, Camp Nou, Wembley e o Campão do Morro. A torcida e o bandeirão usam as cores do mandante.
 
+## Uniforme reserva
+
+`src/reserva.js` mede a distância entre as cores de duas camisas (em Lab, pesando quanto cada cor aparece no desenho). Abaixo de 30 elas se confundem e um dos times troca. Na temporada, fora de casa, troca o clube real da pessoa; nos outros casos troca o adversário. O uniforme montado no vestiário nunca muda. `RES` guarda as segundas camisas conhecidas; quem não está lá usa uma feita com as próprias cores. `node test/reserva.mjs` confere todos os pares e `node test/clubes.mjs saida 1 res` faz a folha com as segundas camisas.
+
+## Missões da semana
+
+Três missões por semana, uma de cada grupo (bater, defender, disputar), sorteadas pela segunda-feira e iguais para todo mundo. As três prontas liberam um item que não se compra (`DA_SEMANA` em `src/data.js`); quem já tem todos recebe 1.500 moedas. Se a semana virar com o prêmio esperando, ele é entregue sozinho.
+
+## Narração e torcida
+
+`disputa()` em `src/narra.js` diz o que a cobrança mudou (virada, empate, fim, defesa que salva) e escolhe a frase, o título e o grito. Os gritos ficam em `src/audio.js`: `gaveta`, `ole` (cavadinha), `virada`, `decide` e `paredao`. Cada time tem sempre o mesmo canto. Fora de casa a torcida vaia o seu gol e comemora o deles. `node test/semana.mjs telas|regras|fala|som|traje` cobre as três partes.
+
 ## Defesa de bola rasteira
 
 - `rente(y)` em `src/keeper.js` diz o quanto a bola vem no chão. Só para o goleiro controlado pela pessoa (`manual`), ela faz o salto descer mais, sair mais rápido e escapar menos das mãos.

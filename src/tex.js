@@ -89,6 +89,8 @@ function panels(d) {
   for (let i = 0; i < n; i++) { const c = i < 12 ? PENT[i] : HEXA[i - 12]; const v = (d[0] * c[0] + d[1] * c[1] + d[2] * c[2]) + (i < 12 ? -0.0182 : 0); if (v > a) { b = a; a = v; ia = i; } else if (v > b) b = v; }
   return { i: ia, pent: ia < 12, edge: a - b };
 }
+// centros das pintas da onça, espalhados por igual na bola
+const PINTAS = new Float32Array(270); for (let i = 0; i < 90; i++) { const y = 1 - (i + 0.5) / 45, r = Math.sqrt(1 - y * y), a = i * 2.39996; PINTAS.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3); }
 const BALL = {
   classica: (d) => { const p = panels(d), s = clamp(p.edge / 0.012); return p.pent ? [24, 24, 28].map((v) => v * (0.5 + 0.5 * s)) : [245, 245, 240].map((v) => v * (0.6 + 0.4 * s)); },
   capotao: (d) => { const a = Math.atan2(d[2], d[0]) / Math.PI * 6, f = Math.abs(a - Math.round(a)), s = clamp(f / 0.05), n = Math.sin(d[0] * 40) * Math.sin(d[1] * 33) * Math.sin(d[2] * 37) * 12; return [142 + n, 84 + n, 40 + n].map((v) => v * (0.35 + 0.65 * s)); },
@@ -98,6 +100,8 @@ const BALL = {
   melancia: (d) => { const a = Math.atan2(d[2], d[0]) * 8 + Math.sin(d[1] * 14) * 0.7 + Math.sin(d[1] * 31) * 0.3, k = Math.sin(a); return k > 0.2 ? [22, 74, 34] : k > -0.1 ? [52, 122, 52] : [128, 184, 82]; },
   neon: (d) => { const p = panels(d); return p.edge < 0.02 ? [90, 255, 170] : p.pent ? [18, 90, 80] : [12, 26, 40]; },
   galaxia: (d) => { const n = Math.sin(d[0] * 5 + Math.sin(d[1] * 7) * 2) * Math.cos(d[2] * 6 + d[1] * 3), st = Math.sin(d[0] * 91.7) * Math.sin(d[1] * 87.1) * Math.sin(d[2] * 95.3); if (st > 0.86) return [255, 255, 255]; return [58 + 110 * clamp(n), 26 + 40 * clamp(-n), 110 + 90 * Math.abs(n)]; },
+  vitral: (d) => { const p = panels(d), k = clamp((p.edge - 0.02) / 0.1), c = p.pent ? [255, 205, 60] : [[214, 40, 57], [22, 120, 200], [20, 150, 95], [120, 50, 170], [240, 120, 30]][p.i % 5]; return p.edge < 0.022 ? [22, 20, 28] : c.map((v) => v * (0.62 + 0.38 * k) + 40 * k * (0.5 + 0.5 * Math.sin(d[0] * 9 + d[1] * 7))); },
+  onca: (d) => { let q = -1; for (let i = 0; i < 270; i += 3) { const k = d[0] * PINTAS[i] + d[1] * PINTAS[i + 1] + d[2] * PINTAS[i + 2]; if (k > q) q = k; } const k = Math.sqrt(Math.max(0, 2 - 2 * q)) + 0.018 * Math.sin(d[0] * 23 + d[1] * 17) * Math.cos(d[2] * 21); return k <= 0.062 ? [176, 104, 34] : k < 0.115 && Math.sin(Math.atan2(d[1], d[0]) * 3 + d[2] * 31) > -0.72 ? [34, 22, 14] : [236, 172, 72]; },
   lenda: (d) => { const p = panels(d); return p.edge < 0.02 ? [255, 206, 60] : p.pent ? [255, 214, 90] : [16 + 26 * clamp(d[1]), 14, 34 + 40 * clamp(d[1])]; },
   ouro: (d) => { const p = panels(d), s = clamp(p.edge / 0.014); return (p.pent ? [170, 112, 14] : [250, 196, 52]).map((v) => v * (0.5 + 0.5 * s)); },
 };

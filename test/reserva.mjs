@@ -1,0 +1,9 @@
+// Uniforme reserva: quais times se confundem e se a troca resolve. node test/reserva.mjs [id,id…]
+import { build } from 'esbuild'; import { mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+const o = await build({ stdin: { contents: "export * from './src/reserva.js'; export * from './src/clubes.js';", resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false }), f = join(mkdtempSync(join(tmpdir(), 'rs-')), 'm.mjs'); writeFileSync(f, o.outputFiles[0].text);
+const { CLUBES, parecem, distancia, reserva, clubePor } = await import(f); let bad = 0, n = 0, ruins = []; const D = (a, b) => distancia(clubePor(a), clubePor(b)).toFixed(0);
+for (const a of CLUBES) for (const b of CLUBES) if (a !== b && parecem(a, b)) { n++; const r = reserva(b, a); if (parecem(r, a)) ruins.push(a.id + 'x' + b.id); }
+const espera = [['fla', 'vit', 1], ['fla', 'mil', 1], ['rma', 'cor', 1], ['bra', 'col', 1], ['mci', 'uru', 1], ['fla', 'pal', 0], ['rma', 'bar', 0], ['bra', 'arg', 0], ['pal', 'cor', 0], ['juv', 'mil', 0], ['fra', 'ing', 0], ['bay', 'bvb', 0], ['gre', 'cru', 0], ['boc', 'riv', 0], ['bar', 'int', 0], ['fla', 'vas', 0], ['flu', 'fla', 0]];
+for (const [a, b, q] of espera) { const c = parecem(clubePor(a), clubePor(b)) === !!q; if (!c) bad++; console.log(c ? 'ok   ' : 'FALHA', a, b, D(a, b), q ? 'troca' : 'não troca'); }
+if (ruins.length) { bad++; console.log('FALHA sem solução', ruins.join(' ')); } console.log(`${n / 2} pares se confundem de ${CLUBES.length * (CLUBES.length - 1) / 2}`);
+for (const id of (process.argv[2] || 'fla,rma,bra').split(',')) console.log(id, 'troca contra', CLUBES.filter((c) => c.id !== id && parecem(c, clubePor(id))).map((c) => `${c.id}(${D(id, c.id)})`).join(' ')); console.log(bad ? bad + ' falhas' : 'tudo certo'); process.exit(bad ? 1 : 0);
