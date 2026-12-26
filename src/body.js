@@ -1,4 +1,5 @@
 // Geometria dos personagens: corpo por anéis suavizados, rosto esculpido, mãos com dedos, uniforme e chuteira.
+import { lista } from './data.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mix, lum } from './tex.js';
@@ -221,7 +222,7 @@ function locks(lod, color, L, { n, rad, twist = 0, drop, face, spread = 0.008, f
 let DETAIL = 1; export const setDetail = (k) => { DETAIL = k; }; // fração dos fios de cabelo, conforme a qualidade
 export function headGeo(L, lod = 0) {
   FC = FACES[L.face] || FACES.oval; NS = NOSES[L.nose] || NOSES.medio; LP = LIPS[L.mouth] || LIPS.medio; BR = BROWS[L.brow] || BROWS.normal;
-  const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), hr = L.acc === 'lucha' ? 'none' : L.acc === 'cap' && ['afro', 'mohawk', 'triangle', 'cachos'].includes(L.hair) ? 'buzz' : L.hair, bd = L.beard, ac = L.acc, lucha = ac === 'lucha';
+  const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), ac = lista(L.acc), lucha = ac.includes('lucha'), hr = lucha ? 'none' : ac.includes('cap') && ['afro', 'mohawk', 'triangle', 'cachos'].includes(L.hair) ? 'buzz' : L.hair, bd = L.beard;
   const rootC = mix(H, '#24130a', 0.55), hairC = rgb(hr === 'dreads' ? mix(rootC, skin, 0.25) : mix(H, skin, 0.12)), browC = rgb(hr === 'none' ? '#241610' : mix(H, '#0d0705', lum(H) > li ? 0.62 : 0.25)), stub = rgb(mix(skin, '#1b120d', 0.42)), A = lod ? 0.7 : 1, sg = (n) => Math.max(5, Math.round(n * A));
   G.push(sculpt(lod, (x, y, z, P) => {
     facePt(x, y, z, P); const ax = Math.abs(P.x), Y = P.y, fr = smooth(z / 0.3); let c = S.slice();
@@ -241,7 +242,7 @@ export function headGeo(L, lod = 0) {
   const ez = 0.0705, iris = L.eye ? L.eye : li > 0.72 ? '#5b7d8f' : li > 0.5 ? '#5a3a1e' : '#2c180c', lid = mix(skin, '#2a0f08', 0.16);
   for (const s of [-1, 1]) {
     const ex = s * 0.0315, ey = CY + 0.0135;
-    if (ac !== 'cego') {
+    if (!ac.includes('cego')) {
       G.push(part(ball(0.0135, sg(18), sg(14)), '#f1ede6', ex, ey, ez, 1, 1, 1, 0, 0, 0, ROUGH.eye));
       G.push(part(new THREE.SphereGeometry(0.0139, sg(16), 6, 0, PI * 2, 0, 0.47), iris, ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye), part(new THREE.SphereGeometry(0.0142, sg(12), 4, 0, PI * 2, 0, 0.22), '#050304', ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye));
       if (!lod) G.push(part(ball(0.0016, 6, 5), '#ffffff', ex + 0.0032, ey + 0.0042, ez + 0.0129, 1, 1, 0.5, 0, 0, 0, ROUGH.eye));
@@ -251,9 +252,10 @@ export function headGeo(L, lod = 0) {
     // orelha: concha, borda e lóbulo (o cabelo longo e o black cobrem)
     if (hr === 'long' || hr === 'afro' || lucha) continue;
     G.push(earGeo(s, skin, lod));
-    if (L.ear && L.ear !== 'none' && !lod) { const ex2 = s * (0.0945 + 0.0835 * (FC.w - 1)), ey2 = CY - 0.0262; if (L.ear === 'argola') { const q = part(new THREE.TorusGeometry(0.0088, 0.0013, 7, 22), '#f2b632', ex2 + s * 0.001, ey2 - 0.0075, -0.0095, 1, 1, 1, 0, PI / 2 - s * 0.25, 0, 0.2); G.push(q); } else G.push(part(new THREE.IcosahedronGeometry(0.0036, 1), '#f4fbff', ex2 + s * 0.001, ey2, -0.0085, 1, 1, 1, 0, 0, 0, 0.06), part(new THREE.TorusGeometry(0.0034, 0.0008, 5, 14), '#c9ced6', ex2 + s * 0.0004, ey2, -0.0085, 1, 1, 1, 0, PI / 2, 0, 0.2)); }
+    const br = lista(L.ear); if (br.length && !lod) { const ex2 = s * (0.0945 + 0.0835 * (FC.w - 1)), ey2 = CY - 0.0262; if (br.includes('argola')) { const q = part(new THREE.TorusGeometry(0.0088, 0.0013, 7, 22), '#f2b632', ex2 + s * 0.001, ey2 - 0.0075, -0.0095, 1, 1, 1, 0, PI / 2 - s * 0.25, 0, 0.2); G.push(q); }
+      if (br.includes('brilhante')) { const [dy, dz] = br.length > 1 ? [0.011, -0.0075] : [0, 0]; /* com a argola, vai no segundo furo */ G.push(part(new THREE.IcosahedronGeometry(0.0036, 1), '#f4fbff', ex2 + s * 0.001, ey2 + dy, -0.0085 + dz, 1, 1, 1, 0, 0, 0, 0.06), part(new THREE.TorusGeometry(0.0034, 0.0008, 5, 14), '#c9ced6', ex2 + s * 0.0004, ey2 + dy, -0.0085 + dz, 1, 1, 1, 0, PI / 2, 0, 0.2)); } }
   }
-  const K = L.far ? Math.min(DETAIL, 0.35) : DETAIL, under = ac === 'cap', band = ac === 'band', crown = ac === 'crown', N = (n) => Math.round(n * (lod ? 0.13 : K)), RL = lod ? 2.3 : Math.pow(K, -0.45);
+  const K = L.far ? Math.min(DETAIL, 0.35) : DETAIL, under = ac.includes('cap'), band = ac.includes('band'), crown = ac.includes('crown'), N = (n) => Math.round(n * (lod ? 0.13 : K)), RL = lod ? 2.3 : Math.pow(K, -0.45);
   const cap = (o) => G.push(hairCap(lod, H, skin, { front: LINE[hr][0], side: LINE[hr][1], back: LINE[hr][2], ...o, ...(under ? { top: Math.min(o.top, 0.003), sides: Math.min(o.sides, 0.003), grain: 0.0002, wave: 0 } : 0) })), sh = mix(H, '#000000', 0.2);
   // onde o acessório cobre, não nasce fio (y na esfera unitária)
   const free = (y, z) => !(under && y > 0.29 + 0.045 * z) && !(band && (hr === 'afro' ? y < 0.53 && y > 0.27 : y < 0.6 && y > 0.18)) && !(crown && y > 0.5);
@@ -284,7 +286,7 @@ export function headGeo(L, lod = 0) {
       const tone = 0.75 + 0.45 * rnd(id, 44); S.add(pts, (q) => 0.0056 * RL * (1 - 0.88 * Math.pow(q, 1.6)), (q) => B.map((c) => c * tone * lerp(0.6, 1.15, q)), { seg: 4, flat: 1.3, ref: [1, 0, 0] }); }
     G.push(S.geo());
   }
-  const capY = under ? 0.42 : 1, lift = ac === 'cap' ? 0.003 : ac === 'band' ? 0.006 : 0.012;
+  const capY = under ? 0.42 : 1, lift = ac.includes('cap') ? 0.003 : ac.includes('band') ? 0.006 : 0.012;
   if (hr === 'dreads') { G.push(hairCap(lod, rootC, skin, { front: LINE.dreads[0], side: LINE.dreads[1], back: LINE.dreads[2], top: 0.0025, sides: 0.0015, grain: 0.0004, blend: 0.04 })); G.push(locks(lod, H, LINE.dreads, { n: lod ? 66 : 225, rad: lod ? 0.0118 : 0.0079, twist: 1.15, drop: 0.012, face: 1.22, maxY: capY, lift })); }
   if (hr === 'long') { cap({ top: 0.007, sides: 0.004, grain: 0.0008, freq: 40 }); G.push(locks(lod, H, LINE.long, { n: lod ? 70 : 210, rad: lod ? 0.0165 : 0.0112, drop: 0.0, face: 1.3, flat: 1.5, spread: 0.006, wave: 0.005, maxY: capY, lift: lift * 0.7 })); }
   if (hr === 'pony' || hr === 'bun') { // preso para trás: fios convergem para o elástico
@@ -310,7 +312,7 @@ export function headGeo(L, lod = 0) {
   const tint = L.accC || '#ffffff', add = (rough, ...a) => { const q = part(...a); q.attributes.aR.array.fill(rough); G.push(q); };
   const T3 = rgb(tint).map((c) => Math.min(c, 0.72)), T4 = rgb(mix(tint, lum(tint) > 0.75 ? '#1c39bb' : '#ffffff', 0.8));
   if (band) { const th = { none: 0.001, short: 0.0095, buzz: 0.0025, afro: 0.043, mohawk: 0.0025, dreads: 0.021, long: 0.024, pony: 0.0095, bun: 0.0095, triangle: 0.0025 }[hr] ?? 0.01; G.push(ring(th, 0.0052, 0.029, (a) => 0.405 - 0.05 * (1 - Math.cos(a)), (a, h) => (Math.abs(h) < 0.1 ? T4 : T3).map((c) => c * (0.94 + 0.06 * Math.sin(a * 90))), 0.95)); }
-  if (ac === 'glasses') { // armação esportiva curva, lente degradê e hastes até as orelhas
+  if (ac.includes('glasses')) { // armação esportiva curva, lente degradê e hastes até as orelhas
     const S = new Strands(), fc = rgb('#15171d'), zf = (x) => 0.1035 - 3.1 * x * x, out = (a, k = 1) => { const c = Math.cos(a), q = Math.sin(a), e = 2 / 2.9; return [0.0345 + Math.sign(c) * Math.pow(Math.abs(c), e) * 0.0262 * k * (q > 0 ? 1.03 : 0.94), CY + 0.0115 + Math.sign(q) * Math.pow(Math.abs(q), e) * 0.0178 * k + (c > 0 ? 0.0018 * c : 0)]; };
     for (const s of [-1, 1]) {
       const wx = FC.w; const pts = []; for (let k = 0; k <= 34; k++) { const [x, y] = out(k / 34 * PI * 2); pts.push([s * x, y, zf(x)]); } S.add(pts, () => 0.0026, () => fc, { seg: 6, rough: 0.22, ref: [0, 0, 1] });
@@ -319,13 +321,13 @@ export function headGeo(L, lod = 0) {
     }
     S.add([-1, -0.5, 0, 0.5, 1].map((t) => [t * 0.0095, CY + 0.0175 + 0.003 * (1 - t * t), 0.1045 + 0.0035 * (1 - t * t)]), () => 0.0024, () => fc, { seg: 6, rough: 0.22, ref: [0, 0, 1] }); G.push(S.geo());
   }
-  if (ac === 'mask' || lucha) G.push(sculpt(0, (x, y, z, P) => { // distância até a borda, em metros: a malha cruza a pele numa linha limpa
+  if (ac.includes('mask') || lucha) G.push(sculpt(0, (x, y, z, P) => { // distância até a borda, em metros: a malha cruza a pele numa linha limpa
     facePt(x, y, z, P); const ax = Math.abs(P.x), Y = P.y, eye = z > 0 ? (Math.hypot((ax - 0.032) / 0.0205, (Y - 0.0135) / 0.0138) - 1) * 0.0138 : 1, mouth = z > 0 ? (Math.hypot(P.x / 0.0275, (Y + 0.049) / 0.0135) - 1) * 0.0135 : 1;
     const e = lucha ? Math.min(eye, mouth, (y + 0.93) * 0.1) : Math.min(eye, (z - 0.1) * 0.09, Y + 0.034 - 0.012 * gs(P.x, 0.016), 0.06 - Y), k = lerp(-0.007, 0.0046, smooth((e + 0.0022) / 0.0044)); P.x += x * k; P.y += y * k + CY; P.z += z * k;
     const c = rgb('#1b1e26'); if (!lucha) return [...mx(c, rgb('#3b4150'), smooth((0.003 - e) / 0.002)), 0.28];
     const wing = Math.min(ax - 0.03, 0.013 - Math.abs(Y - 0.012 - (ax - 0.03) * 0.62) - (ax - 0.03) * 0.2), crest = 0.0095 - ax * (1 + 6 * clamp(0.05 - Y)) - clamp(0.036 - Y) * 2, d = Math.max(0.0058 - Math.min(eye, mouth), z > 0 ? wing : -1, z > -0.6 ? crest : -1), rim = smooth((0.0022 - Math.min(eye, mouth)) / 0.0012);
     return [...mx(mx(T3, rgb(lum(tint) > 0.75 ? '#c8202b' : '#ffd21f'), smooth((d + 0.0008) / 0.0018)), rgb('#15171d'), rim * 0.85), 0.42]; }, lucha ? 2 : 0));
-  if (ac === 'mask') { const th = { none: 0.001, short: 0.003, buzz: 0.002, mohawk: 0.002, triangle: 0.002, pony: 0.007, bun: 0.007, dreads: 0.021, long: 0.016, afro: 0.03 }[hr] ?? 0.004; G.push(ring((a) => lerp(th, -0.014, smooth((Math.cos(a) + 0.02) / 0.22)), 0.002, 0.0105, (a) => 0.23 - 0.05 * (1 - Math.cos(a)) + 0.12 * Math.pow(Math.abs(Math.sin(a)), 3), (a, h) => (Math.abs(h) < 0.3 ? rgb('#2a2e39') : rgb('#15171d')), 0.8)); }
+  if (ac.includes('mask')) { const th = { none: 0.001, short: 0.003, buzz: 0.002, mohawk: 0.002, triangle: 0.002, pony: 0.007, bun: 0.007, dreads: 0.021, long: 0.016, afro: 0.03 }[hr] ?? 0.004; G.push(ring((a) => lerp(th, -0.014, smooth((Math.cos(a) + 0.02) / 0.22)), 0.002, 0.0105, (a) => 0.23 - 0.05 * (1 - Math.cos(a)) + 0.12 * Math.pow(Math.abs(Math.sin(a)), 3), (a, h) => (Math.abs(h) < 0.3 ? rgb('#2a2e39') : rgb('#15171d')), 0.8)); }
   if (lucha) { const S = new Strands(), v = new THREE.Vector3(), at = (x, y, o = 0.006) => { facePt(x, y, -Math.sqrt(Math.max(0, 1 - x * x - y * y)), v); const l = v.length(); return [v.x * (1 + o / l), v.y * (1 + o / l) + CY, v.z * (1 + o / l)]; }, wh = rgb(lum(tint) > 0.75 ? '#c8202b' : '#ffffff'); for (let k = 0; k < 7; k++) { const y0 = 0.52 - k * 0.17, y1 = y0 - 0.17; for (const s of [-1, 1]) S.add([at(s * 0.13, y0, 0.0045), at(s * 0.07, lerp(y0, y1, 0.25)), at(0, (y0 + y1) / 2, s > 0 ? 0.0085 : 0.0062), at(-s * 0.07, lerp(y0, y1, 0.75)), at(-s * 0.13, y1, 0.0045)], () => 0.0018, () => wh, { seg: 5, flat: 1.5, rough: 0.8 }); } G.push(S.geo()); }
   if (under) { // boné: gomos com costura, abertura atrás com regulagem, aba curva
     const edge = (z) => 0.36 + 0.045 * z, K = (x, y, z) => 0.0088 + 0.004 * smooth((y - 0.4) / 0.4) + 0.0085 * smooth((z - 0.15) / 0.5) * smooth((y - 0.3) / 0.25) * (1 - smooth((y - 0.72) / 0.26)), v = new THREE.Vector3(), at = (a, y, o = 0) => { const q = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.sin(a) * q, z = Math.cos(a) * q; facePt(x, y, z, v); const l = v.length(), k = (K(x, y, z) + o) / l; return [v.x * (1 + k), v.y * (1 + k) + CY, v.z * (1 + k)]; }, dk = T3.map((c) => c * 0.62), S = new Strands();
@@ -369,7 +371,7 @@ export function shirtGeo(kit, lod, look) {
   return S.geo();
 }
 export function bodyGeo(look, kit, lod) {
-  const M = new Mesher(lod), F0 = (M.fit = fitOf(look)), fitR = (r) => (F0 ? F0(r) : r), sk = look.skinC, comp = kit.slv === 'longa', long = kit.long || comp || look.extra === 'sleeves', skinD = mix(sk, '#2a0d06', 0.25);
+  const M = new Mesher(lod), F0 = (M.fit = fitOf(look)), fitR = (r) => (F0 ? F0(r) : r), sk = look.skinC, comp = kit.slv === 'longa', ex = lista(look.extra), long = kit.long || comp || ex.includes('sleeves'), skinD = mix(sk, '#2a0d06', 0.25);
   // pescoço com trapézio
   M.loft([[0, 1.44, -0.012, 0.1, 0.07, 'chest'], [0, 1.478, -0.012, 0.078, 0.062, 'chest', 0.6, 'neck'], [0, 1.51, -0.009, 0.06, 0.058, 'neck'], [0, 1.55, -0.004, 0.0515, 0.0545, 'neck', 0.5, 'head'], [0, 1.6, 0.002, 0.052, 0.057, 'head']], sk, { seg: 22, sm: 3, def: (a, y) => 1 + 0.05 * gs(Math.abs(Math.cos(a)) - 0.6, 0.18) * clamp(Math.sin(a) * 3) * gs(y - 1.53, 0.04) + 0.035 * gs(Math.cos(a), 0.16) * clamp(Math.sin(a) * 3) * gs(y - 1.555, 0.014), tint: (a, y) => 1 - 0.34 * smooth((y - 1.535) / 0.05) * clamp(Math.sin(a) + 0.6) - 0.15 * smooth((1.5 - y) / 0.03) });
   const slv = kit.slvP === 'a' ? kit.a : kit.slvP === 'b' ? kit.b : kit.pat === 'solid' || kit.pat === 'stripes' || kit.pat === 'pin' ? kit.a : kit.b, trim = kit.slvP === 'b' ? kit.a : kit.slvP === 'a' || kit.pat === 'solid' ? kit.b : kit.a, collar = kit.b;
@@ -386,8 +388,8 @@ export function bodyGeo(look, kit, lod) {
       M.loft([[ax, 0.942, 0, 0.0365, 0.0405, F], [ax, 0.94, 0, 0.039, 0.0425, F], [ax, 0.914, 0, 0.036, 0.0405, F, 0.7, H], [ax, 0.912, 0, 0.031, 0.036, F, 0.7, H]], trim, { ...cf, sm: 2 });
     }
     M.loft([[ax, 1.31, 0, 0.049, 0.053, A], [ax, 1.25, 0, 0.0455, 0.0505, A], [ax, 1.19, 0, 0.0405, 0.044, A, 0.92, F], [ax, 1.155, 0, 0.0385, 0.0405, A, 0.5, F], [ax, 1.115, 0, 0.041, 0.0425, F, 0.92, A], [ax, 1.065, 0, 0.0405, 0.0415, F], [ax, 1.0, 0, 0.0335, 0.0345, F], [ax, 0.945, 0, 0.0262, 0.0288, F], [ax, 0.912, 0, 0.0228, 0.0278, F, 0.5, H], [ax, 0.895, 0.001, 0.0195, 0.0255, H]].map((r) => { r[3] *= lg; r[4] *= lg; return r; }), armC, { seg: 20, sm: 3, def: armDef, rough: long && !comp ? ROUGH.cloth : ROUGH.skin, tint: long && !comp ? undefined : (a, y) => 1 - 0.32 * smooth((y - 1.215) / 0.05) });
-    if (look.extra === 'wrist') M.loft([[ax, 0.985, 0, 0.034, 0.0355, F], [ax, 0.975, 0, 0.0368, 0.0382, F], [ax, 0.938, 0, 0.034, 0.0362, F], [ax, 0.928, 0, 0.03, 0.032, F]], look.accC || '#ffffff', { seg: 18, sm: lod ? 2 : 5, rough: 0.95, def: (a, y) => 1 + 0.008 * Math.sin(y * 1400), tint: (a, y) => (Math.abs(y - 0.957) < 0.005 ? 0.45 : 1) });
-    if (look.extra === 'captain' && s === 'L') { // braçadeira em cor que contrasta com a manga, com o C
+    if (ex.includes('wrist')) M.loft([[ax, 0.985, 0, 0.034, 0.0355, F], [ax, 0.975, 0, 0.0368, 0.0382, F], [ax, 0.938, 0, 0.034, 0.0362, F], [ax, 0.928, 0, 0.03, 0.032, F]].map((r) => { const f = comp ? 0.0125 : long ? 0.006 : 0; r[3] += f; r[4] += f; return r; }) /* por cima da manga, se houver */, look.armC || look.accC || '#ffffff', { seg: 18, sm: lod ? 2 : 5, rough: 0.95, def: (a, y) => 1 + 0.008 * Math.sin(y * 1400), tint: (a, y) => (Math.abs(y - 0.957) < 0.005 ? 0.45 : 1) });
+    if (ex.includes('captain') && s === 'L') { // braçadeira em cor que contrasta com a manga, com o C
       const a = rgb(slv), y = rgb('#ffd21f'), near = Math.hypot(a[0] - y[0], a[1] - y[1], a[2] - y[2]) < 0.45, bc = near ? '#c8202b' : '#ffd21f', ink = near ? '#ffffff' : '#14161c', d = (a, y) => fold(a, y, 0.5);
       M.loft([[ax, 1.349, 0, 0.069, 0.0735, A], [ax, 1.343, 0, 0.0722, 0.0765, A], [ax, 1.283, 0, 0.0715, 0.0755, A], [ax, 1.277, 0, 0.0685, 0.0725, A]], bc, { seg: 26, rough: ROUGH.cloth, def: d });
       for (const y of [1.3395, 1.2865]) M.loft([[ax, y + 0.0028, 0, 0.0726, 0.0768, A], [ax, y - 0.0028, 0, 0.0724, 0.0766, A]], ink, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: d });

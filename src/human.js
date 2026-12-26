@@ -1,5 +1,6 @@
 // Personagem com esqueleto: poses, cinemática inversa e animações. A geometria fica em body.js.
 import * as THREE from 'three';
+import { lista } from './data.js';
 import { shirtTex, tatTex } from './tex.js';
 import { BONES, BI, bodyGeo, shirtGeo, headGeo, charMats, tatGeo, tatMat } from './body.js';
 import { clamp, lerp, smooth } from './util.js';
@@ -29,7 +30,9 @@ export class Human {
     this.list.forEach((b, i) => { b.position.copy(this.rest[i]); b.quaternion.identity(); });
     const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
     head.castShadow = true; head.position.set(0, -0.024, 0.004); this.bones.head.add(head); this.meshes = [body, shirt, head];
-    if (look.tat && look.tat !== 'none' && !lod && kit.slv !== 'longa' && look.extra !== 'sleeves') { const t = mk(tatGeo(look, look.tatP || 'R'), tatMat(tatTex(look.tat, kit, look.skinC))); t.castShadow = false; this.meshes.push(t); }
+    if (!lod && kit.slv !== 'longa' && !lista(look.extra).includes('sleeves')) { // uma tatuagem por braço; iguais, dividem a mesma película
+      const d = look.tat || 'none', e = look.tatE || 'none'; for (const [id, lados] of d === e ? [[d, 'LR']] : [[d, 'R'], [e, 'L']]) if (id !== 'none') { const t = mk(tatGeo(look, lados), tatMat(tatTex(id, kit, look.skinC))); t.castShadow = false; this.meshes.push(t); }
+    }
     this.list.forEach((b, i) => { b.position.copy(saved[i][0]); b.quaternion.copy(saved[i][1]); });
   }
   dispose() { this.group.removeFromParent(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }

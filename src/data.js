@@ -64,8 +64,8 @@ export const SHOP = {
   ],
   beard: [{ id: 'none', name: 'Sem barba', price: 0 }, { id: 'goatee', name: 'Cavanhaque', price: 0 }, { id: 'mustache', name: 'Bigode', price: 50 }, { id: 'full', name: 'Barba cheia', price: 50 }],
   acc: [
-    { id: 'none', name: 'Nada', price: 0 }, { id: 'band', name: 'Faixa na testa', price: 120 }, { id: 'glasses', name: 'Óculos esportivos', price: 250 },
-    { id: 'mask', name: 'Máscara de proteção', price: 400 }, { id: 'cap', name: 'Boné', price: 200 }, { id: 'crown', name: 'Coroa', price: 3000, level: 10 },
+    { id: 'none', name: 'Nada', price: 0 }, { id: 'band', name: 'Faixa na testa', price: 120, lugar: ['testa'] }, { id: 'glasses', name: 'Óculos esportivos', price: 250, lugar: ['rosto'] },
+    { id: 'mask', name: 'Máscara de proteção', price: 400, lugar: ['rosto'] }, { id: 'cap', name: 'Boné', price: 200, lugar: ['testa', 'topo'] }, { id: 'crown', name: 'Coroa', price: 3000, level: 10, lugar: ['topo'] },
   ],
   extra: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'wrist', name: 'Munhequeiras', price: 80 }, { id: 'captain', name: 'Braçadeira de capitão', price: 200 }, { id: 'sleeves', name: 'Manga térmica', price: 250 }],
   ball: [
@@ -165,3 +165,12 @@ export const ACHIEVEMENTS = [
   { id: 'a27', name: 'Jogada ensaiada', desc: 'Faça 8 gols no mesmo jogo das jogadas de falta', p: (s, st) => [st.jog?.rec || 0, 8], c: 300 },
   { id: 'a28', name: 'Testa de ferro', desc: 'Faça 25 gols de cabeça', p: (s, st) => [st.jog?.cab || 0, 25], c: 500 },
 ];
+
+// Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.
+// Dois itens com o mesmo `lugar` não cabem juntos: o que entra tira o outro.
+export const SOMA = ['extra', 'acc', 'ear'];
+export const lista = (v) => (!v || v === 'none' ? [] : String(v).split('+'));
+const junta = (cat, ids) => SHOP[cat].filter((i) => i.id !== 'none' && ids.includes(i.id)).map((i) => i.id).join('+') || 'none';   // sempre na ordem da loja
+const cabe = (cat, a, b) => { const L = (id) => SHOP[cat].find((i) => i.id === id)?.lugar || []; return !L(a).some((x) => L(b).includes(x)); };
+export const alterna = (cat, v, id) => { const l = lista(v); return id === 'none' ? 'none' : junta(cat, l.includes(id) ? l.filter((x) => x !== id) : [...l.filter((x) => cabe(cat, x, id)), id]); };
+export const confere = (cat, v, pode = () => true) => junta(cat, lista(v).filter(pode).reduce((l, id) => (l.every((x) => cabe(cat, x, id)) ? [...l, id] : l), []));

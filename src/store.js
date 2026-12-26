@@ -1,5 +1,5 @@
 // Progresso salvo em localStorage: moedas, XP, itens, estatísticas, missões e conquistas.
-import { SHOP, MISSIONS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById } from './data.js';
+import { SHOP, MISSIONS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
 import { SHOT_IDS } from './shots.js';
 import { CAPITULOS } from './desafios.js';
 import { mulberry, clamp } from './util.js';
@@ -8,13 +8,17 @@ const KEY = 'folha-seca-v1';   // nome antigo do jogo: não mudar, ou o progress
 const fresh = () => ({
   v: 1, coins: 150, xp: 0, seen: 0, owned: {}, challenges: {}, done: {}, history: [], tend: [1, 1, 1],
   equip: { pat: 'stripes', a: '#ffd21f', b: '#0f8a56', shorts: '#1d3fc4', socks: '#ffffff', boots: 'preta', number: 10, name: 'Craque', skin: 3, hair: 'short', hairC: '#17100d', beard: 'none', acc: 'none', accC: '#ffffff', extra: 'none', foot: 'R', ball: 'classica', trail: 'vento', grass: 'listrado', stadium: 'vila', time: 'dia', weather: 'limpo', celeb: 'bracos', keeper: 'tiao', gkPat: 'solid', gkA: '#e8622c', gkB: '#25262b', gloves: 'classica',
-    face: 'oval', nose: 'medio', mouth: 'medio', brow: 'normal', eye: '', size: 'medio', build: 'medio', stance: 'cintura', corrida: 'normal', tat: 'none', tatP: 'R', ear: 'none', collar: 'redonda', slv: 'curta', slvP: 'auto', lace: '', bootA: '#1d3fc4', bootB: '#ffd21f',
+    face: 'oval', nose: 'medio', mouth: 'medio', brow: 'normal', eye: '', size: 'medio', build: 'medio', stance: 'cintura', corrida: 'normal', tat: 'none', tatE: 'none', armC: '', ear: 'none', collar: 'redonda', slv: 'curta', slvP: 'auto', lace: '', bootA: '#1d3fc4', bootB: '#ffd21f',
     club: '', sig: '', cForma: 'classico', cDiv: 'faixa', cSimb: 'bola', cA: '#1533b5', cB: '#ffd21f', cS: '#ffffff' },
   set: { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, musicOn: true, mute: false, quality: 'auto', assist: 'full', replay: 'best', defend: true, shake: true, silent: true, vib: true, narra: true, inst: false },
   st: { goals: 0, kicks: 0, penN: 0, penG: 0, fkN: 0, fkG: 0, fkGoals: 0, saved: 0, posts: 0, outs: 0, walls: 0, streak: 0, bestStreak: 0, farGoal: 0, topSpeed: 0, topBend: 0, gaveta: 0, qSum: 0, onTarget: 0, mySaves: 0, conceded: 0, wins: 0, losses: 0, cups: 0, bestSeries: 0, bestScore: 0, targets: 0, points: 0, byType: Object.fromEntries(SHOT_IDS.map((k) => [k, { n: 0, g: 0 }])) },
   daily: { day: '', list: [] },
 });
 const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
+// chaves de equip que usam o catálogo de outra: a tatuagem do braço esquerdo
+const CATDE = { gkPat: 'pat', tatE: 'tat' };
+// a primeira versão guardava uma tatuagem só e o lado dela
+const antigo = (e) => { if (!e || !e.tatP) return e; const { tatP, ...o } = e; return { ...o, tatE: tatP === 'R' ? 'none' : o.tat, tat: tatP === 'L' ? 'none' : o.tat }; };
 const listaDe = (c) => (c === 'keeper' ? KEEPERS : SHOP[c] || []);
 const ordenado = (v) => (Array.isArray(v) ? v.map(ordenado) : v && typeof v === 'object' ? Object.keys(v).sort().map((k) => [k, ordenado(v[k])]) : v);   // o banco devolve as chaves em outra ordem
 const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31 + c) | 0; } return t.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36); };
@@ -22,7 +26,7 @@ const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; fo
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
-  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) this.s = merge(fresh(), JSON.parse(t)); } catch { this.ok = false; } this.daily(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); } } catch { this.ok = false; } this.daily(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
   flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
   reset() { this.s = fresh(); this.daily(); this.dirty = true; this.flush(); },
@@ -34,11 +38,11 @@ export const store = {
   // tudo que vem de fora é remontado campo a campo: nada desconhecido entra no jogo
   limpo(x) {
     const o = fresh(), obj = (v) => (v && typeof v === 'object' ? v : {}), num = (v, d = 0, a = 0, b = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d), int = (...a) => Math.round(num(...a)), tem = (l, id) => l.some((i) => i.id === id);
-    x = obj(x); o.coins = int(x.coins); o.xp = int(x.xp, 0, 0, 1e7); o.seen = int(x.seen); const E = obj(x.equip), S = obj(x.st), W = obj(x.owned);
+    x = obj(x); o.coins = int(x.coins); o.xp = int(x.xp, 0, 0, 1e7); o.seen = int(x.seen); const E = antigo(obj(x.equip)), S = obj(x.st), W = obj(x.owned);
     for (const c of [...Object.keys(SHOP), 'keeper']) if (Array.isArray(W[c])) { const l = listaDe(c).filter((i) => W[c].includes(i.id)).map((i) => i.id); if (l.length) o.owned[c] = l; }
     for (const c of CHALLENGES) { const n = int(obj(x.challenges)[c.id], 0, 0, 3); if (n) o.challenges[c.id] = n; }
     for (const a of ACHIEVEMENTS) if (obj(x.done)[a.id]) o.done[a.id] = 1;
-    for (const [k, d] of Object.entries(o.equip)) { const v = E[k]; if (k === 'number') o.equip[k] = int(v, d, 0, 99); else if (k === 'skin') o.equip[k] = int(v, d, 0, SKINS.length - 1); else if (k === 'name') { if (typeof v === 'string') o.equip[k] = v.slice(0, 12); } else if (k === 'foot') o.equip[k] = v === 'L' ? 'L' : 'R'; else if (k === 'club' || k === 'sig') { if (typeof v === 'string') o.equip[k] = v.replace(/[\x00-\x1f<>]/g, '').slice(0, k === 'club' ? 18 : 3); } else if (k === 'eye' || k === 'lace') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (k === 'tatP') { if (['L', 'R', 'LR'].includes(v)) o.equip[k] = v; } else if (k === 'slvP') { if (['auto', 'a', 'b'].includes(v)) o.equip[k] = v; } else if (typeof d === 'string' && d[0] === '#') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (tem(k === 'time' ? TIMES : k === 'weather' ? WEATHERS : listaDe(k === 'gkPat' ? 'pat' : k), v)) o.equip[k] = v; }
+    for (const [k, d] of Object.entries(o.equip)) { const v = E[k]; if (k === 'number') o.equip[k] = int(v, d, 0, 99); else if (k === 'skin') o.equip[k] = int(v, d, 0, SKINS.length - 1); else if (k === 'name') { if (typeof v === 'string') o.equip[k] = v.slice(0, 12); } else if (k === 'foot') o.equip[k] = v === 'L' ? 'L' : 'R'; else if (k === 'club' || k === 'sig') { if (typeof v === 'string') o.equip[k] = v.replace(/[\x00-\x1f<>]/g, '').slice(0, k === 'club' ? 18 : 3); } else if (SOMA.includes(k)) o.equip[k] = typeof v === 'string' ? confere(k, v) : d; else if (k === 'eye' || k === 'lace' || k === 'armC') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (k === 'slvP') { if (['auto', 'a', 'b'].includes(v)) o.equip[k] = v; } else if (typeof d === 'string' && d[0] === '#') { if (/^#[0-9a-f]{6}$/i.test(v)) o.equip[k] = v; } else if (tem(k === 'time' ? TIMES : k === 'weather' ? WEATHERS : listaDe(CATDE[k] || k), v)) o.equip[k] = v; }
     for (const k in o.st) if (k !== 'byType') o.st[k] = num(S[k]); for (const k of SHOT_IDS) { const t = obj(obj(S.byType)[k]); o.st.byType[k] = { n: int(t.n), g: int(t.g) }; }
     if (Array.isArray(x.tend)) o.tend = o.tend.map((d, i) => num(x.tend[i], d, 0, 100));
     if (Array.isArray(x.history)) o.history = x.history.slice(0, 60).map(obj).filter((h) => SHOT_IDS.includes(h.t) && ['gol', 'defesa', 'barreira', 'trave', 'fora'].includes(h.r)).map((h) => ({ d: num(h.d, 0, 0, 1e14), t: h.t, r: h.r, m: num(h.m), v: num(h.v), fk: h.fk ? 1 : 0, x: num(h.x, 0, -99, 99), y: num(h.y, 0, -99, 99) }));
@@ -56,7 +60,7 @@ export const store = {
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
   // itens apenas experimentados na loja não ficam equipados
-  vestir() { const e = this.s.equip, d = fresh().equip; for (const cat of Object.keys(SHOP)) if (!SHOP[cat].some((i) => i.id === e[cat]) || !this.has(cat, e[cat])) e[cat] = d[cat]; if (!this.has('keeper', e.keeper)) this.setKeeper('tiao'); },
+  vestir() { const e = this.s.equip, d = fresh().equip; for (const k of [...Object.keys(SHOP), ...Object.keys(CATDE)]) { const cat = CATDE[k] || k; if (SOMA.includes(k)) e[k] = confere(k, e[k], (id) => this.has(k, id)); else if (!SHOP[cat].some((i) => i.id === e[k]) || !this.has(cat, e[k])) e[k] = d[k]; } if (!this.has('keeper', e.keeper)) this.setKeeper('tiao'); },
   // níveis
   level(xp = this.s.xp) { let l = 1, need = 120, x = xp; while (x >= need) { x -= need; l++; need = 120 + (l - 1) * 55; } return { l, x, need }; },
   add(coins, xp) { const a = this.level().l; this.s.coins += Math.round(coins); this.s.xp += Math.round(xp); const b = this.level().l, ev = []; for (let l = a + 1; l <= b; l++) { const c = 40 + l * 10; this.s.coins += c; ev.push({ kind: 'level', l, c }); } this.save(); return ev; },

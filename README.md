@@ -35,9 +35,10 @@ O vestiário tem dez abas. As opções ficam em `SHOP` (`src/data.js`), e o que 
 - **Uniforme:** gola, manga e cor da manga. Toda lista de cores termina com a paleta livre do aparelho (`paletas()` em `src/ui.js`).
 - **Escudo do clube:** desenhado em `src/escudo.js`. Aparece na camisa, no placar e, quando o clube tem nome, numa placa do estádio (`World.placa`).
 - **Tatuagens:** a arte está em `TAT` (`src/tex.js`) e vai numa película sobre o braço (`tatGeo`).
+- **Acessórios somados:** `extra`, `acc` e `ear` aceitam vários itens num texto só, como `wrist+captain` (`SOMA`, `alterna` e `confere` em `src/data.js`). Itens com o mesmo `lugar` não cabem juntos. Cada braço tem a sua tatuagem: `tat` é o direito e `tatE`, o esquerdo.
 - **Em campo:** postura e corrida (`STANCE` e `CORRE` em `src/human.js`) só mudam a animação. O tempo até a bola e a física do chute são os mesmos.
 
-Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item de `SHOP` nem cor, de uma regra em `limpo()`, que confere o que vem da nuvem. Teste: `node test/personaliza.mjs telas|uso|placar|corrida|tudo [WxH]`.
+Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item de `SHOP` nem cor, de uma regra em `limpo()`, que confere o que vem da nuvem. Teste: `node test/personaliza.mjs telas|uso|juntos|placar|corrida|tudo [WxH]`.
 
 ## Desafio do dia
 

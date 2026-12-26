@@ -68,7 +68,7 @@ export class Game {
     if (s !== this.skyKey) { this.world.setSky(e.time, e.weather); this.skyKey = s; this.r.toneMappingExposure = this.world.exposure; this.setBloom(); }
     this.world.placa(q.club ? { nome: q.club, a: q.a, b: lum(q.a) > 0.55 ? '#14182b' : '#ffffff', crest: { ...this.meuEscudo(), est: 0 } } : null); this.world.setGrass(e.grass); this.telao();
   }
-  myLook() { const e = store.s.equip; return { skinC: SKINS[e.skin], hair: e.hair, hairC: e.hairC, beard: e.beard, acc: e.acc, accC: e.accC, extra: e.extra, face: e.face, nose: e.nose, mouth: e.mouth, brow: e.brow, eye: e.eye, ear: e.ear, build: e.build, size: SHOP.size.find((x) => x.id === e.size)?.k, tat: e.tat, tatP: e.tatP }; }
+  myLook() { const e = store.s.equip; return { skinC: SKINS[e.skin], hair: e.hair, hairC: e.hairC, beard: e.beard, acc: e.acc, accC: e.accC, extra: e.extra, face: e.face, nose: e.nose, mouth: e.mouth, brow: e.brow, eye: e.eye, ear: e.ear, build: e.build, size: SHOP.size.find((x) => x.id === e.size)?.k, tat: e.tat, tatE: e.tatE, armC: e.armC }; }
   meuEscudo() { return escudoDe(store.s.equip, store.s.st.cups); }
   myKit() { const e = store.s.equip, b0 = SHOP.boots.find((x) => x.id === e.boots), b = b0?.livre ? { a: e.bootA, b: e.bootB } : b0; return { collar: e.collar, slv: e.slv, slvP: e.slvP, lace: e.lace, crest: this.meuEscudo(), pat: e.pat, a: e.a, b: e.b, shorts: e.shorts, socks: e.socks, sockB: e.a === e.socks ? e.b : e.a, boots: b, number: e.number, name: e.name }; }
   dress() { // aplica a personalização ao batedor, à bola e ao meu goleiro
@@ -443,7 +443,7 @@ export class Game {
         const c = this.proj(b), q = this.proj({ x: b.x, y: b.y + R, z: b.z }); this.ui.emAro(c, Math.abs(c.y - q.y), e.estado === 'caiu' || e.parado ? 0 : e.perto(), ajuda(e.n));
       }
       else if (T === 'crest' || T === 'head') { this.demoT = this.armYaw = null; this.me.group.visible = true; this.bm.visible = false; this.me.posa(this.clock, 0, 14, yaw - (T === 'head' ? 0.02 : 0.3)); }
-      else if (T === 'arms') { this.demoT = null; this.me.group.visible = true; this.bm.visible = false; this.armYaw = damp(this.armYaw ?? yaw, store.s.equip.extra === 'captain' ? -1.0 : -0.1, 6, dt); this.me.showArms(this.clock, 0, 14, this.armYaw + this.spinY); }
+      else if (T === 'arms') { this.demoT = null; this.me.group.visible = true; this.bm.visible = false; this.armYaw = damp(this.armYaw ?? yaw, { captain: -1 }[store.s.equip.extra] ?? (store.s.equip.extra.includes('captain') ? -0.6 : -0.1), 6, dt); this.me.showArms(this.clock, 0, 14, this.armYaw + this.spinY); }
       else { this.armYaw = null; this.me.group.visible = T !== 'ball'; this.bm.visible = true; const b = T === 'boots' ? this.me.juggle(this.clock * 0.6, 0, 14, yaw) : this.me.juggle(this.clock, 0, 14, yaw); if (T === 'ball') { this.bm.position.set(0, 0.85, 14); Q1.setFromEuler(E1.set(0.35, this.clock * 0.7 + this.spinY, 0)); this.bm.quaternion.copy(Q1); } else { this.bm.position.set(b.x, b.y, b.z); Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); } }
       if (T !== 'cfg') this.world.focus({ x: 0, z: 13 });
     }
