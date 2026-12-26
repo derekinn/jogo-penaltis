@@ -1,7 +1,7 @@
 // Dificuldade das embaixadinhas sem abrir o jogo: robôs com erro de tempo (em milésimos) jogam muitas vezes. node test/embaixada-taxa.mjs [partidas]
 globalThis.localStorage = { getItem: () => null, setItem() {} }; globalThis.location = { hash: '', origin: '', protocol: '' }; globalThis.document = { addEventListener() {}, querySelector: () => null }; globalThis.addEventListener = () => {}; globalThis.window = globalThis;
 const { Emba } = await import('../src/emba.js'), N = +(process.argv[2] || 400), g = () => { let u = 0; for (let i = 0; i < 12; i++) u += Math.random(); return u - 6; };
-for (const [nome, sd] of [['distraída', 0.075], ['comum', 0.055], ['boa', 0.042], ['craque', 0.03]]) {
+for (const [nome, sd] of [['distraída', 0.045], ['comum', 0.035], ['boa', 0.026], ['craque', 0.019]]) {
   const L = []; for (let j = 0; j < N; j++) { const e = new Emba(); e.toca(); let alvo = g() * sd, ult = 0; while (e.estado === 'vai' && e.n < 2000) { e.anda(1 / 120); if (e.estado === 'vai' && e.vy < 0 && e.chega() <= alvo) { e.toca(); if (e.n !== ult) { ult = e.n; alvo = g() * sd; } } } L.push(e.n); } L.sort((a, b) => a - b); console.log(nome.padEnd(10), 'mediana', L[N >> 1], ' melhor de dez', L[(N * 0.9) | 0], ' máximo', L[N - 1]);
 }
 { const L = []; for (let j = 0; j < 200; j++) { const e = new Emba(); e.toca(); while (e.estado === 'vai' && e.n < 500) { for (let i = 0; i < 12; i++) e.anda(1 / 120); e.toca(); } L.push(e.n); } L.sort((a, b) => a - b); console.log('apertar sem parar: mediana', L[100], 'máximo', L[199]); }

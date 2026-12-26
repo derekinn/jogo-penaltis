@@ -2,9 +2,11 @@
 import { store } from './store.js';
 import { clamp, lerp } from './util.js';
 
-export const PE = 0.42, CHAO = 0.11, CERTO = 0.05; const G = 9.8;   // altura em que o pé encontra a bola, bola no chão, folga do toque perfeito (s)
-export const janela = (n) => { const k = clamp(n / 90); return { cedo: lerp(0.18, 0.11, k), tarde: lerp(0.115, 0.08, k) }; };
-export const moedas = (n) => Math.min(80, Math.floor(n / 2));
+export const PE = 0.42, CHAO = 0.11, CERTO = 0.035; const G = 9.8;   // altura em que o pé encontra a bola, bola no chão, folga do toque perfeito (s)
+export const janela = (n) => { const k = 1 - Math.exp(-n / 22); return { cedo: lerp(0.105, 0.045, k), tarde: lerp(0.08, 0.045, k) }; };
+// o aro ajuda no começo e some entre os toques 12 e 25: dali em diante é no olho
+export const ajuda = (n) => 1 - clamp((n - 12) / 13);
+export const moedas = (n) => Math.min(120, n);
 
 export class Emba {
   constructor(rnd = Math.random) { this.rnd = rnd; this.estado = 'pronto'; this.zera(); this.lanca(0.84); }
@@ -15,15 +17,15 @@ export class Emba {
   chega() { return this.vy < 0 && this.y < PE ? -this.passou : (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * G * (this.y - PE)))) / G; }
   chuta(pe) { this.pisa[pe] = 0.13; }
   bate(q) {
-    const r = this.rnd, v = Math.min(0.03 + this.n * 0.006, 0.28); this.chuta(this.lado); this.lado = 1 - this.lado;
-    this.lanca(clamp(0.86 + (r() * 1.9 - 1) * v + (q === 'certo' ? 0 : (r() - 0.5) * 0.18), 0.56, 1.12));
+    const r = this.rnd, v = Math.min(0.05 + this.n * 0.008, 0.26), ritmo = lerp(0.84, 0.7, clamp(this.n / 60)); this.chuta(this.lado); this.lado = 1 - this.lado;
+    this.lanca(clamp(ritmo + (r() * 2 - 1) * v - (q === 'certo' ? 0 : 0.1), 0.44, 1.05));   // toque torto sai baixo e volta rápido
   }
   // devolve o que aconteceu: comeca, certo, cedo, tarde, ar (chutou o vento) ou nada
   toca() {
     if (this.parado) { this.parado = false; return ''; }
     if (this.estado === 'pronto' || (this.estado === 'caiu' && this.fim > 0.7)) { this.zera(); this.guardado = false; this.estado = 'vai'; this.chuta(1); this.lanca(1.05); return 'comeca'; }
     if (this.estado !== 'vai' || this.trava > 0) return '';
-    const t = this.chega(), w = janela(this.n); if (this.vy > 0 || t > w.cedo || t < -w.tarde) { this.trava = 0.2; this.chuta(this.lado); return 'ar'; }
+    const t = this.chega(), w = janela(this.n); if (this.vy > 0 || t > w.cedo || t < -w.tarde) { this.trava = 0.3; this.chuta(this.lado); return 'ar'; }
     const q = Math.abs(t) <= CERTO ? 'certo' : t > 0 ? 'cedo' : 'tarde'; this.n++; if (q === 'certo') this.certos++; this.bate(q); return q;
   }
   // devolve 'caiu' na hora em que a bola escapa e 'quica' nos quiques seguintes

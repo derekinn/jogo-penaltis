@@ -15,7 +15,7 @@ import { amigo, faltas, goleiroDe, compara, gols, N } from './amigo.js';
 import { dia } from './dia.js';
 import { estrelas } from './desafios.js';
 import { sobrevive, rodada, sorteia, aplica, VIDAS as VIDAS_S } from './sobrevive.js';
-import { CHAO } from './emba.js';
+import { CHAO, ajuda } from './emba.js';
 import { travessao, fase, pontos, desvio, mede, frase, VIDAS, VOLTA } from './travessao.js';
 import { momento, antes, depois, defesa, raspou } from './narra.js';
 import { SHOTS, SHOT_IDS, Gesture, bowToSpin, quality, spread, buildShot, applyError, aiShot } from './shots.js';
@@ -401,7 +401,7 @@ export class Game {
       else if (T === 'emba' && this.em) {
         const e = this.em; this.demoT = null; this.armYaw = null; this.me.group.visible = this.bm.visible = true; for (let i = 0; i < 4; i++) { const o = e.anda(real / 4); if (o) this.ui.emEvento(o, e); }
         const k = clamp(e.tt / e.T), de = e.lado ? -1 : 1, lado = lerp(de, -de, smooth(k)), b = this.me.embaixa(0, 14, yaw, lado, e.y, e.up[1], e.up[0], lado * 0.05); this.bm.position.set(b.x, b.y, b.z); if (!e.parado && e.y > CHAO) { Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); }
-        const c = this.proj(b), q = this.proj({ x: b.x, y: b.y + R, z: b.z }); this.ui.emAro(c, Math.abs(c.y - q.y), e.estado === 'caiu' || e.parado ? 0 : e.perto());
+        const c = this.proj(b), q = this.proj({ x: b.x, y: b.y + R, z: b.z }); this.ui.emAro(c, Math.abs(c.y - q.y), e.estado === 'caiu' || e.parado ? 0 : e.perto(), ajuda(e.n));
       }
       else if (T === 'arms') { this.demoT = null; this.me.group.visible = true; this.bm.visible = false; this.armYaw = damp(this.armYaw ?? yaw, store.s.equip.extra === 'captain' ? -1.0 : -0.1, 6, dt); this.me.showArms(this.clock, 0, 14, this.armYaw + this.spinY); }
       else { this.armYaw = null; this.me.group.visible = T !== 'ball'; this.bm.visible = T !== 'head'; const b = T === 'boots' || T === 'head' ? (this.me.pose, this.me.juggle(this.clock * (T === 'head' ? 0.35 : 0.6), 0, 14, yaw)) : this.me.juggle(this.clock, 0, 14, yaw); if (T === 'ball') { this.bm.position.set(0, 0.85, 14); Q1.setFromEuler(E1.set(0.35, this.clock * 0.7 + this.spinY, 0)); this.bm.quaternion.copy(Q1); } else { this.bm.position.set(b.x, b.y, b.z); Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); } }
