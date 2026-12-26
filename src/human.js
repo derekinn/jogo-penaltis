@@ -1,7 +1,7 @@
 // Personagem com esqueleto: poses, cinemática inversa e animações. A geometria fica em body.js.
 import * as THREE from 'three';
-import { shirtTex } from './tex.js';
-import { BONES, BI, bodyGeo, shirtGeo, headGeo, charMats } from './body.js';
+import { shirtTex, tatTex } from './tex.js';
+import { BONES, BI, bodyGeo, shirtGeo, headGeo, charMats, tatGeo, tatMat } from './body.js';
 import { clamp, lerp, smooth } from './util.js';
 
 export const LEN = { arm: [0.285, 0.255 + 0.075], leg: [0.43, 0.415], wrist: [0.285, 0.255] };
@@ -10,7 +10,7 @@ export const LEN = { arm: [0.285, 0.255 + 0.075], leg: [0.43, 0.415], wrist: [0.
 const BLOB = {};
 export class Human {
   constructor(look, kit, scale = 1) {
-    this.group = new THREE.Group(); this.scale = scale; this.bones = {};
+    this.group = new THREE.Group(); this.base = this.scale = scale; this.bones = {};
     const list = BONES.map(([n, par, x, y, z]) => { const b = new THREE.Bone(); b.name = n; this.bones[n] = b; const q = par && BONES[BI[par]]; b.position.set(x - (q ? q[2] : 0), y - (q ? q[3] : 0), z - (q ? q[4] : 0)); if (par) this.bones[par].add(b); return b; });
     this.rest = BONES.map((b, i) => list[i].position.clone());
     this.root = new THREE.Group(); this.root.scale.setScalar(scale); this.root.add(list[0]); this.group.add(this.root);
@@ -22,12 +22,14 @@ export class Human {
   contact() { const h = this.bones.hips.position, s = this.scale, y = h.y * s + this.group.position.y, f = 1 - smooth((y - 0.98) / 1.3), r = 0.42 + 0.4 * (1 - clamp(y / 0.95)); this.blob.position.set(h.x * s, 0.012 - this.group.position.y, h.z * s); this.blob.scale.set(r, 1, r); this.blob.material.uniforms.k.value = 0.5 * f; }
   dress(look, kit) {
     for (const m of this.meshes || []) { m.removeFromParent(); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
-    const lod = look.lod || 0, mats = charMats(shirtTex(kit));
+    this.scale = this.base * (look.size || 1); this.root.scale.setScalar(this.scale);
+    const lod = look.lod || 0, mats = charMats(shirtTex(kit, look));
     const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.root.add(m); m.bind(this.skeleton, new THREE.Matrix4()); return m; };
     const saved = this.list.map((b) => [b.position.clone(), b.quaternion.clone()]);
     this.list.forEach((b, i) => { b.position.copy(this.rest[i]); b.quaternion.identity(); });
-    const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
+    const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
     head.castShadow = true; head.position.set(0, -0.024, 0.004); this.bones.head.add(head); this.meshes = [body, shirt, head];
+    if (look.tat && look.tat !== 'none' && !lod && kit.slv !== 'longa' && look.extra !== 'sleeves') { const t = mk(tatGeo(look, look.tatP || 'R'), tatMat(tatTex(look.tat, kit, look.skinC))); t.castShadow = false; this.meshes.push(t); }
     this.list.forEach((b, i) => { b.position.copy(saved[i][0]); b.quaternion.copy(saved[i][1]); });
   }
   dispose() { this.group.removeFromParent(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
@@ -89,6 +91,13 @@ const KICK = (pw) => [
   [0.42, { hy: 0.92, hips: [0, -0.2, 0], spine: [0.15, 0, 0], thighR: [-0.55, 0, 0], shinR: [0.6, 0, 0], thighL: [0.2, 0, 0], shinL: [0.35, 0, 0], armL: [0.2, 0, 0.5], armR: [-0.1, 0, -0.5], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0] }],
   [0.75, { ...idlePose(0), head: [-0.05, 0, 0] }],
 ];
+// Postura antes do chute e jeito de correr. Só mudam a animação: o tempo até a bola é sempre o mesmo
+const STANCE = {
+  cintura: hipsPose, relaxada: (t) => ({ ...idlePose(t), head: [0.06, Math.sin(t * 0.5) * 0.08, 0] }),
+  aberta: (t) => { const b = Math.sin(t * 1.5); return { hy: 0.885, spine: [0.02 + b * 0.012, 0, 0], chest: [-0.1 + b * 0.03, 0, 0], head: [0.1, 0, 0], armL: [0.02, 0, 0.42 + b * 0.02], armR: [0.02, 0, -0.42 - b * 0.02], foreL: [-0.18, 0, 0], foreR: [-0.18, 0, 0], thighL: [-0.02, 0, 0.36], thighR: [-0.02, 0, -0.36], shinL: [0.04, 0, 0], shinR: [0.04, 0, 0] }; },
+  quicando: (t) => { const a = Math.sin(t * 8.5), l = clamp(a), r = clamp(-a); return { hy: 0.925 + 0.02 * Math.abs(a), spine: [0.12, 0, 0], chest: [0.04, a * 0.06, 0], head: [0, -a * 0.04, 0], armL: [0.15 - r * 0.35, 0, 0.24], armR: [0.15 - l * 0.35, 0, -0.24], foreL: [-1.25, 0, 0], foreR: [-1.25, 0, 0], thighL: [-0.12 - l * 0.42, 0, 0.09], thighR: [-0.12 - r * 0.42, 0, -0.09], shinL: [0.24 + l * 0.75, 0, 0], shinR: [0.24 + r * 0.75, 0, 0] }; },
+};
+const CORRE = { normal: { f: 9.2, a: 1 }, curtos: { f: 17, a: 0.6 }, saltos: { f: 9.2, a: 0.95, up: 0.17 }, paradinha: { f: 9.2, a: 1, para: true } };
 export const RUN = 0.62;    // duração da corrida até a bola
 // Cabeçada: t = 0 é o contato, no alto do salto
 const CAB_RUN = 0.95, TESTA = 1.66, PULO = (y) => Math.max(0.16, y - TESTA);
@@ -122,6 +131,8 @@ export class Kicker {
     const h = this.h, b = Math.sin(clock * 1.6), r = Math.sin(clock * 0.9) * 0.12; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
     h.set({ ...idlePose(clock), head: [0.02, 0.1, 0], armL: [-0.12 + b * 0.015, 0, 0.42], armR: [-0.12 - b * 0.015, 0, -0.42], foreL: [-1.5 + r, 0, -0.12], foreR: [-1.5 - r, 0, 0.12], handL: [0, 0.5, 0], handR: [0, -0.5, 0] }); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2);
   }
+  // Aba do escudo: parado de frente, braços ao lado do corpo
+  posa(clock, x, z, yaw) { const h = this.h; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true); h.set(idlePose(clock)); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2); }
   // Cabeçada. this.cab: { x, z } = direção do gol; de = { x, z } de onde vem a bola; this.ball = ponto do contato
   cabeceia(clock, t, mood) {
     const h = this.h, b = this.ball, c = this.cab, J = PULO(b.y), a = Math.sqrt(J / 4.905), frente = Math.atan2(c.x, c.z), olha = Math.atan2(c.de.x - b.x, c.de.z - b.z), para = t == null || t < -CAB_RUN; let s, y = 0, face = frente, pose;
@@ -129,7 +140,7 @@ export class Kicker {
     else if (t < -a) { const k = clamp((t + CAB_RUN) / (CAB_RUN - a)); s = lerp(-2.5, -0.72, Math.pow(k, 1.3)); face = frente + wrap(olha - frente) * 0.62 * (1 - smooth(k * 1.6)); pose = mixPose(runPose(k * 10.5, clamp(k * 5)), CABECA(a)[0][1], smooth((k - 0.72) / 0.28)); }
     else { s = t < 0 ? lerp(-0.72, -0.24, (t + a) / a) : -0.24 + 1.5 * Math.min(t, a) + 0.35 * smooth((t - a) / 0.4); y = Math.max(0, J - 4.905 * t * t); pose = track(CABECA(a), t); }
     let px = b.x + c.x * s, pz = b.z + c.z * s; this.flip = 0; if (mood && t > a + 0.15) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); y = m.y || 0; px += c.x * (m.f || 0); pz += c.z * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; }
-    this.group.position.set(px, y, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.x = 0; if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, 0.95 - Math.cos(this.flip) * 0.95, -Math.sin(this.flip) * 0.95); }
+    this.group.position.set(px, y, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.x = 0; if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, (1 - Math.cos(this.flip)) * 0.95 * h.scale, -Math.sin(this.flip) * 0.95 * h.scale); }
     this.group.updateMatrixWorld(true); h.set(pose); if (mood && t > a + 0.15) MOODS[mood.id].after?.(h, mood.t); if (para) { h.flat('L', face + 0.25); h.flat('R', face - 0.25); }
   }
   // t: tempo relativo ao contato (negativo = corrida); mood: null | {id, t}
@@ -138,21 +149,20 @@ export class Kicker {
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;         // frente e direita do batedor
     const at = (f, r) => ({ x: b.x + fx * f + rx * r * s, z: b.z + fz * f + rz * r * s });
     const c0 = this.yaw0 == null ? at(-2.35, -1.5) : { x: b.x - Math.sin(this.yaw0) * 2.35 - Math.cos(this.yaw0) * 1.5 * s, z: b.z + Math.cos(this.yaw0) * 2.35 - Math.sin(this.yaw0) * 1.5 * s }, c1 = at(-0.3, -0.2), c2 = at(0.35, -0.12);
-    let px, pz, face, pose, plant = 0;
-    if (t == null || t < -RUN) { px = c0.x; pz = c0.z; face = Math.atan2(b.x - px, b.z - pz); pose = hipsPose(clock); }
+    const parado = STANCE[this.stance] || hipsPose, C = CORRE[this.corrida] || CORRE.normal; let px, pz, face, pose, plant = 0, gy = 0, solto = false;
+    if (t == null || t < -RUN) { px = c0.x; pz = c0.z; face = Math.atan2(b.x - px, b.z - pz); pose = parado(clock); solto = this.stance === 'aberta' || this.stance === 'quicando'; }
     else if (t < 0) {
-      const k = 1 + t / RUN, e = Math.pow(k, 1.35); px = lerp(c0.x, c1.x, e); pz = lerp(c0.z, c1.z, e);
+      const k0 = 1 + t / RUN, k = C.para ? (k0 < 0.34 ? k0 * 1.35 : k0 < 0.56 ? 0.459 + (k0 - 0.34) * 0.12 : lerp(0.4854, 1, Math.pow((k0 - 0.56) / 0.44, 0.9))) : k0, e = Math.pow(k, 1.35); px = lerp(c0.x, c1.x, e); pz = lerp(c0.z, c1.z, e);
       const a = Math.atan2(b.x - c0.x, b.z - c0.z), g = Math.atan2(fx, fz); face = a + wrap(g - a) * smooth(k * 1.2 - 0.35);
-      const run = runPose(k * 9.2 + 1.2, clamp(k * 4)); pose = mixPose(run, track(KICK(this.pw), t), smooth((t + 0.26) / 0.12)); if (k < 0.12) pose = mixPose(hipsPose(clock), pose, k / 0.12);
+      const run = runPose(k * C.f + 1.2, clamp(k * 4) * C.a); if (C.up) gy = C.up * Math.abs(Math.sin(k * 7)) * smooth((0.72 - k) / 0.15); pose = mixPose(run, track(KICK(this.pw), t), smooth((t + 0.26) / 0.12)); if (k < 0.12) pose = mixPose(parado(clock), pose, k / 0.12);
       plant = smooth((t + 0.16) / 0.06);
     } else {
       const e = smooth(t / 0.5); px = lerp(c1.x, c2.x, e); pz = lerp(c1.z, c2.z, e); face = Math.atan2(fx, fz); pose = track(KICK(this.pw), t); plant = 1 - smooth((t - 0.12) / 0.12);
     }
-    let gy = 0;
     if (mood && t > 0.5) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); gy = m.y || 0; px += fx * (m.f || 0); pz += fz * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; } else this.flip = 0;
     if (s < 0) pose = swap(pose);
     this.group.position.set(px, gy, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.x = 0;
-    if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, 0.95 - Math.cos(this.flip) * 0.95, -Math.sin(this.flip) * 0.95); }
+    if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, (1 - Math.cos(this.flip)) * 0.95 * h.scale, -Math.sin(this.flip) * 0.95 * h.scale); }
     this.group.updateMatrixWorld(true); h.set(pose);
     if (mood && t > 0.5) MOODS[mood.id].after?.(h, mood.t);
     const K = this.foot, O = K === 'R' ? 'L' : 'R';
@@ -160,7 +170,7 @@ export class Kicker {
     if (t != null && t > -0.1 && t < 0.09) {
       const k = t < 0 ? (t + 0.1) / 0.1 : 1, f = t < 0 ? lerp(-0.62, -0.2, k * k) : -0.2 + t * 6.2, y = t < 0 ? lerp(0.36, 0.1, k) : 0.1 + t * 3.2, q = at(f, t < 0 ? lerp(0.1, 0.02, k) : 0);
       const w = t < 0 ? smooth(k * 1.6) : 1 - smooth(t / 0.09); h.ik('leg', K, V(q.x, y, q.z), V(q.x + fx * 2, 0.8, q.z + fz * 2), w); h.flat(K, face - s * 0.35, 0.55);
-    } else if (t == null || t < -RUN || t > 0.6) { if (!mood) { h.flat('L', face + 0.25); h.flat('R', face - 0.25); } }
+    } else if (t == null || t < -RUN || t > 0.6) { if (!mood && !solto) { h.flat('L', face + 0.25); h.flat('R', face - 0.25); } else if (solto && this.stance === 'aberta') { h.flat('L', face + 0.4); h.flat('R', face - 0.4); } }
   }
 }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));

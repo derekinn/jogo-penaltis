@@ -1,6 +1,7 @@
 // Texturas procedurais desenhadas em canvas.
 import * as THREE from 'three';
 import { clamp, mulberry } from './util.js';
+import { escudo } from './escudo.js';
 
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export function toTex(c, repeat) {
@@ -27,7 +28,7 @@ export function drawPattern(g, w, h, pat, a, b) {
   if (pat === 'wave') { g.lineWidth = h * 0.07; for (let y = -1; y < 9; y++) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, (y + 0.5) * h / 7 + Math.sin(x / w * Math.PI * 12) * h * 0.05); g.stroke(); } }
   if (pat === 'bolt') for (const x of [w / 4, 3 * w / 4]) { const k = w / 16; g.beginPath(); g.moveTo(x + k, 0); g.lineTo(x - 2 * k, h * 0.55); g.lineTo(x - 0.2 * k, h * 0.55); g.lineTo(x - 1.4 * k, h); g.lineTo(x + 2.2 * k, h * 0.4); g.lineTo(x + 0.4 * k, h * 0.4); g.lineTo(x + 2.6 * k, 0); g.fill(); }
 }
-export function shirtTex({ pat = 'solid', a, b, number = '', name = '' }) {
+export function shirtTex({ pat = 'solid', a, b, number = '', name = '', collar, crest }, look = {}) {
   const W = 1024, H = 640, c = cv(W, H), g = c.getContext('2d');
   drawPattern(g, W, H, pat, a, b);
   // sombras de tecido
@@ -35,6 +36,9 @@ export function shirtTex({ pat = 'solid', a, b, number = '', name = '' }) {
   for (let i = 0; i < 70; i++) { g.strokeStyle = r() > 0.5 ? '#000' : '#fff'; g.lineWidth = 4 + r() * 14; const x = r() * W, y = r() * H; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 40 * (r() - 0.5), y + 60, x + 60 * (r() - 0.5), y + 140 * r()); g.stroke(); }
   g.globalAlpha = 1;
   g.fillStyle = b; g.fillRect(0, 0, W, 26); g.fillRect(0, H - 14, W, 14);
+  const X = W * 0.75;   // meio do peito
+  if (collar === 'v') { const V = (w, h) => { g.beginPath(); g.moveTo(X - w, 0); g.lineTo(X - w * 0.86, 22); g.lineTo(X, h); g.lineTo(X + w * 0.86, 22); g.lineTo(X + w, 0); g.fill(); }; g.fillStyle = b; V(92, 142); g.fillStyle = 'rgba(0,0,0,.25)'; V(75, 116); g.fillStyle = look.skinC || '#96613c'; V(72, 111); const q = g.createLinearGradient(0, 10, 0, 60); q.addColorStop(0, 'rgba(30,8,2,.45)'); q.addColorStop(1, 'rgba(30,8,2,0)'); g.fillStyle = q; V(72, 111); }
+  if (collar === 'polo' || collar === 'padre') { const h = collar === 'polo' ? 150 : 128, bt = lum(b) > 0.6 ? '#3a4052' : '#ffffff'; g.fillStyle = b; g.fillRect(X - 15, 0, 30, h); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.strokeRect(X - 15, -4, 30, h + 4); g.beginPath(); g.moveTo(X + 3, 0); g.lineTo(X + 3, h - 14); g.stroke(); for (const y of [62, 100, 134]) if (y < h - 6) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(X - 4, y + 1.5, 6.4, 0, 7); g.fill(); g.fillStyle = bt; g.beginPath(); g.arc(X - 4, y, 5.6, 0, 7); g.fill(); } }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const plain = pat === 'solid' || pat === 'gradient';
   const ink = plain ? (Math.abs(lum(a) - lum(b)) > 0.25 ? b : lum(a) > 0.55 ? '#14182b' : '#ffffff') : lum(a) + lum(b) > 1.15 ? '#14182b' : '#ffffff';
@@ -43,9 +47,26 @@ export function shirtTex({ pat = 'solid', a, b, number = '', name = '' }) {
   if (number !== '') { put(String(number), W * 0.25, H * 0.56, 290); put(String(number), W * 0.8, H * 0.42, 74); }
   if (name) put(String(name).toUpperCase().slice(0, 12), W * 0.25, H * 0.25, name.length > 8 ? 50 : 62, 0.9);
   // escudo no peito
+  if (crest) { escudo(g, W * 0.692, H * 0.345, 40, crest); return toTex(c); }
   g.save(); g.translate(W * 0.695, H * 0.34); g.fillStyle = ink; g.beginPath(); g.moveTo(-24, -28); g.lineTo(24, -28); g.lineTo(24, 6); g.quadraticCurveTo(20, 26, 0, 36); g.quadraticCurveTo(-20, 26, -24, 6); g.fill(); g.fillStyle = out; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill(); g.restore();
   return toTex(c);
 }
+
+// Tatuagens: arte que fecha em volta do braço. Em cima fica o ombro; embaixo, o punho
+const TAT = {
+  tribal(g, W, H) { for (let k = 0; k < 7; k++) for (let i = 0; i < 3; i++) { const y = H * (0.1 + k * 0.128), x = (i + (k % 2) * 0.5) * W / 3; for (const dx of [-W, 0, W]) { g.save(); g.translate(x + dx, y); g.scale(k % 2 ? -1 : 1, 1); g.beginPath(); g.moveTo(-80, 26); g.bezierCurveTo(-34, -52, 30, -46, 86, -58); g.bezierCurveTo(44, -22, 40, 2, 66, 36); g.bezierCurveTo(24, 20, 4, 14, -20, 40); g.bezierCurveTo(-18, 18, -40, 10, -80, 26); g.fill(); g.beginPath(); g.moveTo(-60, 46); g.bezierCurveTo(-20, 34, 6, 40, 34, 66); g.bezierCurveTo(-6, 58, -30, 56, -60, 46); g.fill(); g.restore(); } } },
+  flores(g, W, H) { const r = mulberry(5), rosa = (x, y, R) => { g.save(); g.translate(x, y); g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(0, 0, R * 1.02, 0, 7); g.fill(); g.restore(); for (let k = 0; k < 4; k++) { const q = R * (1 - k * 0.235), n = 6 - k; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + k * 0.7; g.save(); g.rotate(a); g.beginPath(); g.moveTo(q * 0.18, -q * 0.3); g.bezierCurveTo(q * 0.75, -q * 0.75, q * 1.12, -q * 0.1, q * 0.62, q * 0.52); g.lineWidth = 5; g.stroke(); g.globalAlpha = 0.3; g.fill(); g.globalAlpha = 1; g.restore(); } } g.beginPath(); g.arc(0, 0, R * 0.12, 0, 7); g.fill(); g.restore(); }, folha = (x, y, a, L) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.5, -L * 0.42, L, 0); g.quadraticCurveTo(L * 0.5, L * 0.42, 0, 0); g.globalAlpha = 0.45; g.fill(); g.globalAlpha = 1; g.lineWidth = 4; g.stroke(); g.beginPath(); g.moveTo(0, 0); g.lineTo(L * 0.9, 0); for (const t of [0.3, 0.5, 0.7]) { g.moveTo(L * t, 0); g.lineTo(L * (t + 0.13), -L * 0.13); g.moveTo(L * t, 0); g.lineTo(L * (t + 0.13), L * 0.13); } g.lineWidth = 2.5; g.stroke(); g.restore(); };
+    const P = []; for (let k = 0; k < 6; k++) for (let i = 0; i < 2; i++) P.push([(i + (k % 2) * 0.5) * W / 2 + 40 * (r() - 0.5), H * (0.1 + k * 0.16), 62 + r() * 18]); for (const [x, y, R] of P) for (const dx of [-W, 0, W]) for (let j = 0; j < 5; j++) folha(x + dx, y, j * 1.257 + y, R * 1.62); for (const [x, y, R] of P) for (const dx of [-W, 0, W]) rosa(x + dx, y, R); },
+  geometrica(g, W, H) { const M = (x, y, R) => { g.save(); g.translate(x, y); for (const [q, n] of [[1, 16], [0.72, 12], [0.44, 8]]) { g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R * q, 0, 7); g.stroke(); for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * 6.283); g.beginPath(); g.moveTo(-R * 0.1, -R * q * 0.76); g.lineTo(0, -R * q); g.lineTo(R * 0.1, -R * q * 0.76); g.closePath(); i % 2 ? g.fill() : g.stroke(); g.restore(); } } g.beginPath(); g.arc(0, 0, R * 0.13, 0, 7); g.fill(); g.restore(); };
+    for (const [y, R] of [[0.2, 104], [0.56, 100]]) for (let i = 0; i < 2; i++) M((i + 0.5) * W / 2, H * y, R); for (const y of [0.03, 0.38, 0.74, 0.86, 0.97]) { g.fillRect(0, H * y, W, 7); g.fillRect(0, H * y + 34, W, 7); for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(i * W / 16, H * y + 34); g.lineTo((i + 0.5) * W / 16, H * y + 8); g.lineTo((i + 1) * W / 16, H * y + 34); g.fill(); } } },
+  ondas(g, W, H) { const n = 6, u = W / n, d = u * 0.36; for (let j = -1; j < H / d + 2; j++) for (let i = -1; i <= n; i++) { const x = (i + (j % 2 ? 0.5 : 0)) * u + u / 2, y = j * d + u * 0.4; g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(x, y, u * 0.5, 0, 7); g.fill(); g.restore(); for (const [q, l] of [[0.485, 7], [0.36, 5], [0.24, 5]]) { g.lineWidth = l; g.beginPath(); g.arc(x, y, u * q, 0, 7); g.stroke(); } g.beginPath(); g.arc(x, y, u * 0.12, 0, 7); g.fill(); } g.save(); g.globalCompositeOperation = 'destination-out'; g.fillRect(0, H * 0.96, W, H); g.restore(); g.fillRect(0, H * 0.95, W, 14); },
+  estrelas(g, W, H) { const r = mulberry(11); for (let i = 0; i < 34; i++) { const x = r() * W, y = H * (0.04 + 0.92 * (i + r() * 0.6) / 34), R = 14 + r() * r() * 46, a = r(); for (const dx of [-W, 0, W]) { g.save(); g.translate(x + dx, y); g.rotate(a); g.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? R * 0.42 : R, b = k / 5 * Math.PI; g[k ? 'lineTo' : 'moveTo'](Math.sin(b) * q, -Math.cos(b) * q); } g.closePath(); g.lineWidth = 4; i % 3 ? g.fill() : g.stroke(); g.restore(); } } },
+  nome(g, W, H, k) { const t = String(k.name || 'Craque').toUpperCase(); g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of [W * 0.25, W * 0.75]) { g.save(); g.translate(x, H * 0.68); g.rotate(Math.PI / 2); g.font = '900 112px Saira, Arial Narrow, sans-serif'; g.scale(Math.min(1, H * 0.5 / g.measureText(t).width), 1); g.fillText(t, 0, 0); g.restore(); g.font = '900 170px Saira, Arial Narrow, sans-serif'; g.fillText(String(k.number ?? ''), x, H * 0.29); } g.fillRect(0, H * 0.4, W, 8); g.fillRect(0, H * 0.965, W, 10); },
+};
+const tatPics = {};
+export function tatThumb(id, kit) { const k = [id, id === 'nome' && kit.name, id === 'nome' && kit.number].join(); if (tatPics[k]) return tatPics[k]; const W = 768, H = 960, c = cv(W, H), g = c.getContext('2d'); g.fillStyle = '#e8c4a0'; g.fillRect(0, 0, W, H); const t = cv(W, H), q = t.getContext('2d'); q.fillStyle = q.strokeStyle = '#11151d'; q.lineCap = q.lineJoin = 'round'; TAT[id](q, W, H, kit); g.drawImage(t, 0, 0); const o = cv(120, 72); o.getContext('2d').drawImage(c, 0, 60, W, W * 0.6, 0, 0, 120, 72); return (tatPics[k] = o.toDataURL()); }
+export function tatTex(id, kit, pele) {   // na pele escura a tinta vai mais forte, para não sumir
+  const esc = pele && lum(pele) < 0.36; const W = 768, H = 960, c = cv(W, H), g = c.getContext('2d'); g.fillStyle = g.strokeStyle = esc ? '#020304' : '#11151d'; g.lineCap = g.lineJoin = 'round'; (TAT[id] || TAT.tribal)(g, W, H, kit); g.globalCompositeOperation = 'destination-in'; g.fillStyle = `rgba(0,0,0,${esc ? 0.97 : 0.84})`; g.fillRect(0, 0, W, H); return toTex(c); }
 
 // Bolas: função de cor por direção na esfera, gravada em projeção equiretangular.
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -98,10 +119,11 @@ export function netTex() {
   const c = cv(64, 64), g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
   const t = toTex(c, true); t.anisotropy = 16; return t;
 }
-const BRANDS = [['Café Trivela', '#5a2d14', '#ffe9c7'], ['GUARANÁ GAVETA', '#0c7a3d', '#ffe11f'], ['Chuteiras Canhota', '#ffffff', '#1d3fc4'], ['Banco Travessão', '#101a4a', '#ffffff'], ['RÁDIO RESENHA 98,7', '#e8402f', '#ffffff'], ['Pastel da Arquibancada', '#ffd21f', '#8d1f1f'], ['Na gaveta', '#1533b5', '#ffd21f'], ['Ótica do Bandeirinha', '#19b3c4', '#0b1445']];
-export function boardTex() {
+const MARCAS = [['Café Trivela', '#5a2d14', '#ffe9c7'], ['GUARANÁ GAVETA', '#0c7a3d', '#ffe11f'], ['Chuteiras Canhota', '#ffffff', '#1d3fc4'], ['Banco Travessão', '#101a4a', '#ffffff'], ['RÁDIO RESENHA 98,7', '#e8402f', '#ffffff'], ['Pastel da Arquibancada', '#ffd21f', '#8d1f1f'], ['Na gaveta', '#1533b5', '#ffd21f'], ['Ótica do Bandeirinha', '#19b3c4', '#0b1445']];
+export function boardTex(clube) {   // a placa do clube, se houver, entra junto com as marcas
+  const BRANDS = clube?.nome ? [...MARCAS.slice(0, 6), [clube.nome, clube.a, clube.b, clube.crest], ...MARCAS.slice(6)] : MARCAS;
   const c = cv(4096, 128), g = c.getContext('2d'), w = 4096 / BRANDS.length; g.textAlign = 'center'; g.textBaseline = 'middle';
-  BRANDS.forEach(([t, bg, fg], i) => { g.fillStyle = bg; g.fillRect(i * w, 0, w, 128); g.fillStyle = fg; g.font = '800 74px Saira, Arial, sans-serif'; g.save(); g.translate(i * w + w / 2, 68); const m = g.measureText(t).width; g.scale(Math.min(1, (w - 50) / m), 1); g.fillText(t, 0, 0); g.restore(); });
+  BRANDS.forEach(([t, bg, fg, esc], i) => { g.fillStyle = bg; g.fillRect(i * w, 0, w, 128); g.fillStyle = fg; g.font = '800 74px Saira, Arial, sans-serif'; g.save(); g.translate(i * w + w / 2 + (esc ? 48 : 0), 68); const m = g.measureText(t).width, k = Math.min(1, (w - (esc ? 160 : 50)) / m); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); if (esc) escudo(g, i * w + w / 2 + 48 - m * k / 2 - 62, 64, 46, esc); });
   return toTex(c, true);
 }
 export function glowTex() {

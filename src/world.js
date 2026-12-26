@@ -216,6 +216,8 @@ export class World {
     this.root.add(new THREE.Mesh(mergeGeometries(G), this.bMat));
     const b = new THREE.Mesh(new THREE.BoxGeometry(70, 1, 0.12), new THREE.MeshStandardMaterial({ color: '#1a1d26', roughness: 0.8 })); b.position.set(0, 0.5, -5.47); b.castShadow = true; this.root.add(b); this.backBoard = b;
   }
+  // Põe a placa do clube entre as marcas em volta do campo
+  placa(clube) { const k = clube ? JSON.stringify(clube) : ''; if (k === (this.placaK || '')) return; this.placaK = k; this.boards.dispose(); this.bMat.map = this.boards = boardTex(clube); }
   // Monta o estádio escolhido
   build(id, q, colors) {
     const cfg = (this.cfg = STADIA[id] || STADIA.vila); this.q = q; this.id = id;

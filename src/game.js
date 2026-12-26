@@ -24,7 +24,8 @@ import { jogoJogadas } from './jogadas-jogo.js';
 import { momento, antes, depois, defesa, raspou } from './narra.js';
 import { SHOTS, SHOT_IDS, Gesture, bowToSpin, quality, spread, buildShot, applyError, aiShot } from './shots.js';
 import { KEEPERS, keeperById, TEAMS, CUP, SKINS, SHOP, CHALLENGES, WINDS } from './data.js';
-import { ballCanvas, toTex } from './tex.js';
+import { ballCanvas, toTex, lum } from './tex.js';
+import { escudoDe, siglaDe } from './escudo.js';
 import { sfx } from './audio.js';
 import { store } from './store.js';
 import { clamp, lerp, smooth, damp, rand, pick, mulberry, dec } from './util.js';
@@ -65,19 +66,20 @@ export class Game {
     const e = this.env(), q = store.s.equip, k = [e.stadium, q.a, q.b, this.tier].join(), s = [e.time, e.weather, k].join();
     if (k !== this.envKey) { this.world.build(e.stadium, this.q, { a: q.a, b: q.b }); this.envKey = k; this.skyKey = ''; }
     if (s !== this.skyKey) { this.world.setSky(e.time, e.weather); this.skyKey = s; this.r.toneMappingExposure = this.world.exposure; this.setBloom(); }
-    this.world.setGrass(e.grass); this.telao();
+    this.world.placa(q.club ? { nome: q.club, a: q.a, b: lum(q.a) > 0.55 ? '#14182b' : '#ffffff', crest: { ...this.meuEscudo(), est: 0 } } : null); this.world.setGrass(e.grass); this.telao();
   }
-  myLook() { const e = store.s.equip; return { skinC: SKINS[e.skin], hair: e.hair, hairC: e.hairC, beard: e.beard, acc: e.acc, accC: e.accC, extra: e.extra }; }
-  myKit() { const e = store.s.equip, b = SHOP.boots.find((x) => x.id === e.boots); return { pat: e.pat, a: e.a, b: e.b, shorts: e.shorts, socks: e.socks, sockB: e.a === e.socks ? e.b : e.a, boots: b, number: e.number, name: e.name }; }
+  myLook() { const e = store.s.equip; return { skinC: SKINS[e.skin], hair: e.hair, hairC: e.hairC, beard: e.beard, acc: e.acc, accC: e.accC, extra: e.extra, face: e.face, nose: e.nose, mouth: e.mouth, brow: e.brow, eye: e.eye, ear: e.ear, build: e.build, size: SHOP.size.find((x) => x.id === e.size)?.k, tat: e.tat, tatP: e.tatP }; }
+  meuEscudo() { return escudoDe(store.s.equip, store.s.st.cups); }
+  myKit() { const e = store.s.equip, b0 = SHOP.boots.find((x) => x.id === e.boots), b = b0?.livre ? { a: e.bootA, b: e.bootB } : b0; return { collar: e.collar, slv: e.slv, slvP: e.slvP, lace: e.lace, crest: this.meuEscudo(), pat: e.pat, a: e.a, b: e.b, shorts: e.shorts, socks: e.socks, sockB: e.a === e.socks ? e.b : e.a, boots: b, number: e.number, name: e.name }; }
   dress() { // aplica a personalização ao batedor, à bola e ao meu goleiro
     const e = store.s.equip; if (!this.me) { this.me = this.eu = new Kicker(this.myLook(), this.myKit()); this.scene.add(this.me.group); } else this.eu.h.dress(this.myLook(), this.myKit());
-    this.dressBall(); this.fx.setTrail(SHOP.trail.find((t) => t.id === e.trail)?.c || null);
+    this.eu.stance = e.stance; this.eu.corrida = e.corrida; this.dressBall(); this.fx.setTrail(SHOP.trail.find((t) => t.id === e.trail)?.c || null);
     this.myK?.h.dispose(); const k = keeperById(e.keeper), gl = SHOP.gloves.find((g) => g.id === e.gloves); this.myK = new KeeperRig({ ...k.look, skinC: SKINS[k.look.skin], accC: e.gkB, extra: 'none' }, { ...k.kit, pat: e.gkPat, a: e.gkA, b: e.gkB, number: 1, name: '', gloves: gl, boots: { a: '#18181b', b: '#ffffff' } }); this.scene.add(this.myK.group); this.show();
   }
   dressBall() { const e = store.s.equip, m = this.bm.material; m.map?.dispose(); m.map = toTex(ballCanvas(e.ball)); const neon = e.ball === 'neon'; m.emissiveMap = neon ? m.map : null; m.emissive.set(neon ? '#ffffff' : '#000000'); m.emissiveIntensity = neon ? 1.6 : 0; m.metalness = e.ball === 'ouro' ? 0.75 : 0; m.roughness = e.ball === 'ouro' ? 0.22 : e.ball === 'capotao' ? 0.75 : 0.34; m.needsUpdate = true; }
   setOppKeeper(id) { if (this.okId === id) return; this.okId = id; this.opK?.h.dispose(); const k = keeperById(id); this.opK = new KeeperRig({ ...k.look, skinC: SKINS[k.look.skin], accC: k.kit.b, extra: 'none', far: true }, { ...k.kit, number: 1, name: '', gloves: { a: '#f2f2ee', b: k.kit.b }, boots: { a: '#18181b', b: '#ffffff' } }); this.scene.add(this.opK.group); }
-  randLook(r) { const h = ['short', 'buzz', 'afro', 'none', 'short', 'dreads', 'mohawk', 'bun']; return { skinC: SKINS[(r() * 6) | 0], hair: h[(r() * h.length) | 0], hairC: r() < 0.85 ? '#17100d' : '#b07a3a', beard: ['none', 'none', 'goatee', 'full'][(r() * 4) | 0], acc: 'none', extra: 'none', lod: 1 }; }
-  teamKit(t, n) { return { pat: t.pat, a: t.a, b: t.b, shorts: t.b, socks: t.a, sockB: t.b, boots: { a: '#18181b', b: '#ffffff' }, number: n, name: '' }; }
+  randLook(r) { const h = ['short', 'buzz', 'afro', 'none', 'short', 'dreads', 'mohawk', 'bun']; return { skinC: SKINS[(r() * 6) | 0], hair: h[(r() * h.length) | 0], hairC: r() < 0.85 ? '#17100d' : '#b07a3a', beard: ['none', 'none', 'goatee', 'full'][(r() * 4) | 0], acc: 'none', extra: 'none', lod: 1, face: ['oval', 'quad', 'redondo', 'comprido', 'triangulo'][(r() * 5) | 0], nose: ['medio', 'fino', 'largo', 'largo', 'adunco'][(r() * 5) | 0], mouth: ['medio', 'cheio'][(r() * 2) | 0], build: ['magro', 'medio', 'medio', 'forte', 'robusto'][(r() * 5) | 0] }; }
+  teamKit(t, n) { return { crest: { forma: ['classico', 'suico', 'redondo', 'losango', 'flamula', 'hexagono'][t.lv + (t.k === 'iara' || t.k === 'polvo' ? 2 : 0)], div: 'topo', simb: 'sigla', A: t.b, B: t.a, S: lum(t.b) > 0.5 ? '#14182b' : '#ffffff', sig: t.s }, pat: t.pat, a: t.a, b: t.b, shorts: t.b, socks: t.a, sockB: t.b, boots: { a: '#18181b', b: '#ffffff' }, number: n, name: '' }; }
   setTeam(t) { if (this.team === t) return; this.team = t; this.opp?.h.dispose(); this.opp = new Kicker(this.randLook(mulberry(t.name.length * 97)), this.teamKit(t, 9)); this.scene.add(this.opp.group); this.clearMen(); }
   clearMen() { this.men.forEach((m) => m.h.dispose()); this.men = []; }
   setWall(list) {
@@ -90,7 +92,7 @@ export class Game {
   }
   // modos de três vidas em que o recorde é a conta de acertos
   get vidas3() { return ['trave', 'gol', 'jogada'].includes(this.ses?.kind); }
-  telao() { const s = this.ses, m = store.s.equip.name.slice(0, 3).toUpperCase() || 'EU'; if (s?.so) this.world.board({ l: m, r: s.team.s, sl: s.so.me.filter(Boolean).length, sr: s.so.op.filter(Boolean).length }); else if (s?.am?.d) this.world.board({ l: m, r: s.am.d.nome.slice(0, 3).toUpperCase(), sl: s.goals, sr: gols(s.am.d.lances) }); else if (s) this.world.board(s.kind === 'sobre' ? { l: 'RODADA', r: 'RECORDE', sl: s.stage, sr: Math.max(s.stage - 1, this.recorde()) } : { l: s.trave ? 'TRAVE' : s.kind === 'gol' ? 'DEFESAS' : 'GOLS', r: s.kind === 'serie' ? 'FASE' : this.vidas3 ? 'RECORDE' : 'CHUTES', sl: s.goals, sr: s.kind === 'serie' ? s.stage : this.vidas3 ? Math.max(s.goals, this.recorde()) : s.kicks }); else this.world.board({ big: 'NA GAVETA' }); }
+  telao() { const s = this.ses, m = (s?.so && siglaDe(store.s.equip)) || store.s.equip.name.slice(0, 3).toUpperCase() || 'EU'; if (s?.so) this.world.board({ l: m, r: s.team.s, sl: s.so.me.filter(Boolean).length, sr: s.so.op.filter(Boolean).length }); else if (s?.am?.d) this.world.board({ l: m, r: s.am.d.nome.slice(0, 3).toUpperCase(), sl: s.goals, sr: gols(s.am.d.lances) }); else if (s) this.world.board(s.kind === 'sobre' ? { l: 'RODADA', r: 'RECORDE', sl: s.stage, sr: Math.max(s.stage - 1, this.recorde()) } : { l: s.trave ? 'TRAVE' : s.kind === 'gol' ? 'DEFESAS' : 'GOLS', r: s.kind === 'serie' ? 'FASE' : this.vidas3 ? 'RECORDE' : 'CHUTES', sl: s.goals, sr: s.kind === 'serie' ? s.stage : this.vidas3 ? Math.max(s.goals, this.recorde()) : s.kicks }); else this.world.board({ big: 'NA GAVETA' }); }
 
   // ───── sessões ─────
   start(cfg) {
@@ -200,12 +202,12 @@ export class Game {
   // Cenas do menu e do vestiário
   menu(kind) { this.menuCam = kind; if (kind !== 'home') this.spinV = 0; this.show(); }
   menuPose(dt) {
-    const c = this.clock, asp = this.w / this.h, wide = asp > 1.05, off = this.ui.panelOpen ? 1 : 0.8; let p, l, f = 34; const T = this.menuCam || 'home', yaw = 0.25 + this.spinY;
+    const c = this.clock, asp = this.w / this.h, wide = asp > 1.05, pw = this.ui.panelOpen && wide ? (document.getElementById('panel')?.offsetWidth || 0) / this.w : 0, off = this.ui.panelOpen ? clamp(pw / 0.42, 1, 1.75) : 0.8; let p, l, f = 34; const T = this.menuCam || 'home', yaw = 0.25 + this.spinY, H = this.eu?.h.scale || 1;
     // desloca o enquadramento para a área livre ao lado (ou acima) do painel
     const place = (dist, y, fov, ly) => { if (!wide) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * (T === 'home' ? 1.5 : 1.9)) * 180 / Math.PI; const hf = Math.tan(fov * Math.PI / 360) * dist, sx = wide ? -hf * asp * 0.42 * off : 0, sy = wide ? 0 : -hf * (T === 'home' ? 0.57 : 0.58); return [V(sx, y + sy, 14 + dist), V(sx, ly + sy, 14), fov]; };
-    if (T === 'home') { const a = Math.sin(c * 0.1) * 0.5; [p, l, f] = place(4.6, 1.25, 36, 1.12); const q = p.clone().sub(V(0, 0, 14)); p = V(Math.cos(a) * q.x + Math.sin(a) * q.z, q.y, -Math.sin(a) * q.x + Math.cos(a) * q.z + 14); const m = l.clone().sub(V(0, 0, 14)); l = V(Math.cos(a) * m.x, m.y, -Math.sin(a) * m.x + 14); }
+    if (T === 'home') { const a = Math.sin(c * 0.1) * 0.5; [p, l, f] = place(4.6, 1.25 * H, 36, 1.12 * H); const q = p.clone().sub(V(0, 0, 14)); p = V(Math.cos(a) * q.x + Math.sin(a) * q.z, q.y, -Math.sin(a) * q.x + Math.cos(a) * q.z + 14); const m = l.clone().sub(V(0, 0, 14)); l = V(Math.cos(a) * m.x, m.y, -Math.sin(a) * m.x + 14); }
     else if (T === 'emba') { f = wide ? 34 : 44; p = V(0, 1.35, 18.6); l = V(0, wide ? 1.05 : 1.0, 14); }
-    else if (T === 'body') [p, l, f] = place(4.4, 1.1, 32, 1.0); else if (T === 'head') [p, l, f] = place(1.55, 1.66, 28, 1.6); else if (T === 'arms') [p, l, f] = place(2.6, 1.42, 27, 1.33); else if (T === 'boots') [p, l, f] = place(2.4, 0.75, 28, 0.28); else if (T === 'ball') [p, l, f] = place(1.5, 0.95, 28, 0.85); else if (T === 'keeper') [p, l, f] = place(4.4, 1.1, 34, 1.0);
+    else if (T === 'body') [p, l, f] = place(4.4, 1.1 * H + (H - 1) * 0.35, 32, H + (H - 1) * 0.35); else if (T === 'head') [p, l, f] = place(1.55, 1.66 * H, 28, 1.6 * H); else if (T === 'crest') [p, l, f] = place(1.7, 1.36 * H, 27, 1.31 * H); else if (T === 'arms') [p, l, f] = place(2.6, 1.42 * H, 27, 1.33 * H); else if (T === 'boots') [p, l, f] = place(2.4, 0.75, 28, 0.28); else if (T === 'ball') [p, l, f] = place(1.5, 0.95, 28, 0.85); else if (T === 'keeper') [p, l, f] = place(4.4, 1.1, 34, 1.0);
     else if (T === 'cfg') { const b = this.bp, D = this.dist, ux = b.x / D, uz = b.z / D, h = 6.5 + D * 0.12, bk = 14; f = wide ? 44 : 74; p = V(b.x + ux * bk, h, b.z + uz * bk); l = V(b.x * 0.42, 0.4, b.z * 0.42); }
     else { const a = c * 0.05; p = V(Math.sin(a) * 9 + 7, 4.4, 36); l = V(wide ? -9 : 0, wide ? 5 : 1.5, -6); f = wide ? 50 : 62; }
     this.move(p, l, f, 3.2); return yaw;
@@ -219,7 +221,7 @@ export class Game {
   pickCfg(x, y) { const c = this.cfgv; let best = 60, hit = null; c.wall.forEach((m, i) => { const p = this.proj({ x: m.x, y: 0.9, z: m.z }), d = Math.hypot(p.x - x, (p.y - y) * 0.6); if (d < best) { best = d; hit = i; } }); const b = this.proj(this.bp); if (Math.hypot(b.x - x, b.y - y) < Math.min(best, 50)) hit = 'b'; return hit; }
   noJogador(x, y) { const { o, d } = this.ray(x, y), t = (14 - o.z) / d.z, px = o.x + d.x * t, py = o.y + d.y * t; return t > 0 && Math.abs(px) < 0.6 && py > -0.1 && py < 2.05; }
   floor(x, y) { const { o, d } = this.ray(x, y); if (d.y > -0.01) return null; const t = -o.y / d.y; return { x: o.x + d.x * t, z: o.z + d.z * t }; }
-  demo(id) { this.demoT = { id, t: 0 }; }
+  demo(id) { this.demoT = { id, t: 0 }; } demoCorre() { this.demoT = { corre: true, t: 0 }; }
 
   // ───── entrada ─────
   input() {
@@ -430,14 +432,19 @@ export class Game {
     if (ph === 'menu') {
       const yaw = this.menuPose(real), T = this.menuCam; if (T === 'keeper') { const K = this.keeper; if (!this.mk || this.mkId !== store.s.equip.keeper) { this.mk = new Keeper(); this.mk.reset({ mode: 'pen', ball: PEN }); this.mkId = store.s.equip.keeper; } this.mk.home = 0; this.mk.z = 14; this.mk.hip.z = 14; this.mk.update(dt || 0.001, null); this.myK.update(this.mk, this.clock, null); const g = this.myK.group; g.position.set(14 * -Math.sin(yaw - 0.25), 0, 14 - 14 * Math.cos(yaw - 0.25)); g.rotation.y = yaw - 0.25; this.me.group.visible = false; this.bm.visible = false; }
       else if (T === 'cfg') { this.keeper.update(dt || 0.001, null); this.kt = null; this.mood = this.kmood = null; this.drawActors(dt, null); this.bm.position.set(this.bp.x, R, this.bp.z); }
+      else if (this.demoT?.corre && T === 'body') { // postura e corrida, para ver antes de escolher
+        const d = this.demoT, a = Math.PI - 0.75 - yaw; d.t += dt; this.armYaw = null; this.me.group.visible = true; this.bm.visible = d.t < 2.5; this.me.reset({ x: 0, y: R, z: 14 }, store.s.equip.foot, a); const kt = d.t - 1.7 - RUN; this.me.update(this.clock, kt, null); const g = this.me.group.position; g.x *= 0.62; g.z = 14 + (g.z - 14) * 0.62;
+        const v = Math.max(0, kt) * 7; this.bm.position.set(Math.sin(a) * v, R, 14 - Math.cos(a) * v); if (kt > 0.75) this.demoT = null;
+      }
       else if (this.demoT && T === 'body') { const d = this.demoT; d.t += dt; this.me.reset({ x: 0.3 * Math.sin(yaw + Math.PI) + 0, z: 14 - 0.35 }, 'R', Math.PI - yaw); this.me.update(this.clock, 0.9 + d.t, d); this.bm.visible = false; const g = this.me.group.position; g.x *= 0.25; g.z = 14 + (g.z - 14) * 0.25; if (d.t > 2.6) this.demoT = null; }
       else if (T === 'emba' && this.em) {
         const e = this.em; this.demoT = null; this.armYaw = null; this.me.group.visible = this.bm.visible = true; for (let i = 0; i < 4; i++) { const o = e.anda(real / 4); if (o) this.ui.emEvento(o, e); }
         const k = clamp(e.tt / e.T), de = e.lado ? -1 : 1, lado = lerp(de, -de, smooth(k)), b = this.me.embaixa(0, 14, yaw, lado, e.y, e.up[1], e.up[0], lado * 0.05); this.bm.position.set(b.x, b.y, b.z); if (!e.parado && e.y > CHAO) { Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); }
         const c = this.proj(b), q = this.proj({ x: b.x, y: b.y + R, z: b.z }); this.ui.emAro(c, Math.abs(c.y - q.y), e.estado === 'caiu' || e.parado ? 0 : e.perto(), ajuda(e.n));
       }
+      else if (T === 'crest' || T === 'head') { this.demoT = this.armYaw = null; this.me.group.visible = true; this.bm.visible = false; this.me.posa(this.clock, 0, 14, yaw - (T === 'head' ? 0.02 : 0.3)); }
       else if (T === 'arms') { this.demoT = null; this.me.group.visible = true; this.bm.visible = false; this.armYaw = damp(this.armYaw ?? yaw, store.s.equip.extra === 'captain' ? -1.0 : -0.1, 6, dt); this.me.showArms(this.clock, 0, 14, this.armYaw + this.spinY); }
-      else { this.armYaw = null; this.me.group.visible = T !== 'ball'; this.bm.visible = T !== 'head'; const b = T === 'boots' || T === 'head' ? (this.me.pose, this.me.juggle(this.clock * (T === 'head' ? 0.35 : 0.6), 0, 14, yaw)) : this.me.juggle(this.clock, 0, 14, yaw); if (T === 'ball') { this.bm.position.set(0, 0.85, 14); Q1.setFromEuler(E1.set(0.35, this.clock * 0.7 + this.spinY, 0)); this.bm.quaternion.copy(Q1); } else { this.bm.position.set(b.x, b.y, b.z); Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); } }
+      else { this.armYaw = null; this.me.group.visible = T !== 'ball'; this.bm.visible = true; const b = T === 'boots' ? this.me.juggle(this.clock * 0.6, 0, 14, yaw) : this.me.juggle(this.clock, 0, 14, yaw); if (T === 'ball') { this.bm.position.set(0, 0.85, 14); Q1.setFromEuler(E1.set(0.35, this.clock * 0.7 + this.spinY, 0)); this.bm.quaternion.copy(Q1); } else { this.bm.position.set(b.x, b.y, b.z); Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); } }
       if (T !== 'cfg') this.world.focus({ x: 0, z: 13 });
     }
     if (ph === 'aim' || ph === 'sim') {

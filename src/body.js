@@ -23,7 +23,8 @@ const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 *
 class Mesher {
   constructor(lod = 0) { this.lod = lod; this.p = []; this.uv = []; this.c = []; this.r = []; this.si = []; this.sw = []; this.i = []; this.n = []; }
   // anel: [cx, cy, cz, rx, rz, osso, peso, osso2]. sm: subdivisões suaves; def(a, y, t): fator de relevo; tint(a, y, t): fator de cor
-  loft(rings, color, { seg = 14, ex = 2, axis = 'y', capA = true, capB = true, v, sm = 1, def, tint, rough = ROUGH.skin, dark = 1 } = {}) {
+  loft(rings, color, { seg = 14, ex = 2, axis = 'y', capA = true, capB = true, v, sm = 1, def, tint, rough = ROUGH.skin, dark = 1, raw } = {}) {
+    if (this.fit && !raw) rings = rings.map((r) => this.fit(r, axis));
     if (this.lod) { seg = Math.max(6, Math.round(seg * 0.62)); sm = Math.max(1, Math.round(sm * 0.6)); }
     const col = new THREE.Color(color), base = this.p.length / 3, W0 = (r) => { const m = {}; const w = r[6] ?? 1; m[r[5]] = w; if (r[7] && w < 1) m[r[7]] = (m[r[7]] || 0) + 1 - w; return m; };
     let all = []; const N0 = rings.length;
@@ -73,25 +74,31 @@ class Mesher {
 
 // ───── cabeça ─────
 const CY = 0.128;
+// Formatos do rosto. w: largura; h: comprimento para baixo; j: quanto a mandíbula afina; ck: bochecha; q, qw: queixo (volume e largura)
+const FACES = { oval: { w: 1, h: 1, j: 0, ck: 0, q: 0, qw: 1 }, quad: { w: 1.03, h: 0.985, j: -0.25, ck: -0.001, q: 0.002, qw: 2.3 }, redondo: { w: 1.1, h: 0.91, j: -0.12, ck: 0.0075, q: -0.004, qw: 1.2 }, comprido: { w: 0.9, h: 1.15, j: 0, ck: -0.002, q: 0.003, qw: 0.95 }, triangulo: { w: 1.045, h: 1.06, j: 0.17, ck: 0.0015, q: 0.004, qw: 0.6 } };
+// Narizes. b: dorso; p: ponta; w: largura; n, s: narinas (volume e distância); up: empinado; k: osso alto
+const NOSES = { medio: { b: 1, p: 1, w: 1, n: 1, s: 1, up: 0, k: 0 }, fino: { b: 1.1, p: 0.95, w: 0.64, n: 0.25, s: 0.74, up: 0.001, k: 0 }, largo: { b: 0.8, p: 0.94, w: 1.5, n: 1.4, s: 1.36, up: 0, k: 0 }, arrebitado: { b: 0.2, p: 1.02, w: 0.92, n: 0.8, s: 0.92, up: 0.0075, k: -0.003 }, adunco: { b: 1.3, p: 1.14, w: 0.95, n: 0.8, s: 0.95, up: -0.003, k: 0.006 } };
+const LIPS = { medio: [1, 1], fino: [0.42, 0.7], cheio: [1.5, 1.24] }, BROWS = { normal: [1, 0], fina: [0.58, 0], grossa: [1.6, 0], risco: [1.25, 1] };
+let FC = FACES.oval, NS = NOSES.medio, LP = LIPS.medio, BR = BROWS.normal;   // rosto que está sendo esculpido
 // sobrancelha: 0 a 1 conforme a proximidade do arco
-const brow = (ax, Y) => { const t = clamp((ax - 0.012) / 0.037), by = 0.0318 + Math.sin(t * PI * 0.78) * 0.0062 - t * 0.0028; return smooth(1.6 - Math.abs(Y - by) / (0.0032 * (1 - 0.45 * t) + 0.0004)) * smooth((ax - 0.0095) / 0.005) * smooth((0.052 - ax) / 0.006); };
+const brow = (ax, Y, x = 0) => { const t = clamp((ax - 0.012) / 0.037), by = 0.0318 + Math.sin(t * PI * 0.78) * 0.0062 - t * 0.0028; return (BR[1] && x > 0 ? smooth((Math.abs(ax - 0.0365 - (Y - by) * 0.45) - 0.0009) / 0.0008) : 1) * smooth(1.6 - Math.abs(Y - by) / (0.0032 * BR[0] * (1 - 0.45 * t) + 0.0004)) * smooth((ax - 0.0095) / 0.005) * smooth((0.052 - ax) / 0.006); };
 // Ponto da superfície do rosto para uma direção unitária (x para o lado, y para cima, z para a frente)
 function facePt(x, y, z, o) {
   const f = Math.max(0, z), dn = clamp(-y), up = clamp(y);
-  let X = x * 0.0835 * (1 - 0.3 * Math.pow(dn, 1.7) - 0.05 * up * f), Y = y * (y > 0 ? 0.121 : 0.118), Z = z * (z > 0 ? 0.0945 : 0.106);
+  let X = x * 0.0835 * FC.w * (1 - (0.3 + FC.j) * Math.pow(dn, 1.7) - 0.05 * up * f), Y = y * (y > 0 ? 0.121 : 0.118 * FC.h), Z = z * (z > 0 ? 0.0945 : 0.106);
   if (z < 0) { Z *= 1 - 0.34 * smooth((-y - 0.15) / 0.7); X *= 1 + 0.05 * up; }                       // nuca
   Z += 0.012 * dn * f; X *= 1 - 0.05 * gs(Y - 0.03, 0.03) * f;                                          // têmporas
   if (z > 0) {
-    const ax = Math.abs(X), k = smooth(z / 0.35), nb = clamp((0.026 - Y) / 0.05), nose = Math.min(smooth((0.036 - Y) / 0.026), smooth((Y + 0.0345) / 0.0165));
+    const ax = Math.abs(X), k = smooth(z / 0.35), nb = clamp((0.026 - Y) / 0.05), nose = Math.min(smooth((0.036 - Y) / 0.026), smooth((Y + 0.0345 - NS.up) / 0.0165));
     let d = 0;
     d += 0.0055 * gs(ax - 0.03, 0.022) * gs(Y - 0.034, 0.0085);                                         // arcada das sobrancelhas
     d -= 0.0115 * gs(ax - 0.0315, 0.0155) * gs(Y - 0.0135, 0.0115);                                     // órbitas
-    d += lerp(0.0085, 0.0185, Math.pow(nb, 1.25)) * gs(X, lerp(0.0068, 0.0105, nb)) * nose;                            // dorso e ponta do nariz
-    d += 0.0078 * gs(ax - 0.0118, 0.0052) * gs(Y + 0.0205, 0.0062) - 0.0022 * gs(ax - 0.0195, 0.004) * gs(Y + 0.02, 0.008);                                     // narinas
-    d += 0.0055 * gs(ax - 0.05, 0.02) * gs(Y + 0.012, 0.016) - 0.003 * gs(ax - 0.045, 0.014) * gs(Y + 0.048, 0.018); // maçãs e bochechas
+    d += (lerp(0.0085 * NS.b, 0.0185 * NS.p, Math.pow(nb, 1.25)) * gs(X, lerp(0.0068, 0.0105, nb) * NS.w) + NS.k * gs(Y - 0.004, 0.011) * gs(X, 0.0075)) * nose;                            // dorso e ponta do nariz
+    d += 0.0078 * NS.n * gs(ax - 0.0118 * NS.s, 0.0052) * gs(Y + 0.0205 - NS.up * 0.6, 0.0062) - 0.0022 * gs(ax - 0.0195, 0.004) * gs(Y + 0.02, 0.008);                                     // narinas
+    d += FC.ck * gs(ax - 0.044, 0.02) * gs(Y + 0.03, 0.022) + 0.0055 * gs(ax - 0.05, 0.02) * gs(Y + 0.012, 0.016) - 0.003 * gs(ax - 0.045, 0.014) * gs(Y + 0.048, 0.018); // maçãs e bochechas
     d += 0.0055 * gs(X, 0.031) * gs(Y + 0.05, 0.026);                                                    // região da boca
-    d += brow(ax, Y) * 0.0014 + 0.0036 * gs(X, 0.0215) * gs(Y + 0.0428, 0.0038) * (1 - 0.3 * gs(X, 0.0035)) + 0.0042 * gs(X, 0.0185) * gs(Y + 0.0545, 0.0048) - 0.0042 * gs(X, 0.025) * gs(Y + 0.0484, 0.0021) - 0.002 * gs(X, 0.0045) * gs(Y + 0.0355, 0.004) - 0.0025 * gs(ax - 0.0275, 0.005) * gs(Y + 0.0485, 0.006); // lábios
-    d -= 0.0035 * gs(X, 0.02) * gs(Y + 0.066, 0.006); d += 0.0095 * gs(X, 0.021) * gs(Y + 0.087, 0.017); // queixo
+    d += brow(ax, Y, X) * 0.0014 + LP[0] * 0.0036 * gs(X, 0.0215) * gs(Y + 0.0428, 0.0038) * (1 - 0.3 * gs(X, 0.0035)) + LP[0] * 0.0042 * gs(X, 0.0185) * gs(Y + 0.0545, 0.0048 * LP[1]) - 0.0042 * gs(X, 0.025) * gs(Y + 0.0484, 0.0021) - 0.002 * gs(X, 0.0045) * gs(Y + 0.0355, 0.004) - 0.0025 * gs(ax - 0.0275, 0.005) * gs(Y + 0.0485, 0.006); // lábios
+    d -= 0.0035 * gs(X, 0.02) * gs(Y + 0.066, 0.006); d += (0.0095 + FC.q) * gs(X, 0.021 * FC.qw) * gs(Y + 0.087 * FC.h, 0.017); // queixo
     Z += d * k;
   }
   o.set(X, Y, Z); return o;
@@ -166,12 +173,12 @@ function earGeo(s, skin, lod) {
     let d = 0.0068 * gs(R - 0.8, 0.13) * (1 - 0.75 * front) * (1 - 0.35 * lobe) + 0.0042 * gs(R - 0.46, 0.12) * clamp(bk + 0.55) * (1 - lobe) - 0.0068 * gs(R, 0.34) + 0.0035 * lobe * gs(R - 0.55, 0.3); d -= 0.0085 * Math.pow(clamp((R - 0.8) / 0.2), 1.6);
     const shade = clamp(0.95 * gs(R - 0.04, 0.3) + 0.5 * gs(R - 0.63, 0.07) * (1 - lobe) * (1 - front)), c = mx(S, D, shade); const e = R > 0.93 ? 0.93 - (R - 0.93) * 2.2 : R; return [d, up * h * e, -bk * w * e, c, ROUGH.skin];
   }, true);
-  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s * 0.0895, CY + 0.0015, -0.0105), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.14, -s * 0.36, 0)), new THREE.Vector3(s, 1, 1))); if (s < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } } return g;
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s * (0.0895 + 0.0835 * (FC.w - 1)), CY + 0.0015, -0.0105), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.14, -s * 0.36, 0)), new THREE.Vector3(s, 1, 1))); if (s < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } } return g;
 }
 
 // linha do cabelo: altura (em y unitário) a partir da qual há cabelo, conforme o ângulo ao redor da cabeça
 const line = (x, z, front, side, back) => { const f = z / (Math.hypot(x, z) || 1); return f > 0 ? lerp(side, front, smooth((f + 0.02) / 0.66)) + 0.035 * Math.pow(f, 6) : lerp(side, back, smooth(-f * 1.2)); };
-const LINE = { short: [0.52, 0.06, -0.55], buzz: [0.53, 0.05, -0.5], afro: [0.45, -0.1, -0.5], mohawk: [0.53, 0.08, -0.5], dreads: [0.5, 0, -0.55], long: [0.5, -0.3, -0.9], pony: [0.52, 0.05, -0.55], bun: [0.52, 0.05, -0.55], triangle: [0.53, 0.05, -0.5] };
+const LINE = { short: [0.52, 0.06, -0.55], buzz: [0.53, 0.05, -0.5], afro: [0.45, -0.1, -0.5], mohawk: [0.53, 0.08, -0.5], dreads: [0.5, 0, -0.55], long: [0.5, -0.3, -0.9], pony: [0.52, 0.05, -0.55], bun: [0.52, 0.05, -0.55], triangle: [0.53, 0.05, -0.5], cachos: [0.5, 0.05, -0.5], trancas: [0.52, 0.04, -0.58] };
 // contorno da barba: positivo dentro dela, em metros
 const beardEdge = (P, z) => { const ax = Math.abs(P.x), Y = P.y, mouth = (Math.hypot(P.x / 0.0265, (Y + 0.0487) / 0.0118) - 1) * 0.011; return Math.min(lerp(-0.031, -0.004, smooth((ax - 0.04) / 0.036)) - Y, z > 0 ? mouth : 1, (z + 0.16) * 0.09, ax < 0.03 && Y > -0.05 ? -0.0335 - Y + 0.0015 : 1); };
 const goatEdge = (P, z, mu) => { const ax = Math.abs(P.x), Y = P.y, m = Math.min(0.0046 - 0.0022 * smooth((ax - 0.012) / 0.016) - Math.abs(Y + 0.0358 + ax * 0.13), 0.0305 - ax), c = Math.min(-0.0615 - Y, 0.0265 - ax, Y + 0.112), s = Math.min(0.0032 - Math.abs(ax - 0.0278), -0.036 - Y, Y + 0.075); return z < 0.2 ? -1 : mu ? m : Math.max(m, c, s); };
@@ -213,24 +220,25 @@ function locks(lod, color, L, { n, rad, twist = 0, drop, face, spread = 0.008, f
 
 let DETAIL = 1; export const setDetail = (k) => { DETAIL = k; }; // fração dos fios de cabelo, conforme a qualidade
 export function headGeo(L, lod = 0) {
-  const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), hr = L.acc === 'lucha' ? 'none' : L.acc === 'cap' && ['afro', 'mohawk', 'triangle'].includes(L.hair) ? 'buzz' : L.hair, bd = L.beard, ac = L.acc, lucha = ac === 'lucha';
+  FC = FACES[L.face] || FACES.oval; NS = NOSES[L.nose] || NOSES.medio; LP = LIPS[L.mouth] || LIPS.medio; BR = BROWS[L.brow] || BROWS.normal;
+  const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), hr = L.acc === 'lucha' ? 'none' : L.acc === 'cap' && ['afro', 'mohawk', 'triangle', 'cachos'].includes(L.hair) ? 'buzz' : L.hair, bd = L.beard, ac = L.acc, lucha = ac === 'lucha';
   const rootC = mix(H, '#24130a', 0.55), hairC = rgb(hr === 'dreads' ? mix(rootC, skin, 0.25) : mix(H, skin, 0.12)), browC = rgb(hr === 'none' ? '#241610' : mix(H, '#0d0705', lum(H) > li ? 0.62 : 0.25)), stub = rgb(mix(skin, '#1b120d', 0.42)), A = lod ? 0.7 : 1, sg = (n) => Math.max(5, Math.round(n * A));
   G.push(sculpt(lod, (x, y, z, P) => {
     facePt(x, y, z, P); const ax = Math.abs(P.x), Y = P.y, fr = smooth(z / 0.3); let c = S.slice();
     if (fr) {
       c = mx(c, red, 0.16 * fr * (gs(ax - 0.047, 0.02) * gs(Y + 0.014, 0.018) + 0.8 * gs(P.x, 0.012) * gs(Y + 0.016, 0.011)));
-      c = mx(c, dark, fr * clamp(0.5 * gs(ax - 0.0315, 0.017) * gs(Y - 0.0165, 0.012) + 0.85 * gs(ax - 0.0075, 0.0036) * gs(Y + 0.0282, 0.0026) + 0.3 * gs(ax - 0.0185, 0.003) * gs(Y + 0.019, 0.008) + 0.25 * gs(P.x, 0.02) * gs(Y + 0.066, 0.006)));
-      const wide = 0.0235 * Math.sqrt(clamp(1 - Math.pow((Y + 0.0485) / 0.0115, 2))), lp = smooth((wide - ax) / 0.004) * fr; c = mx(c, lipC, lp * 0.9);
+      c = mx(c, dark, fr * clamp(0.5 * gs(ax - 0.0315, 0.017) * gs(Y - 0.0165, 0.012) + 0.85 * gs(ax - 0.0075 * NS.s, 0.0036) * gs(Y + 0.0282 - NS.up * 0.7, 0.0026) + 0.3 * gs(ax - 0.0185, 0.003) * gs(Y + 0.019, 0.008) + 0.25 * gs(P.x, 0.02) * gs(Y + 0.066, 0.006)));
+      const wide = 0.0235 * Math.sqrt(clamp(1 - Math.pow((Y + 0.0485) / (0.0115 * LP[1]), 2))), lp = smooth((wide - ax) / 0.004) * fr; c = mx(c, lipC, lp * 0.9);
       c = mx(c, rgb('#1a0705'), 0.95 * gs(Y + 0.0482, 0.0016) * smooth((0.0235 - ax) / 0.005) * fr);
-      if (!lucha) c = mx(c, browC, 0.94 * brow(ax, Y) * fr * (0.86 + 0.14 * Math.sin(ax * 2600 + Y * 900)));
+      if (!lucha) c = mx(c, browC, 0.94 * brow(ax, Y, P.x) * fr * (0.86 + 0.14 * Math.sin(ax * 2600 + Y * 900)));
       if (bd === 'none' && li < 0.8) c = mx(c, stub, 0.13 * fr * smooth((-0.03 - Y) / 0.02) * (1 - lp));
     }
     c = mx(c, dark, 0.45 * smooth((-Y - 0.088) / 0.03));
-    if (LINE[hr]) { const e = y - line(x, z, ...LINE[hr]), k = { triangle: 0.42, mohawk: 0.42, buzz: 0.74, short: lerp(0.3, 0.88, smooth((y + 0.05) / 0.42)) }[hr] ?? 0.8; c = mx(c, hairC, k * smooth((e + 0.05) / 0.1)); }   // raiz do cabelo e da barba na pele
+    if (LINE[hr]) { const e = y - line(x, z, ...LINE[hr]), k = { triangle: 0.42, mohawk: 0.42, trancas: 0.34, buzz: 0.74, short: lerp(0.3, 0.88, smooth((y + 0.05) / 0.42)) }[hr] ?? 0.8; c = mx(c, hairC, k * smooth((e + 0.05) / 0.1)); }   // raiz do cabelo e da barba na pele
     if (bd === 'goatee' || bd === 'mustache') c = mx(c, hairC, 0.8 * smooth((goatEdge(P, z, bd === 'mustache') + 0.002) / 0.003));
     if (bd === 'full') c = mx(c, hairC, 0.72 * smooth((beardEdge(P, z) + 0.0035) / 0.005)); P.y += CY; return [...c, fr && gs(P.x, 0.02) * gs(Y + 0.0545, 0.006) > 0.5 ? ROUGH.lip : ROUGH.skin - 0.08 * gs(P.x, 0.03) * fr];
   }));
-  const ez = 0.0705, iris = li > 0.72 ? '#5b7d8f' : li > 0.5 ? '#5a3a1e' : '#2c180c', lid = mix(skin, '#2a0f08', 0.16);
+  const ez = 0.0705, iris = L.eye ? L.eye : li > 0.72 ? '#5b7d8f' : li > 0.5 ? '#5a3a1e' : '#2c180c', lid = mix(skin, '#2a0f08', 0.16);
   for (const s of [-1, 1]) {
     const ex = s * 0.0315, ey = CY + 0.0135;
     if (ac !== 'cego') {
@@ -243,6 +251,7 @@ export function headGeo(L, lod = 0) {
     // orelha: concha, borda e lóbulo (o cabelo longo e o black cobrem)
     if (hr === 'long' || hr === 'afro' || lucha) continue;
     G.push(earGeo(s, skin, lod));
+    if (L.ear && L.ear !== 'none' && !lod) { const ex2 = s * (0.0945 + 0.0835 * (FC.w - 1)), ey2 = CY - 0.0262; if (L.ear === 'argola') { const q = part(new THREE.TorusGeometry(0.0088, 0.0013, 7, 22), '#f2b632', ex2 + s * 0.001, ey2 - 0.0075, -0.0095, 1, 1, 1, 0, PI / 2 - s * 0.25, 0, 0.2); G.push(q); } else G.push(part(new THREE.IcosahedronGeometry(0.0036, 1), '#f4fbff', ex2 + s * 0.001, ey2, -0.0085, 1, 1, 1, 0, 0, 0, 0.06), part(new THREE.TorusGeometry(0.0034, 0.0008, 5, 14), '#c9ced6', ex2 + s * 0.0004, ey2, -0.0085, 1, 1, 1, 0, PI / 2, 0, 0.2)); }
   }
   const K = L.far ? Math.min(DETAIL, 0.35) : DETAIL, under = ac === 'cap', band = ac === 'band', crown = ac === 'crown', N = (n) => Math.round(n * (lod ? 0.13 : K)), RL = lod ? 2.3 : Math.pow(K, -0.45);
   const cap = (o) => G.push(hairCap(lod, H, skin, { front: LINE[hr][0], side: LINE[hr][1], back: LINE[hr][2], ...o, ...(under ? { top: Math.min(o.top, 0.003), sides: Math.min(o.sides, 0.003), grain: 0.0002, wave: 0 } : 0) })), sh = mix(H, '#000000', 0.2);
@@ -256,6 +265,18 @@ export function headGeo(L, lod = 0) {
     const vol = (x, y, z) => { const e = y - line(x, z, ...LINE.afro); return 0.05 * Math.sqrt(smooth(e / 0.42)) * (1 + 0.16 * smooth(y / 0.9)) * (crown ? 0.35 : 1); }, B = lift3(H);
     G.push(sculpt(lod, (x, y, z, P) => { facePt(x, y, z, P); const e = y - line(x, z, ...LINE.afro), v = vol(x, y, z), k = e < -0.06 ? -0.006 : v * 0.93 - 0.002 + 0.0022 * Math.sin(x * 31 + y * 9) * Math.sin(y * 27 + z * 11) * smooth(v / 0.03), l = Math.hypot(P.x, P.y, P.z); P.multiplyScalar(1 + k / l); P.y += CY; return [B[0] * 0.55, B[1] * 0.55, B[2] * 0.55, 0.95]; }, true));
     G.push(fur(N(2500), H, (x, y, z, i) => { const e = y - line(x, z, ...LINE.afro); if (e < 0.015 || !free(y, z)) return null; const v = vol(x, y, z); return { len: 0.004, h: 0.0085, off: v * 0.95 - 0.002, c: [rnd(i, 33) - 0.5, rnd(i, 34) - 0.5, rnd(i, 35) - 0.5], curl: 0.0036 * RL, rad: 0.0022 * RL }; }, { steps: lod ? 3 : 4, seg: 3, flat: 1, rough: 0.95, vary: 0.7 }));
+  }
+  if (hr === 'cachos') { // cachos soltos em cima, laterais baixas
+    const vol = (x, y, z) => { const e = y - line(x, z, ...LINE.cachos); return (0.006 * smooth(e / 0.2) + 0.03 * smooth((y - 0.3) / 0.4) * smooth(e / 0.3)) * (crown ? 0.4 : 1); }, B = lift3(H);
+    G.push(sculpt(lod, (x, y, z, P) => { facePt(x, y, z, P); const e = y - line(x, z, ...LINE.cachos), v = vol(x, y, z), k = e < 0 ? -0.006 : v * 0.85 - 0.002 + 0.003 * Math.sin(x * 23 + y * 11) * Math.sin(y * 21 + z * 17) * smooth(v / 0.02), l = Math.hypot(P.x, P.y, P.z); P.multiplyScalar(1 + k / l); P.y += CY; return [B[0] * 0.6, B[1] * 0.6, B[2] * 0.6, 0.8]; }, true));
+    G.push(fur(N(1500), H, (x, y, z, i) => { const e = y - line(x, z, ...LINE.cachos); if (e < 0.02 || !free(y, z)) return null; const v = vol(x, y, z), k = smooth((y - 0.25) / 0.4); return { len: lerp(0.004, 0.016, k), h: lerp(0.002, 0.01, k), off: v * 0.9 - 0.002, c: [x * 0.8 + (rnd(i, 33) - 0.5) * 0.8, -0.3, 0.5 + (rnd(i, 35) - 0.5) * 0.6], curl: lerp(0.0016, 0.0062, k) * Math.min(1.6, RL), rad: lerp(0.0016, 0.0027, k) * RL }; }, { steps: lod ? 3 : 7, seg: lod ? 3 : 4, flat: 1.2, rough: 0.55, vary: 0.6 }));
+  }
+  if (hr === 'trancas') { // tranças nagô: fileiras coladas na cabeça, da testa até a nuca
+    const S = new Strands(), B = lift3(H), v = new THREE.Vector3(), n = lod ? 7 : 13, m = lod ? 16 : 70, R = under ? 0.0034 : lod ? 0.0085 : 0.0062;
+    for (let i = 0; i < n; i++) { const o = ((i + 0.5) / n - 0.5) * 2, pts = [], a0 = -Math.acos(lerp(0.56, 0.4, o * o)), a1 = 2.05; let e; for (let k = 0; k <= m; k++) { const t = k / m, a = lerp(a0 + (under ? 0.4 : 0), a1, t), x = Math.sin(o * 1.25) * (0.98 - 0.45 * smooth((t - 0.45) / 0.55)) * (0.72 + 0.28 * smooth(t * 3)), q = Math.sqrt(1 - x * x), y = Math.cos(a) * q, z = -Math.sin(a) * q; facePt(x, y, z, v); const l = v.length(), h = (R * 0.45 + (k % 2 ? 0.0006 : 0)) / l; e = [v.x * (1 + h), v.y * (1 + h) + CY, v.z * (1 + h)]; pts.push(e); }
+      for (let k = 1; k <= (lod ? 3 : 12); k++) { const t = k / (lod ? 3 : 12); pts.push([e[0] * (1 - 0.12 * t), e[1] - 0.052 * t, e[2] - 0.012 * Math.sin(t * 2.4)]); }
+      const L2 = pts.length - 1; S.add(pts, (t) => { const k = Math.round(t * L2); return R * (0.35 + 0.65 * smooth(t * 14)) * (0.84 + 0.22 * Math.abs(Math.sin(k * 0.9))) * (t > 0.97 ? 0.7 : 1); }, (t, k) => { const j = Math.round(t * L2), q = (0.62 + 0.42 * Math.abs(Math.sin(j * 0.9))) * (0.9 + 0.15 * k); return B.map((c) => c * q); }, { seg: lod ? 5 : 8, flat: 1.15, rough: 0.62 }); }
+    G.push(S.geo());
   }
   if (hr === 'mohawk') { // crista cheia, com pontas que abrem de leve
     const S = new Strands(), B = lift3(H), n = lod ? 16 : 58, w = lod ? 3 : 7, v = new THREE.Vector3();
@@ -292,9 +313,9 @@ export function headGeo(L, lod = 0) {
   if (ac === 'glasses') { // armação esportiva curva, lente degradê e hastes até as orelhas
     const S = new Strands(), fc = rgb('#15171d'), zf = (x) => 0.1035 - 3.1 * x * x, out = (a, k = 1) => { const c = Math.cos(a), q = Math.sin(a), e = 2 / 2.9; return [0.0345 + Math.sign(c) * Math.pow(Math.abs(c), e) * 0.0262 * k * (q > 0 ? 1.03 : 0.94), CY + 0.0115 + Math.sign(q) * Math.pow(Math.abs(q), e) * 0.0178 * k + (c > 0 ? 0.0018 * c : 0)]; };
     for (const s of [-1, 1]) {
-      const pts = []; for (let k = 0; k <= 34; k++) { const [x, y] = out(k / 34 * PI * 2); pts.push([s * x, y, zf(x)]); } S.add(pts, () => 0.0026, () => fc, { seg: 6, rough: 0.22, ref: [0, 0, 1] });
+      const wx = FC.w; const pts = []; for (let k = 0; k <= 34; k++) { const [x, y] = out(k / 34 * PI * 2); pts.push([s * x, y, zf(x)]); } S.add(pts, () => 0.0026, () => fc, { seg: 6, rough: 0.22, ref: [0, 0, 1] });
       G.push(grid(28, 4, (u, w) => { const [x, y] = out(u * PI * 2, w), k = smooth((y - CY + 0.006) / 0.036), hl = 0.5 * gs((x - 0.034) * 0.8 + (y - CY - 0.012), 0.0035); return [s * x, y, zf(x) + 0.0012, mx(mx(rgb('#5f7f93'), rgb('#0a121c'), k), [0.75, 0.9, 1], hl * 0.45), 0.05]; }));
-      const x0 = 0.0615; S.add([[s * x0, CY + 0.019, zf(x0)], [s * 0.0735, CY + 0.0195, 0.0815], [s * 0.0835, CY + 0.0198, 0.058], [s * 0.0885, CY + 0.02, 0.03], [s * 0.0905, CY + 0.0195, 0.006], [s * 0.0895, CY + 0.013, -0.02], [s * 0.0865, CY - 0.002, -0.031]], (t) => 0.0021, () => fc, { seg: 6, flat: 1.7, rough: 0.25, ref: [s, 0, 0.01] });
+      const x0 = 0.0615; S.add([[s * x0, CY + 0.019, zf(x0)], [s * 0.0735 * wx, CY + 0.0195, 0.0815], [s * 0.0835 * wx, CY + 0.0198, 0.058], [s * 0.0885 * wx, CY + 0.02, 0.03], [s * 0.0905 * wx, CY + 0.0195, 0.006], [s * 0.0895 * wx, CY + 0.013, -0.02], [s * 0.0865 * wx, CY - 0.002, -0.031]], (t) => 0.0021, () => fc, { seg: 6, flat: 1.7, rough: 0.25, ref: [s, 0, 0.01] });
     }
     S.add([-1, -0.5, 0, 0.5, 1].map((t) => [t * 0.0095, CY + 0.0175 + 0.003 * (1 - t * t), 0.1045 + 0.0035 * (1 - t * t)]), () => 0.0024, () => fc, { seg: 6, rough: 0.22, ref: [0, 0, 1] }); G.push(S.geo());
   }
@@ -317,7 +338,7 @@ export function headGeo(L, lod = 0) {
     const lc = at(0, 0.62, 0.001), lg = at(0, 0.68, 0.001), sl = Math.atan2(lc[2] - lg[2], lg[1] - lc[1]); G.push(grid(10, 3, (u, w) => { const a = u * PI * 2, st = Math.round(u * 10) % 2 ? 0.42 : 1, R = 0.0155 * w * st, x = Math.sin(a) * R, y = Math.cos(a) * R; return [x, lc[1] + y * Math.cos(sl), lc[2] - y * Math.sin(sl) - x * x * 5 + 0.0012, T4, 0.6]; }));
   }
   if (crown) { // coroa inteiriça com pontas, aros, pedras e veludo
-    const up = hr === 'afro' ? 0.018 : 0, W = hr === 'dreads' || hr === 'long' ? 1.13 : 1.02, yb = CY + 0.07 + up, gold = rgb('#f0b429'), gd = rgb('#a86f12'), pk = 8, top = (a) => 0.027 + 0.037 * Math.pow(Math.abs(((a / (PI * 2) * pk) % 1) * 2 - 1), 1.7), pt = (a, h, o) => { const R = (0.0905 + 0.16 * h + o) * W; return [Math.sin(a) * R, yb + h, Math.cos(a) * R * 1.12 - 0.006]; }, S = new Strands(), rg = lod ? 48 : 128;
+    const up = hr === 'afro' ? 0.018 : 0, W = (hr === 'dreads' || hr === 'long' ? 1.13 : 1.02) * Math.max(1, FC.w), yb = CY + 0.07 + up, gold = rgb('#f0b429'), gd = rgb('#a86f12'), pk = 8, top = (a) => 0.027 + 0.037 * Math.pow(Math.abs(((a / (PI * 2) * pk) % 1) * 2 - 1), 1.7), pt = (a, h, o) => { const R = (0.0905 + 0.16 * h + o) * W; return [Math.sin(a) * R, yb + h, Math.cos(a) * R * 1.12 - 0.006]; }, S = new Strands(), rg = lod ? 48 : 128;
     for (const [o, f] of [[0.0014, 1], [-0.0014, 0.55]]) G.push(grid(rg, 6, (u, w) => { const a = u * PI * 2, h = w * top(a); return [...pt(a, h, o), mx(gold, gd, clamp((1 - f) + 0.55 * gs(h - 0.027, 0.0022))), 0.24]; }, true));
     const loop = (h, rad, c, o = 0.0012) => { const pts = []; for (let k = 0; k <= 64; k++) pts.push(pt(k / 64 * PI * 2, h, o)); S.add(pts, () => rad, () => c, { seg: 7, rough: 0.22 }); }; loop(0.0015, 0.0042, rgb('#ffcf4a')); loop(0.0265, 0.0021, rgb('#ffcf4a')); const edg = []; for (let k = 0; k <= 128; k++) { const a = k / 128 * PI * 2; edg.push(pt(a, top(a), 0)); } S.add(edg, () => 0.0017, () => rgb('#ffd968'), { seg: 5, rough: 0.2 }); G.push(S.geo());
     for (let k = 0; k < pk; k++) { const a = k / pk * PI * 2, b = a + PI / pk, c = pt(a, 0.0145, 0.0022), d = pt(b, 0.0145, 0.002), e = pt(a, top(a) + 0.004, 0); add(0.1, new THREE.IcosahedronGeometry(0.0078, 1), k % 2 ? '#1558d6' : '#d3182b', ...c, 1, 1.15, 0.7, 0, a); add(0.25, new THREE.TorusGeometry(0.0082, 0.0014, 6, 18), '#ffd968', ...c, 1, 1.15, 1, 0, a); add(0.12, ball(0.004, 8, 6), '#fff6e2', ...d); add(0.12, ball(0.0052, 10, 8), '#fff6e2', ...e); }
@@ -327,33 +348,50 @@ export function headGeo(L, lod = 0) {
 }
 
 // ───── corpo e uniforme ─────
+// Portes. ch: peito; ba: barriga; hp: quadril; arm, leg, nk: braço, perna e pescoço; dx: ombro mais para fora; bz: barriga para a frente
+const BUILDS = { magro: { ch: 0.91, ba: 0.89, hp: 0.95, arm: 0.8, leg: 0.86, nk: 0.92, dx: -0.012, bz: 0 }, forte: { ch: 1.11, ba: 1.02, hp: 1.06, arm: 1.27, leg: 1.11, nk: 1.16, dx: 0.021, bz: 0 }, robusto: { ch: 1.1, ba: 1.27, hp: 1.15, arm: 1.2, leg: 1.14, nk: 1.15, dx: 0.017, bz: 0.028 } };
+const fitOf = (look) => {
+  const B = BUILDS[look?.build]; if (!B) return null; const K = [[0.9, B.hp], [1.08, B.ba], [1.2, lerp(B.ba, B.ch, 0.5)], [1.3, B.ch], [1.455, B.ch], [1.49, lerp(1, B.nk, 0.8)], [2, B.nk]];
+  const tor = (y) => { if (y <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (y < K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth((y - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return B.nk; };
+  return (r, axis) => {
+    if (axis === 'z') return r; const q = r.slice(), n = r[5], y = r[1]; let k;
+    if (/^(arm|fore|hand|grip|tip|thumb)/.test(n) || (n === 'chest' && Math.abs(r[0]) > 0.1)) { const w = smooth((y - 0.9) / 0.13); k = lerp(1, B.arm, w); q[0] += Math.sign(r[0]) * B.dx * smooth((y - 0.93) / 0.25); }
+    else if (/^(thigh|shin|foot)/.test(n) || (n === 'hips' && Math.abs(r[0]) > 0.05)) k = lerp(lerp(1, B.leg, smooth((y - 0.1) / 0.14)), Math.min(B.leg, B.hp - 0.02), smooth((y - 0.72) / 0.12)); // perto da barra da camisa, nunca mais largo que ela
+    else { k = tor(y); q[2] += B.bz * gs(y - 1.07, 0.13); }
+    q[3] *= k; q[4] *= k; return q;
+  };
+};
 const fold = (a, y, k = 1) => 1 + k * (0.011 * Math.sin(a * 5 + y * 46) * Math.sin(y * 31 + a * 2) + 0.007 * Math.sin(a * 11 - y * 70));
-export function shirtGeo(kit, lod) {
-  const S = new Mesher(lod);
+export function shirtGeo(kit, lod, look) {
+  const S = new Mesher(lod); S.fit = fitOf(look);
   const def = (a, y) => { const f = Math.sin(a), c = Math.abs(Math.cos(a)); let m = 1; if (f > 0) m += 0.055 * gs(y - 1.365, 0.055) * gs(c - 0.5, 0.35) - 0.03 * gs(y - 1.375, 0.05) * gs(c, 0.14); else m += 0.045 * gs(y - 1.36, 0.08) * gs(c - 0.55, 0.3) - 0.035 * gs(y - 1.3, 0.14) * gs(c, 0.12); return m * fold(a, y, lerp(1.7, 0.35, clamp((y - 0.93) / 0.4))) * (1 + 0.02 * Math.sin(a * 4 + 1) * clamp((1 - y) / 0.12)); };
   S.loft([[0, 0.862, 0, 0.212, 0.143, 'hips'], [0, 0.92, 0, 0.206, 0.139, 'hips'], [0, 0.985, 0, 0.187, 0.13, 'hips', 0.6, 'spine'], [0, 1.08, 0, 0.163, 0.118, 'spine', 0.8, 'hips'], [0, 1.18, 0.002, 0.171, 0.121, 'spine', 0.5, 'chest'], [0, 1.28, 0.003, 0.187, 0.126, 'chest'], [0, 1.36, 0.002, 0.194, 0.123, 'chest'], [0, 1.415, -0.003, 0.196, 0.111, 'chest'], [0, 1.455, -0.007, 0.182, 0.094, 'chest'], [0, 1.483, -0.011, 0.134, 0.077, 'chest'], [0, 1.502, -0.014, 0.073, 0.066, 'chest', 0.7, 'neck'], [0, 1.512, -0.014, 0.066, 0.062, 'chest', 0.6, 'neck']], '#ffffff', { seg: 40, ex: 2.35, v: [0.862, 1.512], sm: 3, def, rough: ROUGH.cloth, dark: 0.15, tint: (a, y) => 1 - 0.3 * gs(Math.abs(Math.cos(a)) - 1, 0.2) * gs(y - 1.33, 0.08) - 0.1 * clamp((1 - y) / 0.14) });
   return S.geo();
 }
 export function bodyGeo(look, kit, lod) {
-  const M = new Mesher(lod), sk = look.skinC, long = kit.long || look.extra === 'sleeves', skinD = mix(sk, '#2a0d06', 0.25);
+  const M = new Mesher(lod), F0 = (M.fit = fitOf(look)), fitR = (r) => (F0 ? F0(r) : r), sk = look.skinC, comp = kit.slv === 'longa', long = kit.long || comp || look.extra === 'sleeves', skinD = mix(sk, '#2a0d06', 0.25);
   // pescoço com trapézio
   M.loft([[0, 1.44, -0.012, 0.1, 0.07, 'chest'], [0, 1.478, -0.012, 0.078, 0.062, 'chest', 0.6, 'neck'], [0, 1.51, -0.009, 0.06, 0.058, 'neck'], [0, 1.55, -0.004, 0.0515, 0.0545, 'neck', 0.5, 'head'], [0, 1.6, 0.002, 0.052, 0.057, 'head']], sk, { seg: 22, sm: 3, def: (a, y) => 1 + 0.05 * gs(Math.abs(Math.cos(a)) - 0.6, 0.18) * clamp(Math.sin(a) * 3) * gs(y - 1.53, 0.04) + 0.035 * gs(Math.cos(a), 0.16) * clamp(Math.sin(a) * 3) * gs(y - 1.555, 0.014), tint: (a, y) => 1 - 0.34 * smooth((y - 1.535) / 0.05) * clamp(Math.sin(a) + 0.6) - 0.15 * smooth((1.5 - y) / 0.03) });
-  const slv = kit.pat === 'solid' || kit.pat === 'stripes' || kit.pat === 'pin' ? kit.a : kit.b, trim = kit.pat === 'solid' ? kit.b : kit.a, collar = kit.b;
-  M.loft([[0, 1.494, -0.013, 0.0795, 0.07, 'chest', 0.8, 'neck'], [0, 1.505, -0.013, 0.0745, 0.0685, 'chest', 0.7, 'neck'], [0, 1.517, -0.013, 0.0685, 0.0645, 'chest', 0.6, 'neck'], [0, 1.514, -0.013, 0.062, 0.058, 'chest', 0.6, 'neck']], collar, { seg: 26, sm: 2, capA: false, capB: false, rough: ROUGH.cloth });
+  const slv = kit.slvP === 'a' ? kit.a : kit.slvP === 'b' ? kit.b : kit.pat === 'solid' || kit.pat === 'stripes' || kit.pat === 'pin' ? kit.a : kit.b, trim = kit.slvP === 'b' ? kit.a : kit.slvP === 'a' || kit.pat === 'solid' ? kit.b : kit.a, collar = kit.b;
+  gola(M, kit, collar, fitR, lod); if (!kit.collar || kit.collar === 'redonda') M.loft([[0, 1.494, -0.013, 0.0795, 0.07, 'chest', 0.8, 'neck'], [0, 1.505, -0.013, 0.0745, 0.0685, 'chest', 0.7, 'neck'], [0, 1.517, -0.013, 0.0685, 0.0645, 'chest', 0.6, 'neck'], [0, 1.514, -0.013, 0.062, 0.058, 'chest', 0.6, 'neck']], collar, { seg: 26, sm: 2, capA: false, capB: false, rough: ROUGH.cloth });
   for (const s of ['L', 'R']) {
     const g = s === 'L' ? 1 : -1, ax = g * 0.205, lx = g * 0.098, A = 'arm' + s, F = 'fore' + s, H = 'hand' + s, T = 'thigh' + s, N = 'shin' + s, O = 'foot' + s, out = (a) => g * Math.cos(a);
     // manga: calota do deltoide e punho aberto
-    M.loft([[ax - g * 0.07, 1.482, -0.006, 0.02, 0.03, 'chest', 0.85, A], [ax - g * 0.045, 1.479, -0.005, 0.043, 0.05, 'chest', 0.6, A], [ax - g * 0.022, 1.463, -0.003, 0.058, 0.062, A, 0.7, 'chest'], [ax - g * 0.007, 1.43, 0, 0.0645, 0.0685, A, 0.9, 'chest'], [ax, 1.38, 0, 0.0645, 0.0695, A], [ax + g * 0.001, 1.31, 0, 0.067, 0.0705, A], [ax + g * 0.002, 1.235, 0, 0.0715, 0.0745, A]], slv, { seg: 26, sm: 3, capB: true, dark: 0.18, rough: ROUGH.cloth, def: (a, y) => fold(a, y, lerp(1.9, 0.2, clamp((y - 1.24) / 0.2))), tint: (a, y) => 1 - 0.28 * clamp(-out(a)) * gs(y - 1.36, 0.08) });
-    M.loft([[ax + g * 0.002, 1.25, 0, 0.0722, 0.0755, A], [ax + g * 0.002, 1.2335, 0, 0.0735, 0.0765, A], [ax + g * 0.002, 1.2325, 0, 0.07, 0.073, A]], trim, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: (a, y) => fold(a, y, 1.9) });
+    M.loft([[ax - g * 0.07, 1.482, -0.006, 0.02, 0.03, 'chest', 0.85, A], [ax - g * 0.045, 1.479, -0.005, 0.043, 0.05, 'chest', 0.6, A], [ax - g * 0.022, 1.463, -0.003, 0.058, 0.062, A, 0.7, 'chest'], [ax - g * 0.007, 1.43, 0, 0.0645, 0.0685, A, 0.9, 'chest'], [ax, 1.38, 0, 0.0645, 0.0695, A], ...(comp ? [[ax, 1.31, 0, 0.0632, 0.0678, A], [ax, 1.235, 0, 0.0592, 0.063, A, 0.94, F], [ax, 1.155, 0, 0.0555, 0.0575, A, 0.5, F], [ax, 1.08, 0, 0.0525, 0.0545, F], [ax, 1.0, 0, 0.0465, 0.049, F], [ax, 0.945, 0, 0.0405, 0.0435, F], [ax, 0.932, 0, 0.0365, 0.0405, F]] : [[ax + g * 0.001, 1.31, 0, 0.067, 0.0705, A], [ax + g * 0.002, 1.235, 0, 0.0715, 0.0745, A]])], slv, { seg: 26, sm: comp ? 4 : 3, capB: true, dark: comp ? 1 : 0.18, rough: ROUGH.cloth, def: (a, y) => (comp ? fold(a, y, y > 1.3 ? 0.5 : 1.3) * (1 + 0.016 * Math.sin(y * 105 + a) * (gs(y - 1.155, 0.05) + gs(y - 0.97, 0.05))) : fold(a, y, lerp(1.9, 0.2, clamp((y - 1.24) / 0.2)))), tint: (a, y) => 1 - 0.28 * clamp(-out(a)) * gs(y - 1.36, 0.08) });
+    if (!comp) M.loft([[ax + g * 0.002, 1.25, 0, 0.0722, 0.0755, A], [ax + g * 0.002, 1.2335, 0, 0.0735, 0.0765, A], [ax + g * 0.002, 1.2325, 0, 0.07, 0.073, A]], trim, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: (a, y) => fold(a, y, 1.9) });
     // braço: bíceps, tríceps, cotovelo e antebraço
-    const armC = long ? slv : sk, lg = long ? 1.17 : 1, armDef = long ? (a, y) => fold(a, y, 1.6) : (a, y) => 1 + 0.07 * gs(y - 1.255, 0.05) * clamp(Math.sin(a)) + 0.06 * gs(y - 1.285, 0.05) * clamp(-Math.sin(a)) + 0.07 * gs(y - 1.075, 0.04) * clamp(out(a)) - 0.05 * gs(y - 1.155, 0.02) * clamp(Math.sin(a)) + 0.05 * gs(y - 1.155, 0.016) * clamp(-Math.sin(a) * 1.5 - 0.5);
-    M.loft([[ax, 1.31, 0, 0.049, 0.053, A], [ax, 1.25, 0, 0.0455, 0.0505, A], [ax, 1.19, 0, 0.0405, 0.044, A, 0.92, F], [ax, 1.155, 0, 0.0385, 0.0405, A, 0.5, F], [ax, 1.115, 0, 0.041, 0.0425, F, 0.92, A], [ax, 1.065, 0, 0.0405, 0.0415, F], [ax, 1.0, 0, 0.0335, 0.0345, F], [ax, 0.945, 0, 0.0262, 0.0288, F], [ax, 0.912, 0, 0.0228, 0.0278, F, 0.5, H], [ax, 0.895, 0.001, 0.0195, 0.0255, H]].map((r) => { r[3] *= lg; r[4] *= lg; return r; }), armC, { seg: 20, sm: 3, def: armDef, rough: long ? ROUGH.cloth : ROUGH.skin, tint: long ? undefined : (a, y) => 1 - 0.32 * smooth((y - 1.215) / 0.05) });
+    const armC = long && !comp ? slv : sk, lg = long && !comp ? 1.17 : 1, armDef = long && !comp ? (a, y) => fold(a, y, 1.6) : (a, y) => 1 + 0.07 * gs(y - 1.255, 0.05) * clamp(Math.sin(a)) + 0.06 * gs(y - 1.285, 0.05) * clamp(-Math.sin(a)) + 0.07 * gs(y - 1.075, 0.04) * clamp(out(a)) - 0.05 * gs(y - 1.155, 0.02) * clamp(Math.sin(a)) + 0.05 * gs(y - 1.155, 0.016) * clamp(-Math.sin(a) * 1.5 - 0.5);
+    if (comp) { // manga comprida do uniforme: solta no braço e com punho
+      const cf = { seg: 24, rough: ROUGH.cloth };
+      M.loft([[ax, 0.942, 0, 0.0365, 0.0405, F], [ax, 0.94, 0, 0.039, 0.0425, F], [ax, 0.914, 0, 0.036, 0.0405, F, 0.7, H], [ax, 0.912, 0, 0.031, 0.036, F, 0.7, H]], trim, { ...cf, sm: 2 });
+    }
+    M.loft([[ax, 1.31, 0, 0.049, 0.053, A], [ax, 1.25, 0, 0.0455, 0.0505, A], [ax, 1.19, 0, 0.0405, 0.044, A, 0.92, F], [ax, 1.155, 0, 0.0385, 0.0405, A, 0.5, F], [ax, 1.115, 0, 0.041, 0.0425, F, 0.92, A], [ax, 1.065, 0, 0.0405, 0.0415, F], [ax, 1.0, 0, 0.0335, 0.0345, F], [ax, 0.945, 0, 0.0262, 0.0288, F], [ax, 0.912, 0, 0.0228, 0.0278, F, 0.5, H], [ax, 0.895, 0.001, 0.0195, 0.0255, H]].map((r) => { r[3] *= lg; r[4] *= lg; return r; }), armC, { seg: 20, sm: 3, def: armDef, rough: long && !comp ? ROUGH.cloth : ROUGH.skin, tint: long && !comp ? undefined : (a, y) => 1 - 0.32 * smooth((y - 1.215) / 0.05) });
     if (look.extra === 'wrist') M.loft([[ax, 0.985, 0, 0.034, 0.0355, F], [ax, 0.975, 0, 0.0368, 0.0382, F], [ax, 0.938, 0, 0.034, 0.0362, F], [ax, 0.928, 0, 0.03, 0.032, F]], look.accC || '#ffffff', { seg: 18, sm: lod ? 2 : 5, rough: 0.95, def: (a, y) => 1 + 0.008 * Math.sin(y * 1400), tint: (a, y) => (Math.abs(y - 0.957) < 0.005 ? 0.45 : 1) });
     if (look.extra === 'captain' && s === 'L') { // braçadeira em cor que contrasta com a manga, com o C
       const a = rgb(slv), y = rgb('#ffd21f'), near = Math.hypot(a[0] - y[0], a[1] - y[1], a[2] - y[2]) < 0.45, bc = near ? '#c8202b' : '#ffd21f', ink = near ? '#ffffff' : '#14161c', d = (a, y) => fold(a, y, 0.5);
       M.loft([[ax, 1.349, 0, 0.069, 0.0735, A], [ax, 1.343, 0, 0.0722, 0.0765, A], [ax, 1.283, 0, 0.0715, 0.0755, A], [ax, 1.277, 0, 0.0685, 0.0725, A]], bc, { seg: 26, rough: ROUGH.cloth, def: d });
       for (const y of [1.3395, 1.2865]) M.loft([[ax, y + 0.0028, 0, 0.0726, 0.0768, A], [ax, y - 0.0028, 0, 0.0724, 0.0766, A]], ink, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: d });
-      M.rigid(new THREE.TorusGeometry(0.0135, 0.0036, 6, 22, PI * 1.45), ink, A, ax + g * 0.0725, 1.313, 0.004, 1, 1.15, 0.6, 0, g * PI / 2, PI * 0.275, ROUGH.cloth);
+      M.rigid(new THREE.TorusGeometry(0.0135, 0.0036, 6, 22, PI * 1.45), ink, A, (([x, , , r]) => x + g * r)(fitR([ax, 1.313, 0, 0.0725, 0.076, A])), 1.313, 0.004, 1, 1.15, 0.6, 0, g * PI / 2, PI * 0.275, ROUGH.cloth);
     }
     if (kit.gloves) { // luva de goleiro: munhequeira, dorso acolchoado e dedos
       const gl = kit.gloves, z = 0.004, ga = { rough: ROUGH.glove, seg: 12, sm: 2 };
@@ -376,26 +414,42 @@ export function bodyGeo(look, kit, lod) {
     const shR = [[lx * 0.9, 0.95, 0, 0.072, 0.098, 'hips'], [lx * 0.96, 0.9, 0, 0.087, 0.107, 'hips', 0.45, T], [lx * 1.01, 0.838, 0, 0.1005, 0.1155, T, 0.85, 'hips'], [lx * 1.04, 0.74, 0.001, 0.1025, 0.1125, T], [lx * 1.07, 0.632, 0.003, 0.1065, 0.114, T]];
     M.loft(shR, sh, { seg: 32, ex: 2.15, sm: 4, def: shDef, dark: 0.12, rough: 0.72, tint: (a, y) => 1 - 0.34 * clamp(-out(a)) * smooth((y - 0.66) / 0.1) });
     M.loft([[lx * 1.067, 0.65, 0.003, 0.1075, 0.115, T], [lx * 1.07, 0.6305, 0.003, 0.1085, 0.116, T], [lx * 1.07, 0.6295, 0.003, 0.104, 0.1115, T]], side, { seg: 32, ex: 2.15, capA: false, capB: false, def: shDef, rough: 0.72 });
-    if (!lod) { const st = []; for (const r of shR.slice(1)) st.push([r[0] + g * (r[3] - 0.0035), r[1] - (r[1] < 0.64 ? -0.004 : 0), r[2], 0.0062, 0.017, ...r.slice(5)]); M.loft(st, side, { seg: 12, sm: 4, ex: 3, rough: 0.72, def: (a, y) => 1 + 0.02 * Math.sin(y * 60) }); }
+    if (!lod) { const st = []; for (const r of shR.slice(1).map(fitR)) st.push([r[0] + g * (r[3] - 0.0035), r[1] - (r[1] < 0.64 ? -0.004 : 0), r[2], 0.0062, 0.017, ...r.slice(5)]); M.loft(st, side, { raw: true, seg: 12, sm: 4, ex: 3, rough: 0.72, def: (a, y) => 1 + 0.02 * Math.sin(y * 60) }); }
     // meião canelado com caneleira e dobra
     const so = kit.socks, sb = kit.sockB || mix(so, '#ffffff', 0.6), rib = (a) => 1 + (lod ? 0 : 0.006 * Math.sin(a * 16));
     M.loft([[lx, 0.442, -0.002, 0.0555, 0.0585, N], [lx, 0.395, -0.009, 0.0592, 0.0635, N], [lx, 0.335, -0.0125, 0.0588, 0.064, N], [lx, 0.265, -0.0095, 0.0515, 0.0555, N], [lx, 0.19, -0.004, 0.0425, 0.0465, N], [lx, 0.135, -0.003, 0.0365, 0.0415, N, 0.85, O], [lx, 0.112, -0.004, 0.035, 0.0415, N, 0.5, O], [lx, 0.085, -0.004, 0.031, 0.038, O]], so, { seg: 32, sm: 4, rough: ROUGH.sock, def: (a, y) => rib(a) * (1 + 0.07 * gs(y - 0.355, 0.055) * bk(a) * gs(Math.abs(Math.cos(a)) - 0.45, 0.35) + 0.035 * gs(y - 0.27, 0.075) * gs(Math.cos(a), 0.6) * fr(a) + 0.03 * gs(y - 0.105, 0.012) * gs(Math.abs(Math.cos(a)) - 1, 0.3) + 0.012 * Math.sin(y * 190) * clamp((0.2 - y) / 0.08)), tint: (a, y) => 1 - 0.18 * clamp((0.15 - y) / 0.06) });
     M.loft([[lx, 0.45, -0.001, 0.0535, 0.0565, N], [lx, 0.4475, -0.001, 0.0592, 0.0622, N], [lx, 0.424, -0.005, 0.0605, 0.0645, N], [lx, 0.402, -0.008, 0.0612, 0.0655, N], [lx, 0.399, -0.008, 0.0585, 0.063, N]], sb, { seg: 32, sm: 2, rough: ROUGH.sock, def: rib });
     if (!lod) M.loft([[lx, 0.388, -0.0095, 0.06, 0.0645, N], [lx, 0.376, -0.0105, 0.0602, 0.0648, N]], sb, { seg: 32, rough: ROUGH.sock, def: (a, y) => rib(a) * (1.004 + 0.07 * gs(y - 0.355, 0.055) * bk(a) * gs(Math.abs(Math.cos(a)) - 0.45, 0.35)), capA: false, capB: false });
     // chuteira: cabedal, boca, língua, cadarço, faixa, solado e travas
-    const bt = kit.boots || { a: '#18181b', b: '#ffffff' }, bo = { axis: 'z', rough: ROUGH.boot }, bx = (z) => lx + g * 0.006 * smooth((z - 0.02) / 0.1);
+    const bt = kit.boots || { a: '#18181b', b: '#ffffff' }, lace = kit.lace || bt.b, bo = { axis: 'z', rough: ROUGH.boot }, bx = (z) => lx + g * 0.006 * smooth((z - 0.02) / 0.1);
     M.loft([[lx, 0.052, -0.083, 0.014, 0.018, O], [lx, 0.056, -0.077, 0.0285, 0.0345, O], [lx, 0.0605, -0.055, 0.0365, 0.0455, O], [lx, 0.0615, -0.02, 0.0375, 0.0495, O], [bx(0.02), 0.057, 0.02, 0.0385, 0.0455, O], [bx(0.06), 0.049, 0.06, 0.0425, 0.0375, O], [bx(0.1), 0.0415, 0.1, 0.0455, 0.0305, O], [bx(0.14), 0.0365, 0.14, 0.0425, 0.0255, O], [bx(0.172), 0.0335, 0.172, 0.0325, 0.0205, O], [bx(0.19), 0.032, 0.19, 0.0175, 0.0135, O]], bt.a, { ...bo, seg: 22, ex: 2.35, sm: 3, tint: (a, z) => 1 - 0.3 * clamp(-Math.sin(a) - 0.3) });
     M.loft([[lx, 0.07, -0.012, 0.0365, 0.05, O], [lx, 0.09, -0.01, 0.038, 0.0495, O], [lx, 0.108, -0.007, 0.0385, 0.0485, O, 0.85, N], [lx, 0.118, -0.006, 0.0395, 0.0485, O, 0.7, N], [lx, 0.1195, -0.006, 0.0365, 0.045, O, 0.7, N]], mix(bt.a, bt.b, 0.18), { seg: 22, sm: 2, rough: 0.8 });
     M.loft([[lx, 0.0165, -0.086, 0.021, 0.0065, O], [lx, 0.0165, -0.07, 0.032, 0.0078, O], [lx, 0.0165, -0.02, 0.033, 0.0075, O], [bx(0.05), 0.0165, 0.05, 0.0405, 0.0078, O], [bx(0.11), 0.0165, 0.11, 0.0475, 0.0078, O], [bx(0.16), 0.0175, 0.16, 0.0385, 0.0075, O], [bx(0.192), 0.0195, 0.192, 0.0185, 0.0065, O]], bt.b, { ...bo, seg: 16, ex: 3, sm: 2 });
     if (!lod) {
-      for (let i = 0; i < 5; i++) { const z = 0.024 + i * 0.0165, y = 0.1015 - i * 0.0072 - (i > 2 ? (i - 2) * 0.0008 : 0); M.rigid(new THREE.CapsuleGeometry(0.0022, 0.03 - i * 0.002, 2, 6), bt.b, O, bx(z), y, z, 1, 1, 1, 0.4, 0.12 * (i % 2 ? 1 : -1), PI / 2, 0.8); }
-      for (const q of [-1, 1]) { M.rigid(new THREE.TorusGeometry(0.009, 0.0016, 5, 12), bt.b, O, lx + q * 0.009, 0.1065, 0.016, 1, 0.6, 1, -0.9, 0, q * 0.3, 0.8); M.loft([[lx + q * 0.0025, 0.058, -0.03, 0.0372, 0.007, O], [bx(0.0) + q * 0.0032, 0.056, 0.0, 0.0373, 0.0135, O], [bx(0.035) + q * 0.0032, 0.05, 0.035, 0.0385, 0.0115, O], [bx(0.07) + q * 0.003, 0.036, 0.07, 0.0415, 0.0045, O]], bt.b, { ...bo, seg: 12, ex: 3, sm: 2 }); }
+      for (let i = 0; i < 5; i++) { const z = 0.024 + i * 0.0165, y = 0.1015 - i * 0.0072 - (i > 2 ? (i - 2) * 0.0008 : 0); M.rigid(new THREE.CapsuleGeometry(0.0022, 0.03 - i * 0.002, 2, 6), lace, O, bx(z), y, z, 1, 1, 1, 0.4, 0.12 * (i % 2 ? 1 : -1), PI / 2, 0.8); }
+      for (const q of [-1, 1]) { M.rigid(new THREE.TorusGeometry(0.009, 0.0016, 5, 12), lace, O, lx + q * 0.009, 0.1065, 0.016, 1, 0.6, 1, -0.9, 0, q * 0.3, 0.8); M.loft([[lx + q * 0.0025, 0.058, -0.03, 0.0372, 0.007, O], [bx(0.0) + q * 0.0032, 0.056, 0.0, 0.0373, 0.0135, O], [bx(0.035) + q * 0.0032, 0.05, 0.035, 0.0385, 0.0115, O], [bx(0.07) + q * 0.003, 0.036, 0.07, 0.0415, 0.0045, O]], bt.b, { ...bo, seg: 12, ex: 3, sm: 2 }); }
       for (const [x, z] of [[-0.02, -0.062], [0.02, -0.062], [-0.02, -0.03], [0.02, -0.03], [-0.028, 0.065], [0.03, 0.065], [-0.03, 0.105], [0.034, 0.105], [-0.018, 0.145], [0.024, 0.145]]) M.rigid(new THREE.CylinderGeometry(0.0062, 0.0045, 0.012, 7), mix(bt.b, '#808080', 0.25), O, lx + g * x + (z > 0 ? g * 0.004 : 0), 0.0065, z);
     }
   }
   M.loft([[0, 0.975, 0, 0.161, 0.117, 'hips'], [0, 0.93, 0, 0.17, 0.121, 'hips'], [0, 0.88, 0, 0.158, 0.117, 'hips'], [0, 0.84, 0, 0.11, 0.1, 'hips'], [0, 0.815, 0, 0.05, 0.07, 'hips']], kit.shorts, { seg: 28, ex: 2.3, sm: 2, rough: 0.72, tint: (a, y) => 1 - 0.35 * smooth((0.89 - y) / 0.06) });
   void skinD; return M.geo();
 }
+// Golas V, polo e padre. O recorte da gola V e a carcela são pintados na textura da camisa
+function gola(M, kit, col, fit, lod) {
+  const T = kit.collar; if (!T || T === 'redonda') return; const nk = fit([0, 1.51, 0, 1, 1, 'neck'])[3], N = lod ? 20 : 56, C = [1, 1, 1];
+  const faixa = (gap, prof, c) => M.rigid(grid(N, prof.length - 1, (u, w) => { const a = lerp(gap, PI * 2 - gap, u), [r, y, tip = 0, z = 0] = prof[Math.round(w * (prof.length - 1))], f = Math.pow(clamp((Math.cos(a) + 0.1) / 1.1), 2.2); return [Math.sin(a) * (0.0665 + r) * nk, y - tip * f, -0.013 + Math.cos(a) * (0.063 + r * 0.95) * nk + z * f, C, 0]; }), c, 'chest', 0, 0, 0, 1, 1, 1, 0, 0, 0, ROUGH.cloth);
+  if (T === 'v') faixa(0.42, [[-0.004, 1.513], [0.001, 1.518], [0.006, 1.512, 0.004], [0.0125, 1.5, 0.01], [0.0135, 1.493, 0.014]], col);
+  if (T === 'padre') faixa(0.09, [[-0.006, 1.512], [-0.007, 1.533], [-0.004, 1.536], [0.0005, 1.532], [0.0065, 1.507], [0.0125, 1.495]], col);
+  if (T === 'polo') { faixa(0.1, [[-0.007, 1.508], [-0.007, 1.53], [-0.003, 1.535], [0.003, 1.531], [0.004, 1.51]], mix(col, '#000000', 0.14)); faixa(0.16, [[-0.004, 1.5345], [0.002, 1.536], [0.009, 1.529, 0.002, 0.001], [0.021, 1.514, 0.014, 0.006], [0.031, 1.5025, 0.034, 0.011], [0.033, 1.4985, 0.04, 0.0135], [0.0305, 1.4985, 0.038, 0.01]], col); }
+}
+// Tatuagem: película sobre o braço, com a arte em textura. lados: 'L', 'R' ou 'LR'
+export function tatGeo(look, lados) {
+  const M = new Mesher(0); M.fit = fitOf(look);
+  for (const s of lados) { const g = s === 'L' ? 1 : -1, ax = g * 0.205, A = 'arm' + s, F = 'fore' + s, out = (a) => g * Math.cos(a), R = [[ax, 1.31, 0, 0.049, 0.053, A], [ax, 1.25, 0, 0.0455, 0.0505, A], [ax, 1.19, 0, 0.0405, 0.044, A, 0.92, F], [ax, 1.155, 0, 0.0385, 0.0405, A, 0.5, F], [ax, 1.115, 0, 0.041, 0.0425, F, 0.92, A], [ax, 1.065, 0, 0.0405, 0.0415, F], [ax, 1.0, 0, 0.0335, 0.0345, F], [ax, 0.945, 0, 0.0262, 0.0288, F], [ax, 0.912, 0, 0.0228, 0.0278, F, 0.5, 'hand' + s]];
+    M.loft(R.map((r) => { const q = r.slice(); q[3] += 0.0005; q[4] += 0.0005; return q; }), '#ffffff', { seg: 20, sm: 3, capA: false, capB: false, v: [0.912, 1.31], def: (a, y) => 1 + 0.07 * gs(y - 1.255, 0.05) * clamp(Math.sin(a)) + 0.06 * gs(y - 1.285, 0.05) * clamp(-Math.sin(a)) + 0.07 * gs(y - 1.075, 0.04) * clamp(out(a)) - 0.05 * gs(y - 1.155, 0.02) * clamp(Math.sin(a)) + 0.05 * gs(y - 1.155, 0.016) * clamp(-Math.sin(a) * 1.5 - 0.5) }); }
+  return M.geo();
+}
+export function tatMat(map) { const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.5 }); m.onBeforeCompile = patchChar; return m; }
 
 // ───── materiais ─────
 let bumpT = null; // relevo de tecido: dobras largas e trama fina

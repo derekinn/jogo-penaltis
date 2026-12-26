@@ -27,6 +27,18 @@ Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mj
 
 `node test/nuvem.mjs codigo|dois|rede|apagar` testa a nuvem com um servidor de mentira; com `real` no fim, usa o Supabase e apaga o que criou.
 
+## Personalização
+
+O vestiário tem dez abas. As opções ficam em `SHOP` (`src/data.js`), e o que o jogador veste, em `equip` (`src/store.js`).
+
+- **Rosto e corpo:** `src/body.js` esculpe tudo a partir de tabelas: `FACES`, `NOSES`, `LIPS`, `BROWS` e `BUILDS` (porte). A altura é a escala do boneco, não o comprimento dos ossos.
+- **Uniforme:** gola, manga e cor da manga. Toda lista de cores termina com a paleta livre do aparelho (`paletas()` em `src/ui.js`).
+- **Escudo do clube:** desenhado em `src/escudo.js`. Aparece na camisa, no placar e, quando o clube tem nome, numa placa do estádio (`World.placa`).
+- **Tatuagens:** a arte está em `TAT` (`src/tex.js`) e vai numa película sobre o braço (`tatGeo`).
+- **Em campo:** postura e corrida (`STANCE` e `CORRE` em `src/human.js`) só mudam a animação. O tempo até a bola e a física do chute são os mesmos.
+
+Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item de `SHOP` nem cor, de uma regra em `limpo()`, que confere o que vem da nuvem. Teste: `node test/personaliza.mjs telas|uso|placar|corrida|tudo [WxH]`.
+
 ## Desafio do dia
 
 Cinco cobranças que saem da data (`src/dia.js`), iguais para todo mundo e com uma tentativa só. Cada dia da semana tem um tema, e o dia vira à meia-noite de Brasília. Não usa o banco: o histórico e a sequência ficam no progresso do jogador. Mudar o sorteio ou os temas muda o desafio do dia atual. O link `/#dia` abre a tela.
