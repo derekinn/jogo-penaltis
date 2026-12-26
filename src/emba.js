@@ -41,7 +41,8 @@ export class Emba {
   // de 0 (longe) a 1 (hora de bater), para o aro na tela
   perto() { return this.vy > 0 && this.chega() > 0.42 ? 0 : clamp(1 - this.chega() / 0.42); }
 }
+// v: os recordes recomeçaram quando o jogo ficou mais difícil; recorde guardado sem v: 2 é da versão fácil e não conta
 export const embaixada = {
-  s() { return store.s.emba || { rec: 0, n: 0 }; },
+  s() { const t = store.s.emba; return { rec: t?.v === 2 ? t.rec : 0, n: t?.n || 0, v: 2 }; },
   fim(n) { const t = (store.s.emba = this.s()), novo = n > t.rec; t.rec = Math.max(t.rec, n); t.n += n; return novo; },
 };

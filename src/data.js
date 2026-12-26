@@ -140,5 +140,5 @@ export const ACHIEVEMENTS = [
   { id: 'a21', name: 'Lenda da gaveta', desc: 'Complete os 48 desafios', p: (s, st) => [Object.keys(st.challenges).length, 48], c: 2500 },
   { id: 'a22', name: 'Caçador de estrelas', desc: 'Junte 100 estrelas nos desafios', p: (s, st) => [Object.values(st.challenges).reduce((a, v) => a + v, 0), 100], c: 1200 },
   { id: 'a23', name: 'Casca grossa', desc: 'Passe da rodada 15 na Sobrevivência', p: (s, st) => [st.sobre?.rec || 0, 15], c: 800 },
-  { id: 'a24', name: 'Dono da bola', desc: 'Faça 50 embaixadinhas sem deixar cair', p: (s, st) => [st.emba?.rec || 0, 50], c: 500 },
+  { id: 'a24', name: 'Dono da bola', desc: 'Faça 50 embaixadinhas sem deixar cair', p: (s, st) => [st.emba?.v === 2 ? st.emba.rec : 0, 50], c: 500 },
 ];

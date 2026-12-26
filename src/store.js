@@ -47,7 +47,7 @@ export const store = {
     }
     if (x.trave) { const T = obj(x.trave); o.trave = { n: int(T.n, 0, 0, 1e6), rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8) }; }
     if (x.sobre) { const T = obj(x.sobre); o.sobre = { rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8), n: int(T.n, 0, 0, 1e6) }; }
-    if (x.emba) { const T = obj(x.emba); o.emba = { rec: int(T.rec, 0, 0, 1e5), n: int(T.n, 0, 0, 1e8) }; }
+    if (x.emba) { const T = obj(x.emba); o.emba = { rec: int(T.rec, 0, 0, 1e5), n: int(T.n, 0, 0, 1e8), ...(T.v === 2 && { v: 2 }) }; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },

@@ -7,7 +7,11 @@ const CARTAO = 1700, SITE = 'golnagaveta.vercel.app';
 // MP4 com H.264 primeiro: é o que o WhatsApp e o Instagram aceitam
 const TIPOS = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 export const tipoVideo = () => (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream ? '' : TIPOS.find((t) => MediaRecorder.isTypeSupported(t)) || '');
-const letra = (px, larg = 'extra-condensed', peso = 800) => `${peso} ${larg} ${px}px Saira, "Arial Narrow", Arial, sans-serif`;
+const fonte = (px, larg, peso) => `${peso} ${larg} ${px}px Saira, "Arial Narrow", Arial, sans-serif`;
+// O Safari ignora a largura da letra no canvas e escreve tudo mais largo. Aqui o texto é espremido até a largura certa, e nunca passa de max
+const LARG = { 'extra-condensed': 0.76, condensed: 0.88 };
+function mede(x, t, px, larg, peso, max) { x.font = fonte(px, 'normal', peso); const n = x.measureText(t).width; x.font = fonte(px, larg, peso); const w = x.measureText(t).width, k = w > n * 0.97 ? LARG[larg] : 1; return { w: Math.min(w * k, max), k: Math.min(k, max / w) }; }
+function escreve(x, t, cx, y, px, larg = 'extra-condensed', peso = 800, max = 1e4) { const m = mede(x, t, px, larg, peso, max); x.save(); x.translate(cx, y); x.scale(m.k, 1); x.fillText(t, 0, 0); x.restore(); return m.w; }
 
 export class Gravador {
   constructor(fonte, { titulo, linha }) {
@@ -28,15 +32,15 @@ export class Gravador {
     if (this.fim) this.cartao(x, W, H, (performance.now() - this.fim) / 1000); if (!this.ligado) this.liga();
   }
   placa(x, W, H) {
-    const m = 40, b = H - (H > W ? 150 : 56); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = letra(76); const a = x.measureText(this.titulo).width; let px = 34; x.font = letra(px, 'condensed', 650); while (px > 20 && x.measureText(this.linha).width > W - m * 2 - 48) x.font = letra(--px, 'condensed', 650);
-    const l = x.measureText(this.linha).width; x.fillStyle = '#ffd21f'; x.fillRect(m, b - 148, a + 48, 92); x.fillStyle = '#1533b5'; x.fillRect(m, b - 56, l + 48, 56); x.fillStyle = '#fff'; x.fillText(this.linha, m + 24, b - 17); x.font = letra(76); x.fillStyle = '#0b1445'; x.fillText(this.titulo, m + 24, b - 76);
-    x.font = letra(46); x.textAlign = 'right'; const y = H > W ? 130 : 78, n = x.measureText('Na gaveta').width; x.fillStyle = '#1533b5'; x.fillRect(W - m - n - 36, y - 50, n + 36, 68); x.fillStyle = '#fff'; x.fillText('Na gaveta', W - m - 18, y);
+    const m = 40, b = H - (H > W ? 150 : 56), max = W - m * 2 - 48, a = mede(x, this.titulo, 76, 'extra-condensed', 800, max).w, l = mede(x, this.linha, 34, 'condensed', 650, max).w; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+    x.fillStyle = '#ffd21f'; x.fillRect(m, b - 148, a + 48, 92); x.fillStyle = '#1533b5'; x.fillRect(m, b - 56, l + 48, 56); x.fillStyle = '#fff'; escreve(x, this.linha, m + 24, b - 17, 34, 'condensed', 650, max); x.fillStyle = '#0b1445'; escreve(x, this.titulo, m + 24, b - 76, 76, 'extra-condensed', 800, max);
+    x.textAlign = 'right'; const y = H > W ? 130 : 78, n = mede(x, 'Na gaveta', 46, 'extra-condensed', 800, max).w; x.fillStyle = '#1533b5'; x.fillRect(W - m - n - 36, y - 50, n + 36, 68); x.fillStyle = '#fff'; escreve(x, 'Na gaveta', W - m - 18, y, 46);
   }
   // fecho do vídeo: o azul do jogo entra inclinado, com o nome e o endereço
   cartao(x, W, H, t) {
     const e = smooth(clamp(t / 0.35)), d = W * 0.24, r = -d + (W + d) * e; x.fillStyle = '#1533b5'; x.beginPath(); x.moveTo(0, 0); x.lineTo(r + d, 0); x.lineTo(r, H); x.lineTo(0, H); x.fill(); const a = clamp((t - 0.3) / 0.2); if (!a) return;
-    x.globalAlpha = a; x.textAlign = 'center'; const s = Math.min(W, H * 0.9) / 720, cx = W / 2, cy = H / 2; x.fillStyle = '#fff'; x.font = letra(170 * s); x.fillText('Na gaveta', cx, cy - 10 * s); x.font = letra(48 * s, 'condensed', 650); x.fillText('Duvido você fazer igual', cx, cy + 62 * s);
-    x.font = letra(50 * s, 'condensed', 750); const l = x.measureText(SITE).width; x.fillStyle = '#ffd21f'; x.fillRect(cx - l / 2 - 28 * s, cy + 108 * s, l + 56 * s, 84 * s); x.fillStyle = '#0b1445'; x.fillText(SITE, cx, cy + 166 * s); x.globalAlpha = 1;
+    const s = Math.min(W, H * 0.9) / 720, cx = W / 2, cy = H / 2, max = W * 0.8; x.globalAlpha = a; x.textAlign = 'center'; x.fillStyle = '#fff'; escreve(x, 'Na gaveta', cx, cy - 10 * s, 170 * s, 'extra-condensed', 800, max); escreve(x, 'Duvido você fazer igual', cx, cy + 62 * s, 48 * s, 'condensed', 650, max);
+    const l = mede(x, SITE, 50 * s, 'condensed', 750, max).w; x.fillStyle = '#ffd21f'; x.fillRect(cx - l / 2 - 28 * s, cy + 108 * s, l + 56 * s, 84 * s); x.fillStyle = '#0b1445'; escreve(x, SITE, cx, cy + 166 * s, 50 * s, 'condensed', 750, max); x.globalAlpha = 1;
   }
   // mostra o cartão final e devolve o arquivo pronto, ou null
   async fecha() {
