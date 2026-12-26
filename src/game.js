@@ -16,6 +16,7 @@ import { dia } from './dia.js';
 import { estrelas } from './desafios.js';
 import { sobrevive, rodada, sorteia, aplica, VIDAS as VIDAS_S } from './sobrevive.js';
 import { CHAO, ajuda } from './emba.js';
+import { Gravador } from './video.js';
 import { travessao, fase, pontos, desvio, mede, frase, VIDAS, VOLTA } from './travessao.js';
 import { momento, antes, depois, defesa, raspou } from './narra.js';
 import { SHOTS, SHOT_IDS, Gesture, bowToSpin, quality, spread, buildShot, applyError, aiShot } from './shots.js';
@@ -44,7 +45,7 @@ export class Game {
   gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.me?.h.dress(this.myLook(), this.myKit()); } this.gfx(); this.applyEnv(); this.resize(); }
   adapt(dt) { // reduz resolução e detalhes se o aparelho não acompanhar
-    if (store.s.set.quality !== 'auto' || document.hidden) return; const f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 70) return; const fps = f.n / f.t; f.n = f.t = 0;
+    if (store.s.set.quality !== 'auto' || document.hidden || this.grava) return; const f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 70) return; const fps = f.n / f.t; f.n = f.t = 0;
     if (fps < 42 && this.pr > 0.6) { this.pr = Math.max(0.6, this.pr * 0.82); this.resize(); } else if (fps < 34 && this.tier !== 'low') { this.next = this.tier === 'high' ? 'med' : 'low'; } else if (fps > 57 && this.pr < 1 && !this.up) { this.up = true; this.pr = Math.min(1, this.pr * 1.12); this.resize(); }
     if (this.next && (this.phase === 'aim' || this.phase === 'menu') && !this.g) { const n = this.next; this.next = null; this.setTier(n); }
   }
@@ -352,7 +353,7 @@ export class Game {
   after(skip) {
     const s = this.ses, k = this.k; if (!s || this.phase !== 'result') return; const def = this.defTurn, rs = store.s.set.replay;
     if (!skip && !def && !this.replayed && (rs === 'always' || (rs === 'best' && k?.goal && (k.big || k.gaveta || k.under)))) { this.replayed = true; return this.startReplay(true); }
-    this.replayed = false; this.last = this.rec; this.lastDef = def; this.meta = { bp: this.bp, yaw: this.me.yaw, wall: this.wall, k: this.okId }; if (s.kind === 'pen') s.over = this.soOver(); if (s.over) return this.end();
+    this.replayed = false; this.last = this.rec; this.lastDef = def; this.meta = { bp: this.bp, yaw: this.me.yaw, wall: this.wall, k: this.okId, info: this.legenda() }; if (!def && (k?.goal || k?.serve) && this.rec.length > 9 && (k.pts || 0) >= (s.golaco?.pts ?? -1)) s.golaco = { rec: this.rec, pts: k.pts || 0, ...this.meta }; if (s.kind === 'pen') s.over = this.soOver(); if (s.over) return this.end();
     if (s.escolha) { this.phase = 'over'; return this.ui.sbEscolhe(s, (v) => { s.escolha = null; aplica(s, v); this.ui.wipe(() => this.setup()); }); } this.ui.wipe(() => this.setup());
   }
   end() {
@@ -370,18 +371,23 @@ export class Game {
 
   // ───── replay ─────
   snap() { if (this.kt > 5) return; const b = this.ball.p, K = this.keeper, c = (v) => ({ x: v.x, y: v.y, z: v.z }); this.rec.push({ t: this.kt, b: c(b), q: this.bq.clone(), s: this.ball.scored, w: this.wall.map((m) => m.y || 0), k: { hip: c(K.hip), phi: K.phi, hl: c(K.hl), hr: c(K.hr), fl: c(K.fl), fr: c(K.fr), state: K.state, dive: K.dive && { t: K.dive.t } } }); }
-  startReplay(auto) {
-    const rec = auto ? this.rec : this.last; if (!rec || rec.length < 10) return; const d = auto ? this.defTurn : this.lastDef; if (d) return; this.rep = { rec, auto, back: this.phase, t: -0.32, end: Math.min(rec[rec.length - 1].t, (rec.find((r) => r.s)?.t ?? rec[rec.length - 1].t) + 1.1), cam: 0, side: rec[0].b.x > 0 ? -1 : 1, chase: Math.random() < 0.5 }; if (this.k && auto === undefined) this.rep.back = this.phase;
-    if (!auto && this.meta) { const m = this.meta; this.me.reset(m.bp, store.s.equip.foot, m.yaw); this.wall = m.wall; this.setWall(m.wall); this.setOppKeeper(m.k); }
+  legenda() { const k = this.k; return k && { trave: !!k.trave, titulo: k.trave ? (k.goal ? 'No travessão!' : 'Quase!') : k.goal ? (k.gaveta ? 'Na gaveta!' : k.big ? 'Golaço!' : 'Gol!') : k.serve ? 'No travessão!' : k.saved ? 'Defendeu!' : k.post ? 'Na trave!' : 'Para fora', linha: `${store.s.equip.name || 'Eu'}, ${SHOTS[k.type].name.toLowerCase()} a ${Math.round(k.kmh)} km/h` }; }
+  // gol: replay guardado do melhor gol, chamado da tela de fim
+  startReplay(auto, gol) {
+    const rec = gol ? gol.rec : auto ? this.rec : this.last; if (!rec || rec.length < 10) return; const d = !gol && (auto ? this.defTurn : this.lastDef); if (d) return; this.rep = { rec, auto, info: gol ? gol.info : auto ? this.legenda() : this.meta?.info, fim: gol && { kt: this.kt, mood: this.mood }, back: this.phase, t: -0.32, end: Math.min(rec[rec.length - 1].t, (rec.find((r) => r.s)?.t ?? rec[rec.length - 1].t) + 1.1), cam: 0, side: rec[0].b.x > 0 ? -1 : 1, chase: Math.random() < 0.5 }; if (this.k && auto === undefined) this.rep.back = this.phase;
+    if (!auto && (gol || this.meta)) { const m = gol || this.meta; this.me.reset(m.bp, store.s.equip.foot, m.yaw); this.wall = m.wall; this.setWall(m.wall); this.setOppKeeper(m.k); }
     this.ui.narra(''); this.fx.clear(); this.fx.setLock(null); this.mood = null; this.kmood = null; this.cur = null; this.go('replay'); this.show(); this.scale = 1; this.ui.phase('replay');
   }
-  endReplay() { const r = this.rep; if (!r) return; this.rep = null; this.fx.clear(); if (r.auto) { this.go('result'); this.t = 9; this.after(true); } else this.ui.wipe(() => this.setup()); }
+  gravar() { const r = this.rep; const g = r.rec.find((x) => x.s)?.t; Object.assign(r, { t: -0.32, cam: 0, som: 0, chase: false, end: g == null ? r.end : Math.min(r.end, g + 0.6) }); this.cur = null; this.grava = new Gravador(this.canvas, r.info || { titulo: 'Replay', linha: store.s.equip.name || 'Na gaveta' }); }
+  // volta à tela de fim depois do vídeo do melhor gol
+  voltaFim() { const f = this.rep?.fim; this.rep = null; this.fx.clear(); this.go('over'); this.show(); this.me.group.visible = true; this.kt = f?.kt ?? 1; this.mood = f?.mood || { id: 'triste', t: 0 }; }
+  endReplay() { const r = this.rep; if (!r) return; if (this.ui.vd) return this.ui.vdCancela(); this.rep = null; this.fx.clear(); if (r.auto) { this.go('result'); this.t = 9; this.after(true); } else this.ui.wipe(() => this.setup()); }
   runReplay(dt) {
-    if (!this.rep) return; const r = this.rep, L = r.rec, near = r.t < 0.12, last = L[L.length - 1].t, z = this.cur?.b.z ?? 9; const sp = near ? 0.3 : z < 3.5 ? 0.24 : 0.62; r.t += dt * sp; let i = 1; while (i < L.length - 1 && L[i].t < r.t) i++; const a = L[i - 1], b = L[i], k = clamp((r.t - a.t) / (b.t - a.t || 1)), m = (p, q) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), z: lerp(p.z, q.z, k) });
+    if (!this.rep) return; const r = this.rep, L = r.rec, near = r.t < 0.12, last = L[L.length - 1].t, z = this.cur?.b.z ?? 9; const sp = near ? 0.3 : z < 3.5 ? 0.24 : 0.62, para = Math.min(r.end, last), era = r.t; r.t = Math.min(r.t + dt * sp, para); if (era < 0 && r.t >= 0) sfx.kick(0.8); let i = 1; while (i < L.length - 1 && L[i].t < r.t) i++; const a = L[i - 1], b = L[i], k = clamp((r.t - a.t) / (b.t - a.t || 1)), m = (p, q) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), z: lerp(p.z, q.z, k) });
     const K = {}; for (const n of ['hip', 'hl', 'hr', 'fl', 'fr']) K[n] = m(a.k[n], b.k[n]); K.phi = lerp(a.k.phi, b.k.phi, k); K.state = a.k.state; K.dive = a.k.dive && b.k.dive ? { t: lerp(a.k.dive.t, b.k.dive.t, k) } : a.k.dive;
-    this.cur = { b: m(a.b, b.b), s: a.s }; this.bq.slerpQuaternions(a.q, b.q, k); this.wall.forEach((w, j) => { w.y = lerp(a.w[j] || 0, b.w[j] || 0, k); }); const p = this.cur.b, S = r.side;
+    this.cur = { b: m(a.b, b.b), s: a.s }; if (a.s && !r.som) { r.som = 1; sfx.net(8); sfx.cheer(0.9); } this.bq.slerpQuaternions(a.q, b.q, k); this.wall.forEach((w, j) => { w.y = lerp(a.w[j] || 0, b.w[j] || 0, k); }); const p = this.cur.b, S = r.side;
     if (near) { if (r.cam !== 1) { r.cam = 1; const q = L[0].b; this.cut(V(q.x + S * 2.6, 0.55, q.z - 2.8), V(q.x, 0.75, q.z + 0.5), 44); } } else if (p.z > 3.6 || r.chase) { if (r.cam !== 2) { r.cam = 2; this.cut(V(p.x * 0.9 + S * 0.7, p.y + 0.6, p.z + 2.9), V(p.x, p.y, p.z - 2), 48); } this.move(V(p.x * 0.96 + S * 0.7, Math.max(0.5, p.y + 0.35), Math.max(p.z + 2.6, 2.2)), V(lerp(p.x, p.x * 0.9, 0.5), p.y * 0.8 + 0.25, p.z - 3), 48, 9); } else { if (r.cam !== 3) { r.cam = 3; this.cut(V(S * 5.4, 1.5, -3.6), V(p.x, p.y, p.z), 46); } this.move(V(S * 5.2, 1.6, -3.4), V(p.x * 0.8, lerp(p.y, 1.1, 0.4), Math.max(p.z, -1)), 42, 6); }
-    this.drawActors(dt, r.t, K); if (r.t >= Math.min(r.end, last)) this.endReplay();
+    this.drawActors(dt, r.t, K); if (r.t < para || r.parado) return; if (this.grava) { r.parado = true; this.ui.vdFim(); } else this.endReplay();
   }
 
   // ───── laço principal ─────
@@ -441,6 +447,7 @@ export class Game {
     const cfg = this.phase === 'menu' && this.menuCam === 'cfg', W = this.w > this.h * 1.05; this.vx = damp(this.vx || 0, cfg && W ? -Math.min(560, this.w * 0.6) / 2 : 0, 6, dt); this.vy = damp(this.vy || 0, !W && this.phase === 'menu' && this.ui.panelOpen && ['cfg', 'stadium'].includes(this.menuCam) ? this.h * 0.32 : 0, 6, dt);
     if (Math.abs(this.vx) + Math.abs(this.vy) > 0.5) this.cam.setViewOffset(this.w, this.h, this.vx, this.vy, this.w, this.h); else if (this.cam.view?.enabled) { this.vx = this.vy = 0; this.cam.clearViewOffset(); }
     this.cam.fov = s.f; this.cam.lookAt(s.l); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); for (const o of [this.me, this.myK, this.opK, this.opp, ...this.men]) if (o && o.group.visible) o.h.contact(); this.comp ? this.comp.render() : this.r.render(this.scene, this.cam);
+    if (this.grava) { const p = this.cur?.b, z = p ? p.z : 99, b = !this.grava.bateu && z < 0.5; if (b) this.grava.bateu = true; this.grava.quadro(b); }
   }
 }
 const Q1 = new THREE.Quaternion(), A1 = new THREE.Vector3(), E1 = new THREE.Euler();

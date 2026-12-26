@@ -13,6 +13,7 @@ import { instala } from './instala.js';
 import { amigo, gols, N } from './amigo.js';
 import { telaAmigo } from './amigo-tela.js';
 import { telaDia } from './dia-tela.js';
+import { telaVideo } from './video-tela.js';
 import { telaEmba } from './emba-tela.js';
 import { telaTurma } from './turma-tela.js';
 import { turma } from './turma.js';
@@ -304,7 +305,7 @@ export class UI {
   // ajustes no meio do jogo: o jogo fica parado e voltar leva à pausa
   ajustesP() { $('#modal').hidden = true; this.mBack = null; this.ajP = true; $('#hud').hidden = true; this.setScreen(); $('#wallet').hidden = true; $('#panel button')?.focus({ preventScroll: true }); }
   ajFecha() { this.ajP = false; $('#panel').hidden = $('#wallet').hidden = true; this.panelOpen = false; $('#hud').hidden = false; this.hud(this.g); this.pauseMenu(); }
-  pause() { const g = this.g; if (!g.ses || g.phase === 'over' || this.busy) return; g.cancel(); g.paused = true; this.pauseMenu(); }
+  pause() { const g = this.g; if (this.vd) { this.vdCancela(); if (this.vd || !g.rep) return; } if (!g.ses || g.phase === 'over' || this.busy) return; g.cancel(); g.paused = true; this.pauseMenu(); }
   pauseMenu() { const s = this.g.ses, st = store.s.set; this.modal(`<h2>Jogo pausado</h2><div class="acts"><button class="btn" data-act="resume">Continuar</button>${s.kind === 'amigo' || s.kind === 'dia' ? '' : '<button class="btn alt" data-act="restart">Recomeçar</button>'}<button class="btn alt" data-act="ajustesP">Ajustes</button><button class="btn alt" data-act="help">Como jogar</button><button class="btn alt" data-act="muteP">${st.mute ? 'Ligar o som' : 'Silenciar'}</button><button class="btn alt" data-act="quit">Sair para o menu</button></div>`, () => this.resume()); void s; }
   resume() { $('#modal').hidden = true; this.mBack = null; this.g.paused = false; } muteP() { const s = store.s.set; s.mute = !s.mute; setVol({ mute: s.mute }); store.save(); this.pauseMenu(); }
   restart() { this.resume(); this.wipe(() => { $('#splash').innerHTML = ''; this.hudOn(); this.g.restart(); }); } quit() { const c = this.g.ses?.cup != null; void c; this.resume(); this.wipe(() => { this.g.quit(); this.home(); }); }
@@ -318,7 +319,7 @@ export class UI {
     if (s.kind === 'desafio') { const i = CHALLENGES.indexOf(s.ch); h = `<h2>${win ? 'Desafio completo' : 'Não foi dessa vez'}</h2>${win ? stars(s.stars) : `<p>${s.ch.desc} Você fez ${s.got} de ${s.ch.need}.</p>`}`; h += this.premioFim(s); if (win && CHALLENGES[i + 1]) next = `<button class="btn" data-act="playCh" data-v="${i + 1}">Próximo: ${CHALLENGES[i + 1].name}</button>`; }
     if (s.kind === 'amigo') return setTimeout(() => { if (g.phase === 'over') this.amOver(g, gain); }, 900);
     if (s.kind === 'dia') return setTimeout(() => { if (g.phase === 'over') this.diaOver(g, gain); }, 900);
-    const again = s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}<div class="acts">${s.kind === 'trave' ? again + next : next + again}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, 900);
+    const again = s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}<div class="acts">${s.kind === 'trave' ? again + next : next + again}${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, 900);
   }
   again() { this.wipe(() => { this.hudOn(); this.g.fresh = true; this.g.restart(); }); } nextCup() { this.sel.mode = 'copa'; this.playPen(); }
 
@@ -386,7 +387,7 @@ export class UI {
     if (e.key === 'Escape') { e.preventDefault(); if (typing) document.activeElement.blur(); else if (!$('#modal').hidden) this.mBack?.(); else if (this.ajP) this.ajFecha(); else if (g.ses && !this.edSes) this.pause(); else if (this.stack.length) { sfx.back(); this.back(); } return; } if (typing) return;
     const play = g.ses && !this.edSes && !this.ajP && $('#modal').hidden, k = e.key.toLowerCase(); if (g.em && $('#modal').hidden && k === ' ') { e.preventDefault(); if (!e.repeat) this.emToca(); return; }
     if (play) {
-      if (/^[1-6]$/.test(k) && g.phase === 'aim') this.shot(SHOT_IDS[+k - 1]); if (k === 'r') this.replay(); if (k === 'f') this.foot(); if (k === 'c') g.resetView(); const A = { ArrowLeft: [-0.09, 0], ArrowRight: [0.09, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07], '+': [0, 0, 0.9], '=': [0, 0, 0.9], '-': [0, 0, 1.11] }[e.key]; if (A && g.phase === 'aim') { e.preventDefault(); g.turn(...A, ...(A.length < 3 ? [1] : []), 8); } if (k === ' ' || k === 'enter') { if (g.phase === 'replay') { e.preventDefault(); g.endReplay(); } else if (g.phase === 'result' && g.t > 0.5) { e.preventDefault(); g.after(true); } }
+      if (/^[1-6]$/.test(k) && g.phase === 'aim') this.shot(SHOT_IDS[+k - 1]); if (k === 'r') this.replay(); if (k === 'f') this.foot(); if (k === 'c') g.resetView(); const A = { ArrowLeft: [-0.09, 0], ArrowRight: [0.09, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07], '+': [0, 0, 0.9], '=': [0, 0, 0.9], '-': [0, 0, 1.11] }[e.key]; if (A && g.phase === 'aim') { e.preventDefault(); g.turn(...A, ...(A.length < 3 ? [1] : []), 8); } if (k === ' ' || k === 'enter') { if (g.phase === 'replay' && !document.activeElement?.closest('#rep')) { e.preventDefault(); g.endReplay(); } else if (g.phase === 'result' && g.t > 0.5) { e.preventDefault(); g.after(true); } }
       const d = { w: [0, 0.2], s: [0, -0.2], a: [-0.2, 0], d: [0.2, 0] }[k]; if (d && g.phase === 'aim') { let x = g.contact.x + d[0], y = g.contact.y + d[1]; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.contactSet(Math.abs(x) < 0.05 ? 0 : x, Math.abs(y) < 0.05 ? 0 : y); } return;
     }
     const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!D || (document.activeElement?.type === 'range' && D[0])) return; e.preventDefault();
@@ -394,4 +395,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaDesafios, telaTurma, telaEmba);
+Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaDesafios, telaTurma, telaEmba, telaVideo);

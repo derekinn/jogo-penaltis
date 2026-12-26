@@ -31,7 +31,7 @@ export const telaDia = {
   diaBate() { const d = dia.hoje(); if (dia.feito(d)) return this.diaScreen(); this.play({ kind: 'dia', dd: doDia(d) }); },
   diaOver(g, ganho) {
     const s = g.ses, d = s.dd.d, q = dia.seq(d), am = doDia(somaDias(d, 1));
-    this.modal(`<h2>${['Hoje não entrou', 'Um para contar', 'Dois na conta', 'Bom resultado', 'Que dia!', 'Dia perfeito!'][s.goals]}</h2><div class="res"><b>${s.goals} de ${N}</b>${bolas(s.eu)}<span>${fmt(s.points)} pontos</span></div>${ganho}<p>${q > 1 ? `${dias(q)} seguidos. ` : ''}Amanhã: ${am.nome}.${q > 1 ? '' : ' Volte para começar uma sequência.'}</p>${this.tuDia()}<div class="acts"><button class="btn" data-act="diaManda" data-v="${d}">Mandar o resultado</button><button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), true); this.tuDepois();
+    this.modal(`<h2>${['Hoje não entrou', 'Um para contar', 'Dois na conta', 'Bom resultado', 'Que dia!', 'Dia perfeito!'][s.goals]}</h2><div class="res"><b>${s.goals} de ${N}</b>${bolas(s.eu)}<span>${fmt(s.points)} pontos</span></div>${ganho}<p>${q > 1 ? `${dias(q)} seguidos. ` : ''}Amanhã: ${am.nome}.${q > 1 ? '' : ' Volte para começar uma sequência.'}</p>${this.tuDia()}<div class="acts"><button class="btn" data-act="diaManda" data-v="${d}">Mandar o resultado</button>${this.vdBotao()}<button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), true); this.tuDepois();
   },
   diaManda(d, b) {
     const f = dia.feito(d), q = dia.seq(d); if (!f) return;

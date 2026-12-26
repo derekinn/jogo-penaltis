@@ -1,13 +1,13 @@
 // Áudio 100% sintetizado com Web Audio API.
 import { rand, clamp } from './util.js';
-let C = null, bus = {}, noise = null, vol = { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, mute: false, silent: true }, amb = null, mus = null, batida = 0, clima = 0.05;
+let C = null, saida = null, bus = {}, noise = null, vol = { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, mute: false, silent: true }, amb = null, mus = null, batida = 0, clima = 0.05;
 
 // iPhone: sem isto, a chave de silencioso do aparelho cala o jogo inteiro
 function sessao() { const S = navigator.audioSession; if (S) try { S.type = vol.mute || !vol.silent ? 'ambient' : 'playback'; } catch { /* navegador antigo */ } }
 function init() {
   if (C) return; sessao(); const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   try { C = new A(); } catch { return; }
-  const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(C.destination);
+  const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(C.destination); saida = cp;
   bus.master = C.createGain(); bus.master.connect(cp); for (const k of ['sfx', 'crowd', 'music']) { bus[k] = C.createGain(); bus[k].connect(bus.master); }
   noise = C.createBuffer(1, C.sampleRate * 4, C.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * 0.6 + w * 0.4; d[i] = b * 1.4; }
   apply(); ambience(); if (music.on) music.start();
@@ -22,6 +22,8 @@ export function unlock() {
 }
 for (const e of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, unlock, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!C) return; pedido = 0; try { if (document.hidden) C.suspend().catch(() => {}); else { conferir = true; C.resume().catch(() => {}); } } catch { /* o próximo toque resolve */ } });
+// faixa com tudo o que o jogo toca, para o vídeo do replay
+export function trilha() { if (!C || C.state !== 'running') return null; const o = saida, d = C.createMediaStreamDestination(); o.connect(d); return { faixa: d.stream.getAudioTracks()[0], solta() { try { o.disconnect(d); } catch { /* o som foi refeito */ } } }; }
 export const som = () => (C ? C.state : 'nada');
 export function setVol(v) { Object.assign(vol, v); sessao(); apply(); }
 function apply() { if (!C) return; const t = C.currentTime; bus.master.gain.setTargetAtTime(vol.mute ? 0 : vol.master, t, 0.03); for (const k of ['sfx', 'crowd', 'music']) bus[k].gain.setTargetAtTime(vol[k], t, 0.03); }

@@ -63,6 +63,10 @@ Uma turma junta até 50 aparelhos por link (`/#t=CÓDIGO`) ou código digitado; 
 
 Tocar no jogador do menu abre o jogo de embaixadinhas: um toque na tela é um toque do pé na bola. O tempo da bola e a folga do toque estão em `src/emba.js` (a folga e o tempo da bola diminuem, a altura varia mais, toque torto sai baixo e o aro some até o toque 25), as telas em `src/emba-tela.js`. O recorde fica em `store.s.emba`. `node test/embaixada.mjs jogo|pausa|telas [390x780]` testa, junto com os ajustes abertos na pausa; `node test/embaixada-taxa.mjs 200` simula jogadores e mostra a dificuldade.
 
+## Compartilhar o replay
+
+O botão aparece durante o replay e nas telas de fim, com o melhor gol da partida (`ses.golaco`). O replay passa de novo enquanto `src/video.js` copia cada quadro para uma tela de 720x1280 (ou 1280x720), escreve a legenda e junta o som do jogo; o arquivo sai em MP4 quando o navegador sabe gravar, senão em WebM, e onde não há gravação de vídeo vira uma foto. Nada sobe para servidor. As telas estão em `src/video-tela.js`. `node test/video.mjs replay|botao|fim|foto [390x780]` testa e deixa o arquivo em `shots/`.
+
 ## Aplicativo
 
 `node build.mjs site` gera `dist/` com ícones, imagem do link e `sw.js`, que guarda o jogo para abrir sem internet. Os ícones e a imagem saem de `node arte/gera.mjs`. No iPhone, o aplicativo da tela inicial tem memória separada do Safari, então a instalação leva o código do progresso no endereço.
