@@ -48,6 +48,24 @@ Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item 
 - Goleiros homenageiam Taffarel, Casillas, Dida, Buffon, Neuer e Yashin (o mais difícil). Os ids antigos (`tiao`, `aurea`…) ficaram para não perder progresso salvo.
 - Estádios: Maracanã, Vila Belmiro, La Bombonera, Santiago Bernabéu, Camp Nou, Wembley e o Campão do Morro. A torcida e o bandeirão usam as cores do mandante.
 
+### Calibração
+
+`node test/temporada-taxa.mjs` joga temporadas e Copas inteiras com três pessoas de mentira (começando, comum e craque) e mostra vitórias, títulos e acessos. Rode ao mexer na força dos times. A força de cada divisão fica em `DIVS` (`src/clubes.js`).
+
+## Copa do Mundo
+
+`src/copa.js` tem as regras: 24 seleções em seis grupos, passam os dois primeiros e os quatro melhores terceiros, e daí são quatro jogos de mata-mata até a taça. Os outros jogos saem da semente da Copa. `src/copa-tela.js` desenha os grupos e o chaveamento, e `src/festa.js` faz a festa de campeão, com taça e papel picado.
+
+Testes: `node test/copa-regras.mjs` e `node test/copa.mjs telas|jogo|festa [390x780] [seleção]`.
+
+## Lances especiais
+
+`src/lances.js` tem os 12 lances. O campo `ref` guarda o chute original (tipo, mira, força, efeito e ponto de contato), e a nota compara o chute da pessoa com ele: 1 estrela é gol, 2 é gol perto do lugar original, 3 é o mesmo lugar pelo mesmo caminho. As posições da bola e da barreira são aproximadas.
+
+`src/craques.js` tem o visual de quem bateu e de quem estava no gol (pele, cabelo, barba, rosto, porte, chuteira). Vale só durante o lance; o visual da pessoa volta ao sair.
+
+Testes: `node test/lances-taxa.mjs` confere que os 12 chutes originais valem três estrelas e simula três pessoas; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
+
 ## Uniforme reserva
 
 `src/reserva.js` mede a distância entre as cores de duas camisas (em Lab, pesando quanto cada cor aparece no desenho). Abaixo de 30 elas se confundem e um dos times troca. Na temporada, fora de casa, troca o clube real da pessoa; nos outros casos troca o adversário. O uniforme montado no vestiário nunca muda. `RES` guarda as segundas camisas conhecidas; quem não está lá usa uma feita com as próprias cores. `node test/reserva.mjs` confere todos os pares e `node test/clubes.mjs saida 1 res` faz a folha com as segundas camisas.

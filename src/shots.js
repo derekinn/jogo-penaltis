@@ -67,10 +67,10 @@ export function quality(id, { power, spin, jitter, hold, tempo, contact, lockErr
 // Raio de dispersão no gol (m) para a qualidade obtida.
 export const spread = (id, q, d) => (0.05 + SHOTS[id].err * 0.35 + (1 - q) * 1.35 * (1 + SHOTS[id].err)) * (0.72 + d / 42);
 
-// Converte a intenção (alvo, força, efeito, contato) em velocidade e rotação.
+// Converte a intenção (alvo, força, efeito, contato) em velocidade e rotação. env.v troca a faixa de velocidade do chute.
 export function buildShot(id, p0, target, power, spin, contact, env = {}) {
   const s = SHOTS[id], cy = contact.y, cx = contact.x;
-  const vh = lerp(s.v[0], s.v[1], clamp(power, 0, 1.08)) * (1 + 0.13 * cy);
+  const vv = env.v || s.v, vh = lerp(vv[0], vv[1], clamp(power, 0, 1.08)) * (1 + 0.13 * cy);
   const sy = clamp(spin * s.curve + -cx * 0.45 * Math.max(0.35, s.curve), -1.45, 1.45) * 58;
   const w = { x: -(s.top + cy * 16), y: sy, z: 0 };
   const t = { x: target.x, y: s.ground ? R : Math.max(R, target.y), z: s.ground ? 0 : target.z || 0 };

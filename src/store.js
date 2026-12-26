@@ -4,6 +4,8 @@ import { SHOT_IDS } from './shots.js';
 import { CAPITULOS } from './desafios.js';
 import { clubePor } from './clubes.js';
 import { temporada } from './temporada.js';
+import { copa } from './copa.js';
+import { LANCES } from './lances.js';
 import { mulberry, clamp } from './util.js';
 
 const KEY = 'folha-seca-v1';   // nome antigo do jogo: não mudar, ou o progresso salvo se perde
@@ -29,7 +31,7 @@ const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; fo
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
-  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
   flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
   reset() { this.s = fresh(); this.daily(); this.semanal(); this.dirty = true; this.flush(); },
@@ -60,7 +62,8 @@ export const store = {
     if (x.jog) { const T = obj(x.jog); o.jog = { n: int(T.n, 0, 0, 1e6), cab: int(T.cab, 0, 0, 1e6), rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8) }; }
     if (x.sobre) { const T = obj(x.sobre); o.sobre = { rec: int(T.rec, 0, 0, 1e5), pts: int(T.pts, 0, 0, 1e8), n: int(T.n, 0, 0, 1e6) }; }
     if (x.emba) { const T = obj(x.emba); o.emba = { rec: int(T.rec, 0, 0, 1e5), n: int(T.n, 0, 0, 1e8), ...(T.v === 2 && { v: 2 }) }; }
-    { const T = x.temp && temporada.limpa(x.temp); if (T) o.temp = T; }
+    { const T = x.temp && temporada.limpa(x.temp); if (T) o.temp = T; const C = x.copa && copa.limpa(x.copa); if (C) o.copa = C; }
+    if (x.lances) for (const l of LANCES) { const n = int(obj(x.lances)[l.id], 0, 0, 3); if (n) (o.lances ||= {})[l.id] = n; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.semanal(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },

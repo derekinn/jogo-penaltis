@@ -182,6 +182,10 @@ export const ACHIEVEMENTS = [
   { id: 'a29', name: 'Subiu', desc: 'Suba para o Mundial na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div > 0 && h.div < 4 && h.pos <= 2) ? 1 : 0, 1], c: 400 },
   { id: 'a30', name: 'Campeão brasileiro', desc: 'Ganhe a Série A na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div === 1 && h.pos === 1) ? 1 : 0, 1], c: 1200 },
   { id: 'a32', name: 'Dono da seleção', desc: 'Ganhe a Copa das Seleções na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => h.div === 4 && h.pos === 1) ? 1 : 0, 1], c: 1800 },
+  { id: 'a33', name: 'Mata-mata', desc: 'Chegue às quartas da Copa do Mundo', p: (s, st) => [(st.copa?.hist || []).some((h) => h.f >= 2) || (st.copa?.r || 0) > 3 ? 1 : 0, 1], c: 500 },
+  { id: 'a35', name: 'De almanaque', desc: 'Faça o gol nos 12 lances especiais', p: (s, st) => [Object.values(st.lances || {}).filter((n) => n > 0).length, 12], c: 800 },
+  { id: 'a36', name: 'Peça de museu', desc: 'Tire 3 estrelas nos 12 lances especiais', p: (s, st) => [Object.values(st.lances || {}).filter((n) => n === 3).length, 12], c: 3000 },
+  { id: 'a34', name: 'A taça é nossa', desc: 'Ganhe a Copa do Mundo', p: (s, st) => [(st.copa?.hist || []).some((h) => h.f === 5) ? 1 : 0, 1], c: 3000 },
   { id: 'a31', name: 'Campeão do mundo', desc: 'Ganhe o Mundial de Clubes na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => !h.div && h.pos === 1) ? 1 : 0, 1], c: 2500 },
 ];
 

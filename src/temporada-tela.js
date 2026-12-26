@@ -14,11 +14,11 @@ const placar = (g) => (g ? `${g[0]} x ${g[1]}` : 'x');
 
 export const telaTemporada = {
   tempScreen() {
-    this.g.menu('stadium'); const t = temporada.t, eu = this.g.time(); if (!t) return this.tempComeco(eu);
+    this.g.menu('stadium'); if (this.compAtual() === 'copa') return this.copaScreen(); const t = temporada.t, eu = this.g.time(); if (!t) return this.tempComeco(eu);
     if (temporada.acabou) return this.tempBalanco();
     const m = temporada.partida(), D = DIVS[t.div], T = temporada.tabela(), casa = m.casa ? eu : m.c, fora = m.casa ? m.c : eu, est = SHOP.stadium.find((x) => x.id === (m.casa || m.c.casa ? m.est : ''));
     const lado = (c) => `<div><img src="${escudoImg(c, 132)}" alt=""><b>${nomeDe(c)}</b></div>`;
-    this.panel(D.nome, `<div class="jogo"><p>Rodada ${t.r + 1} de ${RODADAS}</p><div class="vs">${lado(casa)}<i>x</i>${lado(fora)}</div><p>${m.falta ? 'Disputa de faltas' : 'Disputa de pênaltis'}, ${m.casa ? 'em casa' : 'fora de casa'}${est ? `, ${{ vila: 'na', bombonera: 'em', wembley: 'em' }[est.id] || 'no'} ${est.name}` : ''}</p>${parecem(m.c, eu) ? `<p>${!m.casa && clubePor(eu.id) ? 'Camisas parecidas: você joga com o uniforme reserva.' : `Camisas parecidas: ${nomeDe(m.c)} joga com o uniforme reserva.`}</p>` : ''}${t.jogo && t.jogo.me ? `<p><strong>Parou em ${[...t.jogo.me].filter((x) => x === '1').length} a ${[...t.jogo.op].filter((x) => x === '1').length}.</strong> Continua daí.</p>` : ''}</div>
+    this.panel(D.nome, `${this.compSeg('temp')}<div class="jogo"><p>Rodada ${t.r + 1} de ${RODADAS}</p><div class="vs">${lado(casa)}<i>x</i>${lado(fora)}</div><p>${m.falta ? 'Disputa de faltas' : 'Disputa de pênaltis'}, ${m.casa ? 'em casa' : 'fora de casa'}${est ? `, ${{ vila: 'na', bombonera: 'em', wembley: 'em' }[est.id] || 'no'} ${est.name}` : ''}</p>${parecem(m.c, eu) ? `<p>${!m.casa && clubePor(eu.id) ? 'Camisas parecidas: você joga com o uniforme reserva.' : `Camisas parecidas: ${nomeDe(m.c)} joga com o uniforme reserva.`}</p>` : ''}${t.jogo && t.jogo.me ? `<p><strong>Parou em ${[...t.jogo.me].filter((x) => x === '1').length} a ${[...t.jogo.op].filter((x) => x === '1').length}.</strong> Continua daí.</p>` : ''}</div>
       <div><h3>Classificação</h3>${this.tempTabela(T, t)}<p class="sub" style="margin:8px 0 0">${t.div === 1 ? `Os ${SOBEM} primeiros sobem para o Mundial.` : t.div === SEL ? 'O primeiro leva a taça.' : `O primeiro é campeão do mundo. Os ${CAEM} últimos caem para a Série A.`} Vitória vale 3 pontos. Na morte súbita, 2 para quem ganha e 1 para quem perde.</p></div>
       ${t.r ? `<div><h3>Resultados da rodada ${t.r}</h3>${this.tempJogos(t.r - 1)}</div>` : ''}
       <div><h3>Seu time</h3>${this.timeCartao(eu)}</div>${this.tempHist(t)}
@@ -30,7 +30,7 @@ export const telaTemporada = {
   timeCartao(c) { return `<div class="teams um"><button data-act="open" data-v="times"><img src="${escudoImg(c)}" alt=""><span>${nomeDe(c)}<small>${clubePor(c.id) ? DIVS[c.div].nome : 'Montado por você no vestiário'}</small></span><em>Trocar</em></button></div>`; },
   tempComeco(eu) {
     const d = (this.sel.div ??= temporada.inicio());
-    this.panel('Temporada', `<p style="margin:0">Nove rodadas, uma de pênaltis e outra de faltas. Na Série A, os dois primeiros vão para o Mundial. As seleções têm uma copa só delas.</p><div><h3>Seu time</h3>${this.timeCartao(eu)}</div><div><h3>O que disputar</h3>${this.seg('tempDiv', d, ABAS)}<p class="sub" style="margin:8px 0 0">${{ 0: 'Contra Real Madrid, Barcelona e outros gigantes. O mais difícil.', 1: 'Contra Flamengo, Palmeiras e os grandes do país. O melhor lugar para começar.', [SEL]: 'Contra Brasil, Argentina e outras seleções. Mais difícil que a Série A.' }[d]}</p></div>${store.s.temp?.hist ? this.tempHist(store.s.temp) : ''}`, { foot: '<button class="btn" data-act="tempCria">Começar a temporada</button>' });
+    this.panel('Temporada', `${this.compSeg('temp')}<p style="margin:0">Nove rodadas, uma de pênaltis e outra de faltas. Na Série A, os dois primeiros vão para o Mundial.</p><div><h3>Seu time</h3>${this.timeCartao(eu)}</div><div><h3>O que disputar</h3>${this.seg('tempDiv', d, ABAS.filter(([v]) => v !== SEL))}<p class="sub" style="margin:8px 0 0">${{ 0: 'Contra Real Madrid, Barcelona e outros gigantes. O mais difícil.', 1: 'Contra Flamengo, Palmeiras e os grandes do país. O melhor lugar para começar.' }[d]}</p></div>${store.s.temp?.hist ? this.tempHist(store.s.temp) : ''}`, { foot: '<button class="btn" data-act="tempCria">Começar a temporada</button>' });
   },
   tempDiv(v) { this.sel.div = +v; this.tempScreen(); }, tempCria() { temporada.nova(this.sel.div); this.sel.div = null; this.tempScreen(); $('.pb').scrollTop = 0; },
   tempNova() { this.modal('<h2>Começar outra temporada?</h2><p>A temporada de agora termina aqui e a tabela dela se perde. Títulos e histórico ficam.</p><div class="acts"><button class="btn" data-act="closeModal">Continuar nesta</button><button class="btn alt" data-act="tempNovaSim">Começar outra</button></div>', () => this.closeModal()); },
@@ -38,16 +38,16 @@ export const telaTemporada = {
   tempJoga() { this.play(temporada.sessao()); },
   tempBalanco() {
     const t = temporada.t, pos = temporada.posicao(), para = temporada.destino(), D = DIVS[t.div];
-    this.panel(D.nome, `<div class="jogo fim"><img src="${escudoImg(this.g.time(), 200)}" alt=""><h3>${pos === 1 ? `Campeão ${t.div ? 'da ' + D.nome : 'do mundo'}` : para < t.div ? 'Subiu para o Mundial' : para > t.div ? 'Caiu para a Série A' : `${ord(pos)} lugar`}</h3><p>${pos === 1 ? 'O título virou uma estrela no seu escudo.' : para > t.div ? 'Dá para voltar já na próxima.' : para < t.div ? 'Os adversários agora são mais fortes.' : pos < 5 ? 'Faltou pouco. A próxima pode ser a sua.' : 'A próxima pode ser a sua.'}</p></div><div><h3>Classificação final</h3>${this.tempTabela(temporada.tabela(), t)}</div>${this.tempHist(t)}`, { foot: `<button class="btn" data-act="tempProxima">${para === t.div ? 'Jogar de novo' : para ? 'Começar na Série A' : 'Começar o Mundial'}</button>${pos === 1 || para === t.div ? '<button class="btn alt" data-act="tempOutra">Outra disputa</button>' : ''}` });
+    this.panel(D.nome, `${this.compSeg('temp')}<div class="jogo fim"><img src="${escudoImg(this.g.time(), 200)}" alt=""><h3>${pos === 1 ? `Campeão ${t.div ? 'da ' + D.nome : 'do mundo'}` : para < t.div ? 'Subiu para o Mundial' : para > t.div ? 'Caiu para a Série A' : `${ord(pos)} lugar`}</h3><p>${pos === 1 ? 'O título virou uma estrela no seu escudo.' : para > t.div ? 'Dá para voltar já na próxima.' : para < t.div ? 'Os adversários agora são mais fortes.' : pos < 5 ? 'Faltou pouco. A próxima pode ser a sua.' : 'A próxima pode ser a sua.'}</p></div><div><h3>Classificação final</h3>${this.tempTabela(temporada.tabela(), t)}</div>${this.tempHist(t)}`, { foot: `<button class="btn" data-act="${t.div === SEL ? 'tempCopa' : 'tempProxima'}">${t.div === SEL ? 'Ir para a Copa do Mundo' : para === t.div ? 'Jogar de novo' : para ? 'Começar na Série A' : 'Começar o Mundial'}</button>${pos === 1 || para === t.div ? '<button class="btn alt" data-act="tempOutra">Outra disputa</button>' : ''}` });
   },
-  tempOutra() { this.tempNovaSim(); },
+  tempOutra() { this.tempNovaSim(); }, tempCopa() { this.sel.comp = 'copa'; this.tempNovaSim(); },
   tempProxima() { temporada.nova(temporada.destino()); this.tempScreen(); $('.pb').scrollTop = 0; },
   // fim da partida, na janela ao lado do jogador
   tempFim(s, win) {
     const f = s.fimLig, [a, b] = [s.so.me, s.so.op].map((l) => l.filter(Boolean).length), sub = s.so.me.length > 5 || s.so.op.length > 5;
     return `<h2>${win ? 'Vitória' : 'Derrota'}</h2><div class="vs p"><img src="${escudoImg(this.g.time(), 132)}" alt=""><b>${a} a ${b}</b><img src="${escudoImg(s.team, 132)}" alt=""></div><p>${sub ? `Decidido na morte súbita: ${win ? '2 pontos' : '1 ponto'}. ` : win ? '3 pontos. ' : ''}${f.antes && f.pos < f.antes ? 'Subiu para o' : f.antes && f.pos > f.antes ? 'Caiu para o' : 'Você está em'} ${ord(f.pos)} lugar${f.fim ? '' : ` na ${temporada.t.div === 1 ? 'Série A' : 'tabela'}`}.</p>${f.fim ? '<p><strong>Foi a última rodada.</strong></p>' : ''}`;
   },
-  tempVolta() { this.resume(); this.wipe(() => { this.g.quit(); this.home(); this.open('temp'); }); },
+  tempVolta() { this.resume(); this.wipe(() => { const c = this.g.ses?.copa; this.g.quit(); this.home(); this.sel.comp = c ? 'copa' : 'temp'; this.open('temp'); }); },
 
   // ───── escolha do time ─────
   timesScreen() {

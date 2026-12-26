@@ -4,11 +4,13 @@ import { escudoDe, siglaDe } from './escudo.js';
 // Grupos de times. Na temporada, Série A e Mundial se ligam por acesso e queda; a Copa das Seleções é à parte.
 // 2 e 3 eram as Séries B e C: ficam só com o nome, para o histórico de quem já jogou lá.
 export const SEL = 4;
+// Dificuldade: do adversário mais fraco ao mais forte do grupo. gk: goleiro deles no pênalti e na falta; def: quanto é difícil defender o pênalti; cob: idem a falta (fase do modo goleiro).
+// Os números saíram de test/temporada-taxa.mjs.
 export const DIVS = {
-  0: { nome: 'Mundial de Clubes', curto: 'Mundial', nivel: [2, 3], cob: 26, vit: 140, taca: 3000 },
-  1: { nome: 'Série A', curto: 'Série A', nivel: [1, 2], cob: 9, vit: 90, taca: 1800 },
+  0: { nome: 'Mundial de Clubes', curto: 'Mundial', gk: [2, 3], gkF: [1.4, 2], def: [2.4, 3], cob: [28, 40], vit: 140, taca: 3000 },
+  1: { nome: 'Série A', curto: 'Série A', gk: [1.6, 2.6], gkF: [1.2, 1.9], def: [2.1, 2.8], cob: [20, 34], vit: 90, taca: 1800 },
   2: { curto: 'Série B' }, 3: { curto: 'Série C' },
-  [SEL]: { nome: 'Copa das Seleções', curto: 'Seleções', nivel: [2, 2], cob: 18, vit: 120, taca: 2600 },
+  [SEL]: { nome: 'Copa das Seleções', curto: 'Seleções', gk: [1.5, 2.5], gkF: [1.2, 1.9], def: [1.8, 2.5], cob: [18, 32], vit: 120, taca: 2600 },
 };
 export const GRUPOS = [1, SEL, 0], ABAS = GRUPOS.map((d) => [d, DIVS[d].curto]);   // na ordem em que aparecem nas telas
 const V = '#c8102e', P = '#16161a', B = '#ffffff';

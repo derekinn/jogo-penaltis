@@ -179,7 +179,7 @@ function earGeo(s, skin, lod) {
 
 // linha do cabelo: altura (em y unitário) a partir da qual há cabelo, conforme o ângulo ao redor da cabeça
 const line = (x, z, front, side, back) => { const f = z / (Math.hypot(x, z) || 1); return f > 0 ? lerp(side, front, smooth((f + 0.02) / 0.66)) + 0.035 * Math.pow(f, 6) : lerp(side, back, smooth(-f * 1.2)); };
-const LINE = { short: [0.52, 0.06, -0.55], buzz: [0.53, 0.05, -0.5], afro: [0.45, -0.1, -0.5], mohawk: [0.53, 0.08, -0.5], dreads: [0.5, 0, -0.55], long: [0.5, -0.3, -0.9], pony: [0.52, 0.05, -0.55], bun: [0.52, 0.05, -0.55], triangle: [0.53, 0.05, -0.5], cachos: [0.5, 0.05, -0.5], trancas: [0.52, 0.04, -0.58] };
+const LINE = { short: [0.52, 0.06, -0.55], buzz: [0.53, 0.05, -0.5], afro: [0.45, -0.1, -0.5], mohawk: [0.53, 0.08, -0.5], dreads: [0.5, 0, -0.55], long: [0.5, -0.3, -0.9], pony: [0.52, 0.05, -0.55], bun: [0.52, 0.05, -0.55], triangle: [0.53, 0.05, -0.5], cachos: [0.5, 0.05, -0.5], trancas: [0.52, 0.04, -0.58], anos70: [0.44, -0.2, -0.8], solto: [0.5, -0.3, -0.9] };
 // contorno da barba: positivo dentro dela, em metros
 const beardEdge = (P, z) => { const ax = Math.abs(P.x), Y = P.y, mouth = (Math.hypot(P.x / 0.0265, (Y + 0.0487) / 0.0118) - 1) * 0.011; return Math.min(lerp(-0.031, -0.004, smooth((ax - 0.04) / 0.036)) - Y, z > 0 ? mouth : 1, (z + 0.16) * 0.09, ax < 0.03 && Y > -0.05 ? -0.0335 - Y + 0.0015 : 1); };
 const goatEdge = (P, z, mu) => { const ax = Math.abs(P.x), Y = P.y, m = Math.min(0.0046 - 0.0022 * smooth((ax - 0.012) / 0.016) - Math.abs(Y + 0.0358 + ax * 0.13), 0.0305 - ax), c = Math.min(-0.0615 - Y, 0.0265 - ax, Y + 0.112), s = Math.min(0.0032 - Math.abs(ax - 0.0278), -0.036 - Y, Y + 0.075); return z < 0.2 ? -1 : mu ? m : Math.max(m, c, s); };
@@ -236,6 +236,7 @@ export function headGeo(L, lod = 0) {
     }
     c = mx(c, dark, 0.45 * smooth((-Y - 0.088) / 0.03));
     if (LINE[hr]) { const e = y - line(x, z, ...LINE[hr]), k = { triangle: 0.42, mohawk: 0.42, trancas: 0.34, buzz: 0.74, short: lerp(0.3, 0.88, smooth((y + 0.05) / 0.42)) }[hr] ?? 0.8; c = mx(c, hairC, k * smooth((e + 0.05) / 0.1)); }   // raiz do cabelo e da barba na pele
+    if (hr === 'calvo') c = mx(c, hairC, 0.78 * smooth((y - line(x, z, 0.95, 0.06, -0.5) + 0.05) / 0.12) * smooth(((z < 0 ? 0.62 : 0.5) - y) / 0.2));   // só o rapado dos lados e da nuca
     if (bd === 'goatee' || bd === 'mustache') c = mx(c, hairC, 0.8 * smooth((goatEdge(P, z, bd === 'mustache') + 0.002) / 0.003));
     if (bd === 'full') c = mx(c, hairC, 0.72 * smooth((beardEdge(P, z) + 0.0035) / 0.005)); P.y += CY; return [...c, fr && gs(P.x, 0.02) * gs(Y + 0.0545, 0.006) > 0.5 ? ROUGH.lip : ROUGH.skin - 0.08 * gs(P.x, 0.03) * fr];
   }));
@@ -289,6 +290,8 @@ export function headGeo(L, lod = 0) {
   const capY = under ? 0.42 : 1, lift = ac.includes('cap') ? 0.003 : ac.includes('band') ? 0.006 : 0.012;
   if (hr === 'dreads') { G.push(hairCap(lod, rootC, skin, { front: LINE.dreads[0], side: LINE.dreads[1], back: LINE.dreads[2], top: 0.0025, sides: 0.0015, grain: 0.0004, blend: 0.04 })); G.push(locks(lod, H, LINE.dreads, { n: lod ? 66 : 225, rad: lod ? 0.0118 : 0.0079, twist: 1.15, drop: 0.012, face: 1.22, maxY: capY, lift })); }
   if (hr === 'long') { cap({ top: 0.007, sides: 0.004, grain: 0.0008, freq: 40 }); G.push(locks(lod, H, LINE.long, { n: lod ? 70 : 210, rad: lod ? 0.0165 : 0.0112, drop: 0.0, face: 1.3, flat: 1.5, spread: 0.006, wave: 0.005, maxY: capY, lift: lift * 0.7 })); }
+  if (hr === 'anos70') { cap({ top: 0.016, sides: 0.008, grain: 0.001, freq: 40, wave: 0.002 }); G.push(locks(lod, H, LINE.anos70, { n: lod ? 80 : 260, rad: lod ? 0.0135 : 0.0088, drop: 0.075, face: 1.12, flat: 1.5, spread: 0.014, wave: 0.009, maxY: capY, lift: lift * 1.5 })); }
+  if (hr === 'solto') { cap({ top: 0.007, sides: 0.004, grain: 0.0008, freq: 40 }); G.push(locks(lod, H, LINE.solto, { n: lod ? 80 : 270, rad: lod ? 0.012 : 0.0068, twist: 0, drop: 0.0, face: 1.35, flat: 1.2, spread: 0.022, wave: 0.014, maxY: capY, lift: lift * 0.8 })); }
   if (hr === 'pony' || hr === 'bun') { // preso para trás: fios convergem para o elástico
     const low = under || band || crown || hr === 'pony', ty = low ? 0.2 : 0.66, tz = -Math.sqrt(1 - ty * ty), v = new THREE.Vector3(), S = new Strands(), B = lift3(H), col = (tone) => (q, k) => B.map((c) => c * tone * (0.86 + 0.2 * k)); cap({ top: 0.008, sides: 0.0028, grain: 0.0014, freq: 34, tie: [0, ty, tz] });
     facePt(0, ty, tz, v); const o = [0, v.y + CY + ty * 0.012, v.z + tz * 0.012], el = rgb(lum(H) > 0.5 ? '#1c2f8f' : '#e8b71c');
@@ -311,7 +314,7 @@ export function headGeo(L, lod = 0) {
   if (bd === 'goatee' || bd === 'mustache') G.push(fur(N(9000), H, (x, y, z, i, P) => { const e = goatEdge(P, z, bd === 'mustache'); if (e < 0.0001) return null; const up = P.y > -0.045; return { len: up ? 0.0095 : 0.0075, h: 0.0016, off: 0.0018, c: up ? [Math.sign(P.x) * 1.4, -0.8, 0] : [(rnd(i, 38) - 0.5) * 0.5, -1, 0.1], rad: 0.0013 * RL }; }, { rand: true, y0: -0.2, y1: -1, steps: 2, rough: 0.72, vary: 0.7 }));
   const tint = L.accC || '#ffffff', add = (rough, ...a) => { const q = part(...a); q.attributes.aR.array.fill(rough); G.push(q); };
   const T3 = rgb(tint).map((c) => Math.min(c, 0.72)), T4 = rgb(mix(tint, lum(tint) > 0.75 ? '#1c39bb' : '#ffffff', 0.8));
-  if (band) { const th = { none: 0.001, short: 0.0095, buzz: 0.0025, afro: 0.043, mohawk: 0.0025, dreads: 0.021, long: 0.024, pony: 0.0095, bun: 0.0095, triangle: 0.0025 }[hr] ?? 0.01; G.push(ring(th, 0.0052, 0.029, (a) => 0.405 - 0.05 * (1 - Math.cos(a)), (a, h) => (Math.abs(h) < 0.1 ? T4 : T3).map((c) => c * (0.94 + 0.06 * Math.sin(a * 90))), 0.95)); }
+  if (band) { const th = { none: 0.001, short: 0.0095, buzz: 0.0025, afro: 0.043, mohawk: 0.0025, dreads: 0.021, long: 0.024, solto: 0.02, pony: 0.0095, bun: 0.0095, triangle: 0.0025 }[hr] ?? 0.01; G.push(ring(th, 0.0052, 0.029, (a) => 0.405 - 0.05 * (1 - Math.cos(a)), (a, h) => (Math.abs(h) < 0.1 ? T4 : T3).map((c) => c * (0.94 + 0.06 * Math.sin(a * 90))), 0.95)); }
   if (ac.includes('glasses')) { // armação esportiva curva, lente degradê e hastes até as orelhas
     const S = new Strands(), fc = rgb('#15171d'), zf = (x) => 0.1035 - 3.1 * x * x, out = (a, k = 1) => { const c = Math.cos(a), q = Math.sin(a), e = 2 / 2.9; return [0.0345 + Math.sign(c) * Math.pow(Math.abs(c), e) * 0.0262 * k * (q > 0 ? 1.03 : 0.94), CY + 0.0115 + Math.sign(q) * Math.pow(Math.abs(q), e) * 0.0178 * k + (c > 0 ? 0.0018 * c : 0)]; };
     for (const s of [-1, 1]) {

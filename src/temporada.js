@@ -1,14 +1,15 @@
-// Temporada: nove rodadas contra times sorteados do grupo, com tabela. Da Série A se sobe para o Mundial, e do Mundial se cai; a Copa das Seleções é só o título.
+// Temporada: nove rodadas contra times sorteados do grupo, com tabela. Da Série A se sobe para o Mundial, e do Mundial se cai.
+// A antiga Copa das Seleções (SEL) virou a Copa do Mundo, em copa.js: aqui, só termina quem já tinha começado.
 import { store } from './store.js';
 import { DIVS, SEL, clubePor, daDiv, meuTime } from './clubes.js';
-import { mulberry, clamp } from './util.js';
+import { mulberry, clamp, lerp } from './util.js';
 
 export const RODADAS = 9, SOBEM = 2, CAEM = 2;
 const TOTAL = RODADAS + 1;   // eu sou o time 0; os outros vão de 1 a 9
 // jogos da rodada r, [mandante, visitante], cada um enfrenta todos uma vez
 export const jogos = (r) => { const at = (i) => (i ? (i - 1 + r) % RODADAS + 1 : 0); return Array.from({ length: TOTAL / 2 }, (_, i) => { const p = [at(i), at(TOTAL - 1 - i)]; return (i || (r + 1) >> 1) % 2 ? p.reverse() : p; }); };
 // resultado dos outros: sai da semente, então não precisa ser guardado
-function simula(sem, r, i, fa, fb) {
+export function simula(sem, r, i, fa, fb) {
   const q = mulberry(sem + r * 977 + i * 131 + 7), p = clamp(0.64 + (fa - fb) * 0.007, 0.3, 0.92), k = clamp(0.64 + (fb - fa) * 0.007, 0.3, 0.92); let a = 0, b = 0; for (let j = 0; j < 5; j++) { a += q() < p; b += q() < k; }
   if (a !== b) return [a, b, 0]; return q() < p / (p + k) ? [a + 1, b, 1] : [a, b + 1, 1];
 }
@@ -18,7 +19,7 @@ export const ponto = (sem, r, i) => { const q = mulberry(sem + r * 31 + i * 7919
 export const temporada = {
   get t() { return store.s.temp?.adv ? store.s.temp : null; },
   // clube próprio começa na Série A
-  inicio: () => clubePor(store.s.equip.clube)?.div ?? 1,
+  inicio: () => { const d = clubePor(store.s.equip.clube)?.div ?? 1; return d === SEL ? 1 : d; },
   nova(div) {
     const v = store.s.temp || {}, eu = store.s.equip.clube, p = daDiv(div).filter((c) => c.id !== eu).map((c) => c.id), adv = []; while (adv.length < RODADAS) adv.push(...p.splice((Math.random() * p.length) | 0, 1));
     // os mais pedidos não faltam no grupo deles
@@ -37,11 +38,11 @@ export const temporada = {
   posicao(ate) { return this.tabela(ate).findIndex((x) => !x.i) + 1; },
   // a próxima partida: rodada sim, rodada não, a disputa é de faltas
   partida() {
-    const t = this.t, [a, b] = jogos(t.r).find((p) => p.includes(0)), c = this.time(a || b), eu = clubePor(store.s.equip.clube), D = DIVS[t.div], q = mulberry(t.sem + t.r * 53), h = q(), w = q(), forte = daDiv(t.div).filter((x) => x.f > c.f).length < daDiv(t.div).length / 2;
-    return { r: t.r, c, casa: !a, falta: t.r % 2 === 1, nivel: D.nivel[+forte], cob: D.cob, est: a ? c.est : eu?.casa ? eu.est : store.s.equip.stadium, env: { stadium: a ? c.est : eu?.casa ? eu.est : store.s.equip.stadium, time: h < 0.4 ? 'dia' : h < 0.65 ? 'poente' : 'noite', weather: w < 0.75 ? 'limpo' : w < 0.88 ? 'nublado' : 'chuva' } };
+    const t = this.t, [a, b] = jogos(t.r).find((p) => p.includes(0)), c = this.time(a || b), eu = clubePor(store.s.equip.clube), D = DIVS[t.div], q = mulberry(t.sem + t.r * 53), h = q(), w = q(), l = daDiv(t.div), k = l.filter((x) => x.f < c.f).length / (l.length - 1), m = (v) => lerp(v[0], v[1], k), falta = t.r % 2 === 1, gk = m(falta ? D.gkF : D.gk);
+    return { r: t.r, c, casa: !a, falta, gk, def: m(D.def), nivel: Math.round(gk), cob: Math.round(m(D.cob)), est: a ? c.est : eu?.casa ? eu.est : store.s.equip.stadium, env: { stadium: a ? c.est : eu?.casa ? eu.est : store.s.equip.stadium, time: h < 0.4 ? 'dia' : h < 0.65 ? 'poente' : 'noite', weather: w < 0.75 ? 'limpo' : w < 0.88 ? 'nublado' : 'chuva' } };
   },
   // o que game.start recebe; a partida interrompida continua de onde parou
-  sessao() { const t = this.t, m = this.partida(), v = (s) => [...(s || '')].map((x) => x === '1'); return { kind: 'pen', lig: m, falta: m.falta, fora: !m.casa, team: m.c, keeper: m.c.k, level: m.nivel, env: m.env, so: { me: v(t.jogo?.me), op: v(t.jogo?.op) } }; },
+  sessao() { const t = this.t, m = this.partida(), v = (s) => [...(s || '')].map((x) => x === '1'); return { kind: 'pen', lig: m, falta: m.falta, fora: !m.casa, team: m.c, keeper: m.c.k, level: m.nivel, nivel: m.gk, nivDef: m.def, env: m.env, so: { me: v(t.jogo?.me), op: v(t.jogo?.op) } }; },
   anota(s) { const v = (l) => l.map((x) => +x).join(''); this.t.jogo = { me: v(s.so.me), op: v(s.so.op) }; store.save(); },
   conclui(s) {
     const t = this.t, n = (l) => l.filter(Boolean).length, antes = t.r ? this.posicao() : 0, sub = +(s.so.me.length > 5 || s.so.op.length > 5); t.meus.push([n(s.so.me), n(s.so.op), sub]); t.r++; t.jogo = null;

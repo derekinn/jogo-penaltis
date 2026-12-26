@@ -9,11 +9,12 @@ import { $, fmt } from './util.js';
 const rodadas = (n) => (n === 1 ? '1 rodada' : n + ' rodadas'), faltam = (n) => (n === 1 ? 'Falta 1' : `Faltam ${n}`);
 export const telaDesafios = {
   // aviso no menu para quem ainda não viu os capítulos novos
-  chSelo() { const C = store.s.challenges, novo = !store.s.sobre && CHALLENGES.slice(0, 18).every((c) => C[c.id]) && !CHALLENGES.slice(18).some((c) => C[c.id]); return novo ? '<em>novos</em>' : ''; },
+  chSelo() { const C = store.s.challenges, novo = !store.s.sobre && CHALLENGES.slice(0, 18).every((c) => C[c.id]) && !CHALLENGES.slice(18).some((c) => C[c.id]); return novo || !store.s.lances ? '<em>novos</em>' : ''; },
   chScreen() {
     this.g.menu('stadium'); const C = store.s.challenges, open = CHALLENGES.findIndex((c) => !C[c.id]), T = sobrevive.s(), cap = CAPITULOS.find((c) => c.id === this.sel.cap) || CAPITULOS.find((c) => open >= c.de && open < c.ate) || CAPITULOS[2];
     const L = CHALLENGES.slice(cap.de, cap.ate), feitos = L.filter((c) => C[c.id]).length, est = L.reduce((a, c) => a + (C[c.id] || 0), 0);
     this.panel('Desafios', `<button class="sobre" data-act="open" data-v="sobre"><span><b>Sobrevivência</b><small>${T.rec ? `Seu recorde: ${rodadas(T.rec)}` : 'Rodadas que não acabam, chefes e três vidas'}</small></span><i>Jogar</i></button>
+      <button class="sobre lcb" data-act="open" data-v="lances"><span><b>Lances especiais</b><small>${this.lcResumo()}</small></span><i>Ver</i></button>
       ${this.seg('setCap', cap.id, CAPITULOS.map((c) => [c.id, c.nome]))}
       <p class="sub" style="margin:0">${feitos} de ${L.length} completos, ${est} de ${L.length * 3} estrelas.${cap.oque ? ` Prêmio do capítulo: ${cap.oque}.` : ''}${open >= 0 && open < cap.de ? ` Abre depois do capítulo ${CAPITULOS[cap.id - 2].nome}.` : ''}</p>
       <div class="chs">${L.map((c, j) => { const i = cap.de + j, ok = C[c.id], lock = !ok && open >= 0 && i > open + 1; return `<button data-act="playCh" data-v="${i}" ${lock ? 'disabled' : ''} class="${i === open ? 'next' : ''}"><strong>${c.name}</strong><span>${lock ? 'Complete os anteriores para liberar.' : c.desc}</span><small>${ok ? this.estrelas(ok) : `<span>${c.tempo ? `${c.tempo} segundos` : `${c.tries} tentativas`}</span>`}<span style="display:flex;gap:5px;align-items:center;font-size:15px"><i class="coin" style="width:15px;height:15px"></i>${fmt(c.prize)}</span></small></button>`; }).join('')}</div>`, { full: true });

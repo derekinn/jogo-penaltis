@@ -57,7 +57,7 @@ export function momento(g) {
   return { t, decisivo, seq, seco };
 }
 export function antes(g, m) {
-  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (m.t) return diz(m.t); if (s.kind === 'pen') { const N = nomes(g), n = s.so.me.length; if (!n && !s.so.op.length) return diz(s.fora ? 'abreFora' : 'abre', N); if (n === 5 && s.so.op.length === 5) return diz('subita'); } if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 2 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
+  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (s.lance) return ''; if (m.t) return diz(m.t); if (s.kind === 'pen') { const N = nomes(g), n = s.so.me.length; if (!n && !s.so.op.length) return diz(s.fora ? 'abreFora' : 'abre', N); if (n === 5 && s.so.op.length === 5) return diz('subita'); } if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 2 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
   if (novo && Math.abs(w) > 3) return diz(w > 0 ? 'ventoD' : 'ventoE'); if (m.seq >= 3 && m.seq % 2) return diz('quente'); if (m.seco >= 3 && m.seco % 2) return diz('seco');
   if (novo && g.dist > 27) return diz('longe'); if (novo && !s.kicks && g.world.wet) return diz('chuva'); return '';
 }

@@ -11,6 +11,8 @@ export const LEVELS = [
   { id: 3, name: 'Profissional', react: 0.205, noise: 0.19, speed: 5.25, guess: 0.74, read: 0.7, spin: 0.85, err: 0.02, late: 0, posErr: 0.05, mult: 2.6 },
 ];
 
+// nível quebrado (1,4) fica entre os dois vizinhos: na temporada e na Copa, a dificuldade sobe aos poucos
+export const entre = (L, n) => { const i = Math.min(L.length - 2, Math.max(0, Math.floor(n))), k = n - i, a = L[i], b = L[i + 1]; if (Number.isInteger(n)) return L[n]; return Object.fromEntries(Object.keys(a).map((c) => [c, typeof a[c] === 'number' ? lerp(a[c], b[c], k) : a[c]])); };
 // Quando a pessoa controla o goleiro. slow: câmera lenta; pace: rapidez do salto;
 // help: quanto o salto se corrige rumo à bola; rad: distância (m) até onde essa ajuda vale; noise: erro do círculo de aviso
 export const DEFEND = [
@@ -38,7 +40,7 @@ export class Keeper {
   }
   setup(attr, level) {
     this.lv = level;
-    const L = LEVELS[level], q = (a) => (a - 60) / 40;     // -1..1 em torno da média
+    const L = entre(LEVELS, level), q = (a) => (a - 60) / 40;     // -1..1 em torno da média
     this.level = L; this.attr = attr;
     this.react = L.react * (1 - 0.16 * q(attr.reflex));
     this.speed = L.speed * (1 + 0.07 * q(attr.reflex));
@@ -63,7 +65,7 @@ export class Keeper {
     this.phi = 0; this.state = 'ready'; this.t = 0; this.k = -1; this.dive = null; this.est = null; this.tr = 0;
     this.hl = v3(x + 0.5, 0.92, z + 0.36); this.hr = v3(x - 0.5, 0.92, z + 0.36);
     this.fl = v3(x + 0.3, 0.06, z); this.fr = v3(x - 0.3, 0.06, z);
-    this.touched = false; this.manual = false; this.atraso = 0; this.shuffleV = 0;
+    this.touched = false; this.manual = false; this.cai = 0; this.atraso = 0; this.shuffleV = 0;
     return this;
   }
   // Momento do contato com a bola. cue = leitura (ruidosa) do corpo do batedor.
@@ -76,10 +78,11 @@ export class Keeper {
     this.pace = fk ? 0.77 : cab ? 1.38 - 0.06 * this.lv : 1.06 + 0.05 * this.lv;
     this.tim = fk ? gauss() * 0.085 * (1.15 - 0.2 * this.lv) : 0;
     this.guess = null;
-    if (this.mode === 'pen' && !this.manual && Math.random() < this.level.guess) {
+    if (this.mode === 'pen' && !this.manual && (this.cai || Math.random() < this.level.guess)) {
       const w = this.tendency, sum = w[0] + w[1] + w[2];
       let side;
-      if (Math.random() < this.level.read && Math.abs(cueX) > 0.9) side = Math.sign(cueX);
+      if (this.cai) side = this.cai === true ? (Math.random() < 0.5 ? -1 : 1) : this.cai;   // lances especiais: ele sempre escolhe um canto
+      else if (Math.random() < this.level.read && Math.abs(cueX) > 0.9) side = Math.sign(cueX);
       else { const r = Math.random() * sum; side = r < w[0] ? -1 : r < w[0] + w[1] * 0.5 ? 0 : 1; }
       this.guess = { t: rand(0.0, 0.12), side, y: rand(0.35, 1.7), x: rand(2.1, 3.1) };
       if (slow) this.guess.t *= 0.5;

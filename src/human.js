@@ -146,6 +146,14 @@ export class Kicker {
     this.group.position.set(px, y, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.x = 0; if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, (1 - Math.cos(this.flip)) * 0.95 * h.scale, -Math.sin(this.flip) * 0.95 * h.scale); }
     this.group.updateMatrixWorld(true); h.set(pose); if (mood && t > a + 0.15) MOODS[mood.id].after?.(h, mood.t); if (para) { h.flat('L', face + 0.25); h.flat('R', face - 0.25); }
   }
+  // Festa: comemora parado num ponto do palco, de frente para onde aponta yaw
+  festeja(clock, x, y, z, yaw, mood) {
+    const h = this.h, m = MOODS[mood.id](mood.t, clock), j = mood.pulo ? Math.abs(Math.sin(mood.t * 5.2)) : 0; this.cab = null; this.flip = 0; this.group.position.set(x, y + (m.y || 0) + j * 0.2, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
+    h.set(mood.pulo ? { ...m.p, thighL: [-0.1 - (1 - j) * 0.35, 0, 0.1], thighR: [-0.1 - (1 - j) * 0.35, 0, -0.1], shinL: [0.2 + (1 - j) * 0.6, 0, 0], shinR: [0.2 + (1 - j) * 0.6, 0, 0] } : m.p);
+    if (mood.id === 'taca') { // as mãos seguram os dois lados da taça
+      const c = Math.cos(yaw), s = Math.sin(yaw), at = (r, f, yy) => V(x + c * r + s * f, yy, z - s * r + c * f), up = clamp((mood.t - 0.5) / 0.7), f = lerp(0.36, 0.14, up); for (const [l, g] of [['L', 1], ['R', -1]]) { h.ik('arm', l, at(g * 0.13, f, mood.y), at(g * 0.75, 0.25 - up * 0.1, y + lerp(0.9, 1.75, up))); }
+    } if (!mood.pulo && !m.y) { h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2); }
+  }
   // t: tempo relativo ao contato (negativo = corrida); mood: null | {id, t}
   update(clock, t, mood) {
     if (this.cab) return this.cabeceia(clock, t, mood); const s = this.foot === 'R' ? 1 : -1, h = this.h, b = this.ball, yaw = this.yaw;
@@ -214,6 +222,8 @@ MOODS.medita = (t) => { const k = smooth((t - 0.2) / 0.6), b = Math.sin(t * 1.5)
 MOODS.peixinho = (t) => { // mergulha e desliza de barriga
   const a = clamp((t - 0.45) / 0.4), v = smooth(a), d = Math.max(0, t - 0.7); return { p: mixPose(runPose(t * 10, 0.9), { hy: 0.95, spine: [-0.3 * v, 0, 0], chest: [-0.2 * v, 0, 0], head: [-0.75 * v, 0, 0], ...arms([-2.75, 0, 0.32], [-2.75, 0, -0.32], [-0.12, 0, 0], [-0.12, 0, 0]), thighL: [0.12, 0, 0.12], thighR: [0.12, 0, -0.12], shinL: [0.3 + 0.2 * Math.sin(t * 9) * v, 0, 0], shinR: [0.3 - 0.2 * Math.sin(t * 9) * v, 0, 0], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, smooth((t - 0.2) / 0.3)), y: Math.sin(a * Math.PI) * 0.28 - 0.79 * v, flip: 1.5 * v, f: Math.min(t, 0.8) * 2 + 1.6 * (1 - Math.exp(-1.7 * d)), turn: 0 };
 };
+
+MOODS.taca = (t) => { const k = smooth((t - 0.5) / 0.7), b = Math.sin(t * 7) * (t > 1.3 ? 1 : 0); return { p: { hy: 0.945 + b * 0.008, spine: [-0.05 * k, b * 0.02, 0], chest: [-0.1 * k, 0, 0], head: [0.12 - 0.42 * k, 0, 0], armL: [-0.6, 0, 0.3], armR: [-0.6, 0, -0.3], foreL: [-1, 0, 0], foreR: [-1, 0, 0], thighL: [-0.05, 0, 0.14], thighR: [-0.05, 0, -0.14], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }, turn: 0 }; };
 
 // Goleiro visual: segue a cinemática calculada em keeper.js
 export class KeeperRig {

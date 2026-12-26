@@ -21,8 +21,10 @@ export class FX {
     // linha de mira
     this.AN = 64; const ag = new THREE.BufferGeometry(); this.ap = new Float32Array(this.AN * 6); this.ac = new Float32Array(this.AN * 8); ag.setAttribute('position', new THREE.BufferAttribute(this.ap, 3)); ag.setAttribute('color', new THREE.BufferAttribute(this.ac, 4)); const ai = []; for (let i = 0; i < this.AN - 1; i++) { const a = i * 2; ai.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } ag.setIndex(ai);
     this.aim = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false, fog: false })); this.aim.frustumCulled = false; this.aim.renderOrder = 8; this.aim.visible = false; scene.add(this.aim);
+    // caminho do lance original, em traços azuis
+    this.GN = 220; const gg = new THREE.BufferGeometry(); this.gp = new Float32Array(this.GN * 6); this.gc = new Float32Array(this.GN * 8); gg.setAttribute('position', new THREE.BufferAttribute(this.gp, 3)); gg.setAttribute('color', new THREE.BufferAttribute(this.gc, 4)); const gi = []; for (let i = 0; i < this.GN - 1; i++) { const a = i * 2; gi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } gg.setIndex(gi); this.guiaM = new THREE.Mesh(gg, this.aim.material); this.guiaM.frustumCulled = false; this.guiaM.renderOrder = 7; this.guiaM.visible = false; scene.add(this.guiaM);
     const ring = (r0, r1, c, o) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 9; m.visible = false; scene.add(m); return m; };
-    this.ret = ring(0.86, 1, '#ffd21f', 0.95); this.dot = ring(0, 0.05, '#ffffff', 0.95); this.lock = ring(0.27, 0.32, '#ffffff', 0.9); this.lock2 = ring(0, 0.05, '#ffffff', 0.9); this.warn = ring(0.8, 1, '#e8402f', 0.9); this.hora = ring(0.86, 1, '#ffffff', 0.95); this.hora2 = ring(0.8, 1, '#ffffff', 0.55);
+    this.ret = ring(0.86, 1, '#ffd21f', 0.95); this.dot = ring(0, 0.05, '#ffffff', 0.95); this.lock = ring(0.27, 0.32, '#ffffff', 0.9); this.guiaR = ring(0.24, 0.32, '#2f7dff', 1); this.lock2 = ring(0, 0.05, '#ffffff', 0.9); this.warn = ring(0.8, 1, '#e8402f', 0.9); this.hora = ring(0.86, 1, '#ffffff', 0.95); this.hora2 = ring(0.8, 1, '#ffffff', 0.55);
     // onde cada companheiro espera a bola, nas jogadas de falta
     this.marcas = [0, 1, 2, 3].map(() => { const m = ring(0.3, 0.38, '#ffffff', 0.85); m.rotation.x = -Math.PI / 2; m.material.depthTest = true; m.renderOrder = 2; return m; });
     this.tt = targetTex(); this.targets = [];
@@ -35,7 +37,7 @@ export class FX {
   firework(p, c) { const k = new THREE.Color(c); for (let i = 0; i < 70; i++) { const a = rand(0, 6.28), b = Math.acos(rand(-1, 1)), v = rand(7, 10); this.spawn({ x: p.x, y: p.y, z: p.z, vx: Math.sin(b) * Math.cos(a) * v, vy: Math.cos(b) * v, vz: Math.sin(b) * Math.sin(a) * v, l: rand(0.8, 1.5), s: 0.75, c: k, g: 4, dr: 1.2 }); } }
   bit(o) { if (this.c.length >= NC) this.c.shift(); this.c.push({ q: rand(0, 6), w: rand(-9, 9), ax: rand(0, 6), aw: rand(-9, 9), ...o, col: new THREE.Color(o.c) }); }
   turf(p, dir, n = 14, dirt) { for (let i = 0; i < n; i++) this.bit({ x: p.x + rand(-0.08, 0.08), y: 0.03, z: p.z, vx: dir.x * rand(0.5, 3) + rand(-1, 1), vy: rand(1, 3.4), vz: dir.z * rand(0.5, 3) + rand(-0.6, 0.6), l: rand(0.5, 0.9), s: rand(0.015, 0.045), g: 9.8, dr: 0.5, c: Math.random() < 0.35 || dirt ? '#5a4226' : pick(['#4b8f2e', '#5da33a', '#3a7a26']) }); }
-  confetti(cols, n = 260) { for (let i = 0; i < n; i++) this.bit({ x: rand(-13, 13), y: rand(6, 13), z: rand(-7, 6), vx: rand(-1, 1), vy: rand(-0.5, 1), vz: rand(-0.6, 1), l: rand(3, 6.5), s: rand(0.06, 0.13), g: 1.8, dr: 1.1, flutter: 1, c: pick(cols) }); }
+  confetti(cols, n = 260, z0 = 0, dx = 13, k = 1) { for (let i = 0; i < n; i++) this.bit({ x: rand(-dx, dx), y: rand(6, 13), z: z0 + rand(-7, 6), vx: rand(-1, 1), vy: rand(-0.5, 1), vz: rand(-0.6, 1), l: rand(3, 6.5), s: rand(0.06, 0.13) * k, g: 1.8, dr: 1.1, flutter: 1, c: pick(cols) }); }
   setTrail(ids) { this.trailC = ids; }
   clear() { this.hist = []; this.trail.visible = false; }
   update(dt, cam, ball, live, clock) {
@@ -68,6 +70,11 @@ export class FX {
     A.set('#e8402f'); B.set('#ffd21f'); C.set('#ffffff'); const cc = q < 0.6 ? A.lerp(B, clamp(q / 0.6)) : B.lerp(C, clamp((q - 0.6) / 0.35)); const r = cc.r, g = cc.g, b = cc.b;
     this.ribbon(out, n, this.ap, this.ac, this.aim, cam, (u, d) => d * 0.0042, (u, o) => { o[0] = r; o[1] = g; o[2] = b; const dash = Math.sin((u * 26 - clock * 5)) > -0.35 ? 1 : 0.18; o[3] = frac < 1 ? dash * (0.95 - u * 0.75) * clamp(u * 12) : u <= uL ? dash * (0.95 - u / uL * 0.3) * clamp(u * 12) : dash * 0.3 * (1 - (u - uL) / (1 - uL)); }); this.aim.visible = true;
     const vis = target && rad; this.ret.visible = this.dot.visible = !!vis; if (vis) { const ch = target.z > 0.05; this.ret.position.set(target.x, ch ? 0.03 : target.y, ch ? target.z : 0.02); this.ret.rotation.x = this.dot.rotation.x = ch ? -Math.PI / 2 : 0; this.ret.scale.setScalar(ch ? Math.max(0.18, rad * 0.6) : rad); this.dot.position.copy(this.ret.position); this.dot.scale.setScalar(1.1); this.ret.material.color.setRGB(r, g, b); }
+  }
+  // pts nulo esconde. O anel marca onde a bola original entrou.
+  showGuia(pts, cam) {
+    this.guiaM.visible = this.guiaR.visible = !!pts; if (!pts) return; const n = this.GN, out = [], all = pts.length - 1; for (let i = 0; i < n; i++) { const f = i / (n - 1) * all, a = pts[Math.floor(f)], b = pts[Math.min(all, Math.floor(f) + 1)], t = f % 1; out.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) }); }
+    let k = 0; this.ribbon(out, n, this.gp, this.gc, this.guiaM, cam, (u, d) => d * 0.0036, (u, o) => { o[0] = 0.02; o[1] = 0.3; o[2] = 1; o[3] = k++ % 6 < 4 ? 0.95 * clamp(u * 30) : 0; }); const e = pts[all]; this.guiaR.position.set(e.x, e.y, 0.03);
   }
   setBar(on) { this.bar.visible = !!on; this.barF = 0; } flashBar() { this.barF = 1; }
   hideAim() { this.aim.visible = this.ret.visible = this.dot.visible = false; }
