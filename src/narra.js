@@ -13,6 +13,7 @@ const F = {
   encaixou: ['Nas mãos do goleiro.', 'Essa foi fácil para o goleiro.'], pegou: ['O goleiro buscou!', 'Voou e pegou.', 'Que reflexo!'], barreira: ['A barreira fez o serviço.', 'Parou na barreira.'], trave: ['Caprichosa!', 'Faltou um dedo.', 'O poste salvou.'],
   raspou: ['Passou raspando!', 'Por muito pouco!'], isolou: ['Essa foi parar na arquibancada.', 'Subiu demais.'], fora: ['Faltou direção.', 'Quis tirar demais do goleiro.'],
   tQuente: ['Achou a altura!', 'Está calibrado hoje.', 'Pode dar aula disso.'], tAcerto: ['Que barulho bonito!', 'Bem no travessão!', 'Balançou a trave toda!'], tCheio: ['Em cheio! Nem ele acredita.', 'No meio do travessão!'], tQuase: ['Por um triz!', 'O travessão sentiu o vento.', 'Faltou um dedo.'], tCima: ['Soltou no alto demais.', 'Espere a mira descer.'], tBaixo: ['Entrou, mas aqui não vale.', 'Solte com a mira mais alta.'], tLonge: ['Essa foi longe.', 'Respire e tente de novo.'],
+  craque: ['Olha quem vai bater: é o craque deles.', 'Esse não costuma errar.'], dFalta: ['Falta! A barreira ajuda, mas a bola faz curva.', 'De falta agora. Olho na bola.'],
   peguei: ['Cresceu na hora certa!', 'Fechou o gol!', 'Leu tudo!'], levei: ['Não deu para chegar.', 'Bateram bem essa.'], perderam: ['Tremeram na hora!', 'Sentiram a pressão.'],
 };
 let ult = ''; const diz = (k) => { const l = F[k].filter((t) => t !== ult || F[k].length < 2); return (ult = l[(Math.random() * l.length) | 0]); };
@@ -25,7 +26,7 @@ export function momento(g) {
     const def = g.defTurn, tenta = (v) => { const so = { me: [...s.so.me], op: [...s.so.op] }; so[def ? 'op' : 'me'].push(v); return g.soOver(so); };
     if (tenta(!def) === 'win') t = def ? 'dGanha' : 'ganha'; else if (tenta(def) === 'lose') t = def ? 'dPerde' : 'perde'; decisivo = !!t;
   }
-  if (s.kind === 'serie' || s.kind === 'trave') { const b = g.recorde(), n = s.kind === 'trave' ? s.goals : s.stage; if (s.lives === 1) { t = 'perde'; decisivo = true; } else if (b > 1 && n === b) t = 'recorde'; }
+  if (s.kind === 'serie' || g.vidas3) { const b = g.recorde(), n = g.vidas3 ? s.goals : s.stage; if (s.lives === 1) { t = s.kind === 'gol' ? 'dPerde' : 'perde'; decisivo = true; } else if (b > 1 && n === b) t = 'recorde'; }
   if (s.kind === 'sobre') { const b = g.recorde(); if (s.lives === 1) { t = 'perde'; decisivo = true; } else if (s.ch?.chefe) decisivo = true; else if (b > 1 && s.stage - 1 === b) t = 'recorde'; }
   if (s.kind === 'desafio' && !s.ch.tempo) { const f = s.ch.need - s.got; if (s.left === f) { t = f === 1 && s.left === 1 ? 'ultima' : 'perde'; decisivo = true; } else if (f === 1 && s.ch.need > 1) t = 'falta1'; }
   if (s.kind === 'amigo') {
@@ -37,7 +38,7 @@ export function momento(g) {
   return { t, decisivo, seq, seco };
 }
 export function antes(g, m) {
-  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (m.t) return diz(m.t); if (g.defTurn) return ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
+  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (m.t) return diz(m.t); if (s.cob?.craque) return diz('craque'); if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
   if (novo && Math.abs(w) > 3) return diz(w > 0 ? 'ventoD' : 'ventoE'); if (m.seq >= 3 && m.seq % 2) return diz('quente'); if (m.seco >= 3 && m.seco % 2) return diz('seco');
   if (novo && g.dist > 27) return diz('longe'); if (novo && !s.kicks && g.world.wet) return diz('chuva'); return '';
 }
@@ -48,4 +49,4 @@ export function depois(k, { seq = 0, held = false } = {}) {
   if (k.goal) { if (seq >= 3 && seq <= 10 && seq !== 4) return `${POR[seq]} gols seguidos!`; return diz(k.gaveta ? 'gaveta' : k.type === 'cavadinha' ? 'cavadinha' : k.under ? 'porBaixo' : k.viaPost ? 'travGol' : k.dist > 27 ? 'distante' : k.type === 'folha' ? 'folha' : k.bend > 1 ? 'curva' : k.kmh > 108 ? 'forte' : 'gol'); }
   return diz(k.saved ? (held ? 'encaixou' : 'pegou') : k.wall ? 'barreira' : k.post ? 'trave' : raspou(k) ? 'raspou' : k.y > GOAL.h + 1 ? 'isolou' : 'fora');
 }
-export const defesa = (res, goal) => diz(goal ? 'levei' : res === 'save' ? 'peguei' : 'perderam');
+export const defesa = (res, goal, seq = 0) => !goal && seq >= 3 && seq <= 10 && seq !== 4 ? `${POR[seq]} defesas seguidas!` : diz(goal ? 'levei' : res === 'save' ? 'peguei' : 'perderam');

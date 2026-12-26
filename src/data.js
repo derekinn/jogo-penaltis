@@ -141,4 +141,6 @@ export const ACHIEVEMENTS = [
   { id: 'a22', name: 'Caçador de estrelas', desc: 'Junte 100 estrelas nos desafios', p: (s, st) => [Object.values(st.challenges).reduce((a, v) => a + v, 0), 100], c: 1200 },
   { id: 'a23', name: 'Casca grossa', desc: 'Passe da rodada 15 na Sobrevivência', p: (s, st) => [st.sobre?.rec || 0, 15], c: 800 },
   { id: 'a24', name: 'Dono da bola', desc: 'Faça 50 embaixadinhas sem deixar cair', p: (s, st) => [st.emba?.v === 2 ? st.emba.rec : 0, 50], c: 500 },
+  { id: 'a25', name: 'Fechou o gol', desc: 'Faça 10 defesas no mesmo jogo do modo goleiro', p: (s, st) => [st.gol?.rec || 0, 10], c: 300 },
+  { id: 'a26', name: 'Muralha', desc: 'Faça 25 defesas no mesmo jogo do modo goleiro', p: (s, st) => [st.gol?.rec || 0, 25], c: 900 },
 ];

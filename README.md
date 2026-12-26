@@ -39,6 +39,12 @@ Sem goleiro e sem barreira: só conta a bola que bate no travessão. A mira sobe
 
 `node test/travessao.mjs jogo|erros|telas [390x780]` testa. `node test/travessao-taxa.mjs` simula séries inteiras e mostra a dificuldade: rode ao mexer no balanço.
 
+## Modo goleiro
+
+Só defender, com três vidas. Cada defesa endurece a próxima cobrança: o tempo de reação, o alcance e o aro de aviso saem de `dureza(n)` em `src/goleiro.js`, e a partir da quinta entram faltas com barreira. A cada dez vem um craque, e cinco defesas seguidas devolvem uma vida. As telas estão em `src/goleiro-tela.js` e o recorde fica em `store.s.gol`.
+
+`node test/goleiro.mjs jogo|pen|telas [390x780]` testa (`pen` confere a defesa na disputa de pênaltis). `node test/goleiro-taxa.mjs 100` simula partidas de gente rápida, comum e lenta: rode ao mexer na dificuldade.
+
 ## Desafios e Sobrevivência
 
 São 48 desafios em três capítulos. Os 18 da Base estão em `src/data.js`; os 30 dos capítulos Profissional e Lenda, em `src/desafios.js`, onde também estão explicadas as regras que uma cobrança aceita (relógio, alvo que anda, lugar por acerto, goleiro que melhora, vento sorteado, mira que balança, sem linha, chutes sem repetir, travessão). Completar um capítulo libera um item da loja que não se compra: itens com `premio` no lugar de `price`, entregues por `store.premios()`.

@@ -213,3 +213,5 @@ html:has(#emba:not([hidden])){background:#2f6e2b}html.app:has(#emba:not([hidden]
 /* vídeo do replay */
 a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--ink);border-radius:4px;overflow:hidden}.vd video,.vd img{display:block;width:100%;max-height:46vh;object-fit:contain}#vdErro:empty{display:none}
 @media(prefers-reduced-motion:reduce){#rep.grava strong{animation:none}}
+@media(max-aspect-ratio:21/20) and (max-height:640px){.slab,.mcol{height:66%}}
+#chips .cr{background:var(--can);color:var(--ink);font-weight:800}

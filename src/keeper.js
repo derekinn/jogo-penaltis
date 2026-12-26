@@ -14,10 +14,10 @@ export const LEVELS = [
 // Quando a pessoa controla o goleiro. slow: câmera lenta; pace: rapidez do salto;
 // help: quanto o salto se corrige rumo à bola; rad: distância (m) até onde essa ajuda vale; noise: erro do círculo de aviso
 export const DEFEND = [
-  { slow: 0.3, pace: 1.7, help: 0.75, rad: 1.7, noise: 0.08 },
-  { slow: 0.33, pace: 1.55, help: 0.62, rad: 1.5, noise: 0.14 },
-  { slow: 0.36, pace: 1.45, help: 0.52, rad: 1.3, noise: 0.22 },
-  { slow: 0.4, pace: 1.38, help: 0.44, rad: 1.15, noise: 0.3 },
+  { slow: 0.3, pace: 1.7, help: 0.75, rad: 1.7, noise: 0.08, see: 0.015 },
+  { slow: 0.33, pace: 1.55, help: 0.62, rad: 1.5, noise: 0.14, see: 0.03 },
+  { slow: 0.36, pace: 1.45, help: 0.52, rad: 1.3, noise: 0.22, see: 0.045 },
+  { slow: 0.4, pace: 1.38, help: 0.44, rad: 1.15, noise: 0.3, see: 0.06 },
 ];
 // Ponto em que a bola cruza a linha do goleiro, já contando o efeito
 export function arrival(b, z = 0.3) {
