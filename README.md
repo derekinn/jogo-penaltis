@@ -17,7 +17,7 @@ O Vercel monta o jogo a partir de `vercel.json`. Todo commit na branch `main` at
 
 ## Progresso na nuvem
 
-O jogo salva no aparelho (`localStorage`) e envia uma cópia ao Supabase, projeto `na-gaveta`. O código do jogo está em `src/nuvem.js` e o do banco em `supabase/migrations/`. A chave em `src/nuvem.js` é a pública: só alcança as funções abertas do banco (`progresso_*`, `conta_*`, `amizade_*`, `desafio_*` e `turma_*`), nunca as tabelas.
+O jogo salva no aparelho (`localStorage`) e envia uma cópia ao Supabase, projeto `na-gaveta`. O código do jogo está em `src/nuvem.js` e o do banco em `supabase/migrations/`. A chave em `src/nuvem.js` é a pública: só alcança as funções abertas do banco (`progresso_*`, `conta_*`, `amizade_*`, `conversa_*`, `desafio_*` e `turma_*`), nunca as tabelas.
 
 Para abrir o progresso em outro aparelho é preciso criar uma conta em Ajustes, com apelido e senha, sem e-mail. O banco guarda a senha com bcrypt, e cada aparelho que entra ganha uma chave própria. Trocar a senha tira os outros aparelhos da conta. Não há recuperação de senha esquecida: só dá para trocar num aparelho que ainda está na conta. Depois de 10 senhas erradas, a conta fica 15 minutos sem aceitar tentativas. O código interno do progresso não aparece mais no jogo; quem anotou um antes das contas ainda entra por "Tenho um código antigo". As telas estão em `src/conta-tela.js`.
 
@@ -155,7 +155,9 @@ O link leva também a aparência do craque de quem desafiou (`src/visual.js`): e
 
 Com um apelido (a senha é opcional aqui) dá para buscar, pedir amizade, comparar recordes, ver o craque do amigo e mandar um desafio direto, sem link. O convite é `/#a=APELIDO`. Quem é bloqueado não fica sabendo. O limite é de 100 amigos e 50 pedidos esperando resposta. As regras do cliente estão em `src/gente.js`, as telas em `src/gente-tela.js`. Os amigos ficam presos à conta; as turmas, ao aparelho.
 
-`node test/conta-banco.mjs` testa as regras no Supabase e apaga o que criou. Para testar sem tocar nele, `bash test/banco-local.sh PASTA` sobe um Postgres descartável com todas as migrações (e `bash test/banco-local.sh PASTA desliga` encerra); com `PG=PASTA` na frente, o mesmo teste usa esse banco, e `PG=PASTA node test/gente.mjs conta|escolhe|troca|solto|amigos|desafio|volta|link|telas [390x780]` joga pelo navegador.
+O jogo dá um sinal ao banco a cada 25 segundos (`amizade_pulso`) e recebe quem está online, quem está jogando e quantas mensagens esperam; sem sinal por 75 segundos, a pessoa aparece offline. A conversa (`src/conversa-tela.js`) é só entre dois amigos: pergunta por mensagens novas a cada 3 segundos com a tela aberta, aceita até 200 letras por mensagem e 20 mensagens por minuto, e guarda as últimas 300 por até 60 dias. Desfazer a amizade ou bloquear apaga a conversa. Não há aviso com o jogo fechado.
+
+`node test/conta-banco.mjs` e `node test/conversa-banco.mjs` testam as regras no Supabase e apagam o que criaram. Para testar sem tocar nele, `bash test/banco-local.sh PASTA` sobe um Postgres descartável com todas as migrações (e `bash test/banco-local.sh PASTA desliga` encerra); com `PG=PASTA` na frente, os mesmos testes usam esse banco, e `PG=PASTA node test/gente.mjs conta|escolhe|troca|solto|amigos|desafio|volta|link|telas|online|conversa|papo [390x780]` joga pelo navegador.
 
 ## Ranking da turma
 

@@ -20,6 +20,7 @@ import { telaTurma } from './turma-tela.js';
 import { turma } from './turma.js';
 import { gente } from './gente.js';
 import { telaGente } from './gente-tela.js';
+import { telaConversa } from './conversa-tela.js';
 import { telaConta } from './conta-tela.js';
 import { telaDesafios } from './desafios-tela.js';
 import { telaTravessao } from './travessao-tela.js';
@@ -63,7 +64,7 @@ export class UI {
   panel(title, body, { foot = '', tabs = '', full = false } = {}) {
     this.emFecha(); const p = $('#panel'), y = this.lastT === title ? $('.pb', p)?.scrollTop : 0; p.className = full ? 'full' : ''; p.innerHTML = `<header class="ph">${BACK}<h2>${title}</h2></header>${tabs}<div class="pb">${body}</div>${foot ? `<footer class="pf">${foot}</footer>` : ''}`; if (p.hidden) p.hidden = false; $('#menu').classList.add('off'); this.panelOpen = !full; if (y) $('.pb', p).scrollTop = y; this.lastT = title; this.wallet(); $('#wallet').hidden = !!this.ajP || (full && innerWidth < 1100);
   }
-  render() { const v = this.stack[this.stack.length - 1]; if (v !== 'carr') this.g.vestir(null); ({ carr: () => this.carrScreen(), temp: () => this.tempScreen(), times: () => this.timesScreen(), pen: () => this.penScreen(), gol: () => this.gkScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), dia: () => this.diaScreen(), trave: () => this.trScreen(), sobre: () => this.sbScreen(), lances: () => this.lcScreen(), lance: () => this.lcUm(), emba: () => this.emScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
+  render() { const v = this.stack[this.stack.length - 1]; if (v !== 'carr') this.g.vestir(null); ({ carr: () => this.carrScreen(), temp: () => this.tempScreen(), times: () => this.timesScreen(), pen: () => this.penScreen(), gol: () => this.gkScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), conversa: () => this.cvScreen(), dia: () => this.diaScreen(), trave: () => this.trScreen(), sobre: () => this.sbScreen(), lances: () => this.lcScreen(), lance: () => this.lcUm(), emba: () => this.emScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
   wallet() { const l = store.level(); $('#wallet').innerHTML = `<span><i class="coin"></i>${fmt(store.s.coins)}</span><span class="lv">Nível ${l.l}<i style="width:${l.x / l.need * 100}%"></i></span>`; }
   missoes() { this.ctab = 'missoes'; this.open('career'); }
   semResumo() { const S = store.s.sem, k = store.semProntas(); return `<b>Missões da semana</b><small>${S.got ? 'Prêmio recebido' : k === 3 ? 'Pegue o prêmio' : `${k} de 3 prontas`}</small>`; }
@@ -441,4 +442,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaEvolucao, telaCarreira);
+Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaEvolucao, telaCarreira);

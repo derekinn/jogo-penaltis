@@ -3,6 +3,7 @@ import { amigo, gols, compara, goleiroDe, N } from './amigo.js';
 import { nuvem } from './nuvem.js';
 import { turma } from './turma.js';
 import { gente } from './gente.js';
+import { estado } from './conversa-tela.js';
 import { store } from './store.js';
 import { doAmigo } from './visual.js';
 import { escudoImg } from './temporada-tela.js';
@@ -39,10 +40,10 @@ export const telaAmigo = {
     this.g.menu('stadium'); const s = (this.sel.am ||= { modo: 'pen', nivel: 1 });
     if (!nuvem.ligada) return this.panel('Amigos', '<p>O desafio por link funciona em <strong>golnagaveta.vercel.app</strong>.</p>');
     this.sel.aba ||= gente.novos() ? 'gente' : amigo.novos() ? 'desafio' : gente.d.apelido || !turma.lista.length ? 'gente' : 'turma'; if (this.sel.aba === 'turma') return this.tuScreen(); if (this.sel.aba === 'gente') return this.geScreen();
-    const L = gente.amigos(), P = s.para && gente.amigo(s.para); if (s.para && !P) s.para = '';
+    const L = gente.ordem(), P = s.para && gente.amigo(s.para); if (s.para && !P) s.para = '';
     const m = amigo.d.meio, novo = (d) => { const v = amigo.d.meus.find((x) => x.c === d.codigo); return v && d.total > v.visto; };
     this.panel('Amigos', `${this.amAbas('desafio')}${m ? `<div class="am"><h3>Desafio de ${quem(m.d, 'um amigo')}</h3><p class="sub">Você parou na cobrança ${m.lances.length + 1} de ${N}.</p><button class="btn blue" data-act="amSegue">Continuar</button></div>` : ''}
-      ${L.length ? `<div><h3>Para quem</h3><div class="pq"><button data-act="amPara" data-v="" aria-pressed="${!P}">Mandar link</button>${L.map((x) => `<button data-act="amPara" data-v="${x.apelido}" aria-pressed="${x === P}"><i style="background:${cor(x.cor)}"></i>${esc(x.nome)}</button>`).join('')}</div></div>` : ''}<p style="margin:0">${P ? `Bata ${N} cobranças. Elas chegam para ${esc(P.nome)} dentro do jogo, para bater as mesmas` : `Bata ${N} cobranças e mande o link. Quem abrir bate as mesmas`}${s.modo === 'trave' ? '' : ', contra o mesmo goleiro'}, e o jogo diz quem ganhou.</p>${campoNome()}
+      ${L.length ? `<div><h3>Para quem</h3><div class="pq"><button data-act="amPara" data-v="" aria-pressed="${!P}">Mandar link</button>${L.map((x) => `<button data-act="amPara" data-v="${x.apelido}" aria-pressed="${x === P}"><i style="background:${cor(x.cor)}"></i><span>${esc(x.nome)}${estado(x.apelido)}</span></button>`).join('')}</div></div>` : ''}<p style="margin:0">${P ? `Bata ${N} cobranças. Elas chegam para ${esc(P.nome)} dentro do jogo, para bater as mesmas` : `Bata ${N} cobranças e mande o link. Quem abrir bate as mesmas`}${s.modo === 'trave' ? '' : ', contra o mesmo goleiro'}, e o jogo diz quem ganhou.</p>${campoNome()}
       <div><h3>Cobranças</h3>${this.seg('amModo', s.modo, [['pen', 'Pênaltis'], ['falta', 'Faltas'], ['trave', 'Travessão']])}${s.modo === 'trave' ? '<p class="sub" style="margin:8px 0 0">Sem goleiro. Vale acertar o travessão, e gol não conta. A mira sobe e desce: solte na hora certa.</p>' : ''}</div>
       ${s.modo === 'trave' ? '' : `<div><h3>Goleiro</h3>${this.seg('amNivel', s.nivel, LEVELS.map((l) => [l.id, l.name]))}<p class="sub" style="margin:8px 0 0">${keeperById(goleiroDe(s.nivel)).name} no gol.</p></div>`}
       ${amigo.d.pend.some((i) => i.f === 'criar') ? '<p class="sub" role="status" style="margin:0">Um desafio seu ainda não subiu. Ele aparece aqui quando a internet voltar.</p>' : ''}
