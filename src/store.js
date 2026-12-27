@@ -7,6 +7,7 @@ import { temporada } from './temporada.js';
 import { copa } from './copa.js';
 import { LANCES } from './lances.js';
 import { evolucao, EVO, POR_NIVEL } from './evolucao.js';
+import { carreira } from './carreira.js';
 import { mulberry, clamp } from './util.js';
 
 const KEY = 'folha-seca-v1';   // nome antigo do jogo: não mudar, ou o progresso salvo se perde
@@ -32,7 +33,7 @@ const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; fo
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
-  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); if (this.s.carr) this.s.carr = carreira.limpa(this.s.carr) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
   flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
   reset() { this.s = fresh(); this.daily(); this.semanal(); this.dirty = true; this.flush(); },
@@ -66,6 +67,7 @@ export const store = {
     { const T = x.temp && temporada.limpa(x.temp); if (T) o.temp = T; const C = x.copa && copa.limpa(x.copa); if (C) o.copa = C; }
     if (x.lances) for (const l of LANCES) { const n = int(obj(x.lances)[l.id], 0, 0, 3); if (n) (o.lances ||= {})[l.id] = n; }
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
+    if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.semanal(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },

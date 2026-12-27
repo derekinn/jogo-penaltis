@@ -22,7 +22,7 @@ export const jogoFesta = {
   festa() {
     const c = [this.time().a, this.time().b, '#ffffff', ...OURO]; this.setWall([]); if (this.opK) this.opK.group.visible = false; this.par ||= [];
     const F = (this.fest = { t: 0, chuva: 0, canta: 5.5, fogo: 0.4, c, taca: (this.tacaM ||= fazTaca()), palco: fazPalco(this.time().a, this.time().b), g: GRUPO.map((_, i) => this.jgPar(i)) }); this.scene.add(F.taca, F.palco); F.palco.position.set(0, 0, FUNDO);
-    this.ball = makeBall({ x: 1.15, y: ALTO + R, z: FUNDO + 0.8 }); this.world.board({ big: 'CAMPEÃO!', flash: true }); this.festaMostra(true); this.fx.clear(); const p = this.festaCam(); this.cut(...p, 1.6); this.ct.l = p[1]; sfx.decide(); vibra.faz('vitoria'); this.fx.confetti(c, 200, FUNDO, 5, 1.7); setTimeout(() => this.fest === F && F.on && this.ui.splash('Campeão!', `${this.time().name} é campeão do mundo`, 'good'), 1300);
+    this.ball = makeBall({ x: 1.15, y: ALTO + R, z: FUNDO + 0.8 }); this.world.board({ big: 'CAMPEÃO!', flash: true }); this.festaMostra(true); this.fx.clear(); const p = this.festaCam(); this.cut(...p, 1.6); this.ct.l = p[1]; sfx.decide(); vibra.faz('vitoria'); this.fx.confetti(c, 200, FUNDO, 5, 1.7); setTimeout(() => this.fest === F && F.on && this.ui.splash('Campeão!', this.ses?.campeao || `${this.time().name} é campeão do mundo`, 'good'), 1300);
   },
   festaMostra(on) { const F = this.fest; if (!F) return; F.on = on; F.taca.visible = F.palco.visible = on; F.g.forEach((k) => { k.group.visible = on; }); if (on) this.me.group.visible = true; },
   festaFim() { const F = this.fest; if (!F) return; this.festaMostra(false); this.scene.remove(F.taca, F.palco); F.palco.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.fest = null; },

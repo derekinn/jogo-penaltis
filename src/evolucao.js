@@ -1,6 +1,6 @@
 // Evolução do batedor e do goleiro: seis atributos cada, de 60 a 99, comprados com os pontos que os níveis dão.
 // A experiência sai das estatísticas (nada novo para guardar) e o progresso salvo só tem quanto foi gasto em cada atributo.
-// As contas recebem os atributos como argumento, para um futuro modo carreira usar as mesmas com outros jogadores.
+// As contas recebem os atributos como argumento: o modo carreira usa as mesmas com o jogador dele.
 import { store } from './store.js';
 import { clamp } from './util.js';
 
@@ -58,7 +58,8 @@ export const evolucao = {
   // sobe sempre o atributo mais baixo; no empate, o que pesa mais
   sozinho(q) { let d = 0; for (;;) { const v = this.valores(q), p = this.pontos(q), i = v.map((_, i) => i).filter((i) => v[i] < TETO && custo(v[i]) <= p).sort((a, b) => v[a] - v[b] || EVO[q].at[b].peso - EVO[q].at[a].peso)[0]; if (i == null) return d; d += this.sobe(q, i); } },
   zera(q) { if (store.s.evo) { delete store.s.evo[q]; store.save(); } },
-  efeito(q, ses) { return !evoVale(ses) ? NEUTRO[q] : (q === 'b' ? efeitoB : efeitoG)(this.valores(q)); },
+  // na carreira valem os atributos do jogador dela, e só na posição dele
+  efeito(q, ses) { if (ses?.kind === 'carr') return q === ses.q ? ses.efe : NEUTRO[q]; return !evoVale(ses) ? NEUTRO[q] : (q === 'b' ? efeitoB : efeitoG)(this.valores(q)); },
   // o que veio de fora só vale se os pontos pagam
   limpa(x, st) { const o = {}; for (const q of QUEM) { const l = x?.[q]; if (!Array.isArray(l) || l.length !== 6 || !l.every((n) => Number.isInteger(n) && n >= 0 && n <= TETO - BASE)) continue; if (l.reduce((s, n) => s + SOMA[n], 0) <= (nivelDe(this.xp(q, st)).n - 1) * POR_NIVEL && l.some(Boolean)) o[q] = [...l]; } return Object.keys(o).length ? o : undefined; },
 };

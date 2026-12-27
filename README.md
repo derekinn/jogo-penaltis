@@ -70,9 +70,20 @@ Testes: `node test/lances-taxa.mjs` confere que os 12 chutes originais valem tr�
 
 `src/evolucao.js` tem os seis atributos de cada um (60 a 99), o preço dos pontos e o que cada valor muda na física. No 60 nada muda; no 80 e no 90 entra o estilo do atributo. A experiência sai das estatísticas (`store.s.st`), e o progresso guarda só quantos pontos foram para cada atributo (`store.s.evo`). O que veio da nuvem só vale se os pontos pagam.
 
-Os atributos não valem no que vai para o ranking, entre amigos nem nos lances especiais (`IGUAIS`). As contas recebem os seis números como argumento, para um modo carreira poder usar as mesmas com outros jogadores.
+Os atributos não valem no que vai para o ranking, entre amigos nem nos lances especiais (`IGUAIS`). As contas recebem os seis números como argumento: o modo carreira usa as mesmas com o jogador dele.
 
 Testes: `node test/evolucao.mjs regras|telas|jogo [390x780]`. `ATR=80 node test/temporada-taxa.mjs` mede vitórias e títulos com todos os atributos em 80: rode ao mexer nos efeitos.
+
+## Modo carreira
+
+`src/carreira.js` tem as regras e `src/carreira-tela.js`, as telas. A pessoa cria um atacante ou um goleiro de 17 anos, com atributos próprios (separados da evolução), e joga até os 40.
+
+- Temporada: nove rodadas de liga, três jogos de copa (Copa do Brasil, Libertadores ou Champions), Mundial de Clubes e, no fim do ano, o torneio da seleção (`VAGAS`). Um treino por semana, metas do técnico, entrevistas, prêmios, investimentos e propostas.
+- Partida: `roteiro` sorteia os 90 minutos com a semente da temporada. O relógio corre sozinho e para nos lances da pessoa: pênalti, falta, cara a cara e chute de fora (`cena`). Com a bola rolando há 7 ou 8 segundos (`PRESSA`) e dá para tocar para um companheiro (`passe`).
+- Confiança do técnico abaixo de `TITULAR` deixa o atacante no banco. `exige` e `exigeSel` dizem o geral que cada clube e cada seleção cobram.
+- O progresso fica em `store.s.carr` (uns 3 KB no fim da carreira). A partida é salva a cada lance (`jogo.r`) e o resto sai da semente. `limpa` confere tudo o que vem do aparelho ou da nuvem.
+
+Testes: `node test/carreira.mjs telas|vida|jogo|treino|fim [390x780] [b|g]` no navegador. `node test/carreira-taxa.mjs vida [carreiras] [b|g]` simula carreiras inteiras e `lances` mede a dificuldade de cada tipo de lance: rode ao mexer nos números.
 
 ## Uniforme reserva
 

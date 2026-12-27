@@ -1,6 +1,6 @@
-// Carta e atributos do batedor e do goleiro, na primeira aba da Carreira.
+// Carta e atributos do batedor e do goleiro, na primeira aba do Perfil.
 import { store } from './store.js';
-import { evolucao, EVO, TETO, BASE, POR_NIVEL, ESTILO, ESTILO2, custo, estiloDe, faixa, efeitoB, efeitoG } from './evolucao.js';
+import { evolucao, EVO, TETO, BASE, POR_NIVEL, ESTILO, ESTILO2, custo, estiloDe, faixa, geral, efeitoB, efeitoG } from './evolucao.js';
 import { sfx } from './audio.js';
 import { vibra } from './vibra.js';
 import { esc } from './util.js';
@@ -10,9 +10,10 @@ const FAIXA = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', lenda: 'Lenda' }
 const pts = (n) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`;
 export const telaEvolucao = {
   evSelo() { const n = Object.keys(EVO).reduce((s, q) => s + (evolucao.pode(q) ? 1 : 0), 0); return n; },
-  evCarta(q) {
-    const v = evolucao.valores(q), g = evolucao.geral(q), f = faixa(g), e = store.s.equip, nome = q === 'b' ? e.name : keeperById(e.keeper).name.split(' ').pop();
-    return `<div class="evc ${f}" role="img" aria-label="${EVO[q].nome}, geral ${g}, ${FAIXA[f]}"><div class="evt"><b>${g}</b><span>${EVO[q].pos}</span></div><img alt="" src="${this.g.retrato(q, FUNDO[f])}"><strong>${esc(nome || EVO[q].nome)}</strong><div class="evs">${EVO[q].at.map((a, i) => `<span><b>${v[i]}</b>${a.s}</span>`).join('')}</div></div>`;
+  // sem `v`, a carta da evolução; com `v`, a do jogador da carreira
+  evCarta(q, v = evolucao.valores(q), meu = null) {
+    const g = geral(q, v), f = faixa(g), e = store.s.equip, nome = meu ?? (q === 'b' ? e.name : keeperById(e.keeper).name.split(' ').pop());
+    return `<div class="evc ${f}" role="img" aria-label="${meu != null && q === 'b' ? 'Atacante' : EVO[q].nome}, geral ${g}, ${FAIXA[f]}"><div class="evt"><b>${g}</b><span>${meu != null && q === 'b' ? 'ATA' : EVO[q].pos}</span></div><img alt="" src="${this.g.retrato(q, FUNDO[f])}"><strong>${esc(nome || EVO[q].nome)}</strong><div class="evs">${EVO[q].at.map((a, i) => `<span><b>${v[i]}</b>${a.s}</span>`).join('')}</div></div>`;
   },
   evolui() {
     const q = (this.evq ||= 'b'), v = evolucao.valores(q), p = evolucao.pontos(q), n = evolucao.nivel(q), ef = (q === 'b' ? efeitoB : efeitoG)(v), pode = evolucao.pode(q), mexeu = v.some((x) => x > BASE);

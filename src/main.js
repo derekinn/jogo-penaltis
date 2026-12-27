@@ -11,6 +11,7 @@ import { dia } from './dia.js';
 import { turma } from './turma.js';
 import { temporada } from './temporada.js';
 import { copa } from './copa.js';
+import { carreira } from './carreira.js';
 import * as lances from './lances.js';
 import * as evo from './evolucao.js';
 import { Gesture } from './shots.js';
@@ -36,6 +37,6 @@ async function boot() {
   let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); const dt = Math.max(0.001, (t - last) / 1000); last = t; game.frame(Math.min(dt, 0.5)); ui.tick(t); }; requestAnimationFrame(loop);
   addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
   for (const n of ['touchmove', 'gesturestart']) document.addEventListener(n, (ev) => { if (!ev.target.closest?.('.pb,.tabs,.box')) ev.preventDefault(); }, { passive: false });
-  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, dia, turma, temporada, copa, lances, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx } });
+  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, dia, turma, temporada, copa, carreira, lances, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx } });
 }
 boot();

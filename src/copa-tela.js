@@ -8,7 +8,7 @@ import { SHOP } from './data.js';
 import { escudoImg } from './temporada-tela.js';
 import { $ } from './util.js';
 
-const est = (id) => { const s = SHOP.stadium.find((x) => x.id === id); return `${{ vila: 'na', bombonera: 'em', wembley: 'em' }[id] || 'no'} ${s.name}`; };
+export const est = (id) => { const s = SHOP.stadium.find((x) => x.id === id); return `${{ vila: 'na', bombonera: 'em', wembley: 'em' }[id] || 'no'} ${s.name}`; };
 const COMO = ['Parou nos grupos', 'Oitavas', 'Quartas', 'Semifinal', 'Vice', 'Campeão'], img = (id, n = 52) => escudoImg(copa.time(id), n);
 // ───── chaveamento: de cima e de baixo até a final, no meio ─────
 const L = 340, CX = 79, CY = 47, VAO = 18, MEIO = 60, PAL = 156, xo = (i) => i * (CX + 8), xq = (i) => xo(i * 2) + (CX + 8) / 2, YF = 3 * (CY + VAO) + 4;
