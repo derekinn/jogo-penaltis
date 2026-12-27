@@ -3,6 +3,7 @@
 import { store } from './store.js';
 import { DIVS, SEL, clubePor, daDiv, meuTime } from './clubes.js';
 import { mulberry, clamp, lerp } from './util.js';
+import { foraDaArea } from './physics.js';
 
 export const RODADAS = 9, SOBEM = 2, CAEM = 2;
 const TOTAL = RODADAS + 1;   // eu sou o time 0; os outros vão de 1 a 9
@@ -14,7 +15,7 @@ export function simula(sem, r, i, fa, fb) {
   if (a !== b) return [a, b, 0]; return q() < p / (p + k) ? [a + 1, b, 1] : [a, b + 1, 1];
 }
 // ponto da falta da cobrança i: o mesmo para os dois lados
-export const ponto = (sem, r, i) => { const q = mulberry(sem + r * 31 + i * 7919 + 3), d = 17.5 + (i % 5) * 1.5 + q() * 2, a = (q() - 0.5) * 0.8; return { x: Math.sin(a) * d, z: Math.cos(a) * d, n: 3 + ((q() * 3) | 0) }; };
+export const ponto = (sem, r, i) => { const q = mulberry(sem + r * 31 + i * 7919 + 3), d = 17.5 + (i % 5) * 1.5 + q() * 2, a = (q() - 0.5) * 0.8; return foraDaArea({ x: Math.sin(a) * d, z: Math.cos(a) * d, n: 3 + ((q() * 3) | 0) }); };
 
 export const temporada = {
   get t() { return store.s.temp?.adv ? store.s.temp : null; },

@@ -227,6 +227,14 @@ export function preview(p0, v, spin, opt = {}) {
   return pts;
 }
 
+// Regra da área: dentro dela a falta vira pênalti, na marca e sem barreira. A linha faz parte da área.
+export const ehPen = (b) => b.x === 0 && b.z === 11, naArea = (b) => Math.abs(b.x) <= 20.16 + R && b.z <= 16.5 + R;
+// para quem sorteia faltas: o ponto que cairia dentro da área recua até ficar fora
+export const foraDaArea = (b) => (naArea(b) ? { ...b, z: 17 } : b);
+// para a cobrança montada à mão; `fora` lembra a falta para quando a bola sair da área
+export function regraArea(c) { if (naArea(c.ball) && (!ehPen(c.ball) || c.wall.length)) { if (!ehPen(c.ball)) c.fora = { ...foraDaArea(c.ball), h: c.wall.map((m) => m.h || 1) }; c.ball = { x: 0, z: 11 }; c.wall = []; } return c; }
+export const comGoleiro = (c) => ehPen(c.ball) || c.keeperOn;   // pênalti é sempre com goleiro
+
 // Barreira automática: cobre o poste mais próximo, como o goleiro pediria.
 export function autoWall(ball, n, distance = 9.15, opt = {}) {
   const side = Math.abs(ball.x) < 1.5 ? (opt.side || -1) : Math.sign(ball.x);

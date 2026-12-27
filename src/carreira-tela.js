@@ -25,7 +25,7 @@ export const telaCarreira = {
     const c = carreira.c; this.g.vestir(c ? { q: c.q, eu: carreira.time(c.clube) } : null); this.g.menu('stadium'); if (!c) return this.crFicha ? this.crResumo(this.crFicha) : this.crComeco(); if (c.res) return this.crBalanco(c);
     const T = (this.crAba ||= 'agenda'), corpo = { agenda: () => this.crAgenda(c), treino: () => this.crTreinoTela(c), tabela: () => this.crTabela(c), jogador: () => this.crJogador(c), historia: () => this.crHistoria(c) }[T](), aberto = c.jogo?.r;
     const tabs = `<div class="tabs" role="tablist">${ABA.map(([v, t]) => `<button role="tab" data-act="crTab" data-v="${v}" aria-selected="${v === T}">${t}${v === 'treino' && !c.tr && !aberto ? '<i class="pt"></i>' : ''}</button>`).join('')}</div>`;
-    const foot = T === 'treino' ? (c.tr || aberto ? '<button class="btn" data-act="crTab" data-v="agenda">Ir para o jogo</button>' : '<button class="btn" data-act="crTreinar">Treinar</button><button class="btn alt" data-act="crLeve">Treino leve</button>') : T === 'agenda' ? `<button class="btn" data-act="crJoga">${aberto ? 'Continuar' : 'Jogar'}</button><button class="btn alt" data-act="crSimula">Simular</button>` : '';
+    const foot = T === 'treino' ? (c.tr || aberto ? `<button class="btn" data-act="crTab" data-v="agenda">Ir para o jogo</button>${carreira.podeTreinar(c) ? '<button class="btn alt" data-act="crTreinar">Repetir o treino</button>' : ''}` : '<button class="btn" data-act="crTreinar">Treinar</button><button class="btn alt" data-act="crLeve">Treino leve</button>') : T === 'agenda' ? `<button class="btn" data-act="crJoga">${aberto ? 'Continuar' : 'Jogar'}</button><button class="btn alt" data-act="crSimula">Simular</button>` : '';
     this.panel('Modo carreira', corpo, { tabs, full: true, foot });
   },
   crTab(v) { this.crAba = v; this.carrScreen(); $('.pb').scrollTop = 0; },
@@ -63,17 +63,17 @@ export const telaCarreira = {
     const c = carreira.c; this.crNt = null; if (c.jogo?.r) return this.crSimulaSim();
     this.modal('<h2>Simular a partida?</h2><p>Seus atributos decidem os lances. Em campo você costuma render mais.</p><div class="acts"><button class="btn" data-act="crSimulaSim">Simular</button><button class="btn alt" data-act="closeModal">Voltar</button></div>', () => this.closeModal());
   },
-  crSimulaSim() { const J = carreira.simula(carreira.abre()), f = carreira.conclui(J); this.closeModal(); store.add(Math.round(f.moedas / 2), 0); store.save(); this.wallet(); f.win ? sfx.cheer(0.8) : sfx.whistle(1); this.modal(`${this.crFimCorpo(J, f)}<div class="acts"><button class="btn" data-act="crSegue">${f.fim ? 'Ver o balanço da temporada' : 'Continuar'}</button></div>`, () => this.crSegue()); },
+  crSimulaSim() { const J = carreira.simula(carreira.abre()), f = carreira.conclui(J); this.closeModal(); store.add(Math.round(f.moedas / 2), 0); store.save(); this.wallet(); f.win ? sfx.cheer(0.8) : sfx.whistle(1); this.modal(`${this.crFimCorpo(J, f)}<div class="acts"><button class="btn" data-act="crSegue">${f.fim ? 'Ver o balanço da temporada' : 'Continuar'}</button>${this.crBotaoR()}</div>`, () => this.crSegue()); },
   crSegue() { this.closeModal(); this.crAba = 'agenda'; this.carrScreen(); $('.pb').scrollTop = 0; },
 
   // ───── treino ─────
   crTreinoTela(c) {
     const v = carreira.valores(c), E = EVO[c.q].at, ab = c.jogo?.r, r = this.crTr;
-    return `${r && c.tr ? `<div class="crg ${carreira.NOTAS[r.ok]}"><b>${carreira.NOTAS[r.ok]}</b><div><strong>${E[c.foco].nome}${r.para > r.de ? ` de ${r.de} para ${r.para}` : ''}</strong><span>${r.para > r.de ? 'Subiu nesta semana.' : 'Avançou um pouco. O número sobe quando a barra enche.'}</span></div></div>` : `<p style="margin:0">${ab ? 'Termine a partida que ficou no meio antes de treinar.' : c.tr ? 'O treino desta semana já foi. Depois do próximo jogo tem outro.' : 'Um treino por semana. Em campo são três bolas: quanto mais você acertar, mais o atributo sobe. O treino leve vale nota C.'}</p>`}
+    return `${r && c.tr ? `<div class="crg ${carreira.NOTAS[r.ok]}"><b>${carreira.NOTAS[r.ok]}</b><div><strong>${E[c.foco].nome}${r.para > r.de ? ` de ${r.de} para ${r.para}` : ''}</strong><span>${r.para > r.de ? 'Subiu nesta semana.' : 'Avançou um pouco. O número sobe quando a barra enche.'}</span></div></div>` : `<p style="margin:0">${ab ? 'Termine a partida que ficou no meio antes de treinar.' : c.tr ? `O treino desta semana já foi${c.tn ? `, com nota ${carreira.NOTAS[c.tn[0]]}` : ''}. Depois do próximo jogo tem outro.` : 'Um treino por semana. Em campo são três bolas: quanto mais você acertar, mais o atributo sobe. O treino leve vale nota C.'}</p>`}${c.tr && carreira.podeTreinar(c) ? '<p class="sub" style="margin:0">Dá para repetir antes do jogo. Vale a melhor nota.</p>' : ''}
       <div class="crt">${E.map((a, i) => `<button data-act="crFoco" data-v="${i}" aria-pressed="${i === c.foco}" ${c.tr ? 'disabled' : ''}><span>${a.nome}</span><b>${v[i]}</b><div class="bar"><i style="width:${v[i] >= 99 ? 100 : (c.at[i] % 10) * 10}%"></i></div><small>${a.faz}</small></button>`).join('')}</div>`;
   },
   crFoco(v) { const c = carreira.c; if (c.tr) return; c.foco = +v; store.save(); sfx.tick(0.8); this.carrScreen(); $(`[data-act=crFoco][data-v="${v}"]`)?.focus({ preventScroll: true }); },
-  crTreinar() { this.play(sessaoTreino()); },
+  crTreinar() { this.g.ses?.tr ? this.again() : this.play(sessaoTreino()); },
   crLeve() { this.crTr = carreira.treina(1); sfx.level(); this.carrScreen(); $('.pb').scrollTop = 0; },
 
   // ───── tabela ─────
@@ -159,8 +159,12 @@ export const telaCarreira = {
       <div class="crx"><div class="${f.nota >= 80 ? 'oa' : f.nota >= 65 ? 'ob' : 'oc'}"><b>${n1(f.nota)}</b><span>nota</span></div><p>${(num.join(' e ')).replace(/^n/, 'N')}. ${grana(f.din)} recebidos.${m.t === 's' ? '' : ` Confiança&nbsp;${sg(f.conf)}.`}${f.fama ? ` Fama&nbsp;${sg(f.fama)}.` : ''}</p></div>${sub.length ? `<p><strong>${sub.join(', ')}</strong>${f.g > f.g0 ? `. Geral ${f.g}` : ''}.</p>` : ''}${f.convocado ? `<p><strong>Você foi convocado para a ${COMP[carreira.torneio(c)]}!</strong></p>` : ''}${m.mata && !f.win ? `<p>${COMP[m.comp]}: fim da linha neste ano.</p>` : ''}`;
   },
   crFim(s) {
-    const f = s.fimCr; if (!s.tr) return [this.crFimCorpo(s.cr, f), `<button class="btn" data-act="crVolta">${f.fim ? 'Ver o balanço da temporada' : 'Continuar a carreira'}</button>`]; this.crTr = f; const a = EVO[s.q].at[carreira.c.foco];
-    return [`<h2>Treino nota ${carreira.NOTAS[f.ok]}</h2><p>${s.tr.ok} de 3 ${s.q === 'b' ? 'no gol' : 'defendidas'}. ${f.para > f.de ? `<strong>${a.nome} de ${f.de} para ${f.para}.</strong>` : `${a.nome} avançou, e continua em ${f.para}.`}</p>`, '<button class="btn" data-act="crVolta">Ir para o jogo</button>'];
+    const f = s.fimCr; if (!s.tr) return [this.crFimCorpo(s.cr, f), `<button class="btn" data-act="crVolta">${f.fim ? 'Ver o balanço da temporada' : 'Continuar a carreira'}</button>${this.crBotaoR()}`]; if (f.vale == null) this.crTr = f; const a = EVO[s.q].at[carreira.c.foco];
+    return [`<h2>Treino nota ${carreira.NOTAS[f.ok]}</h2><p>${s.tr.ok} de 3 ${s.q === 'b' ? 'no gol' : 'defendidas'}. ${f.vale != null ? `Continua valendo a nota ${carreira.NOTAS[f.vale]}, a melhor da semana.` : f.para > f.de ? `<strong>${a.nome} de ${f.de} para ${f.para}.</strong>` : `${a.nome} avançou, e continua em ${f.para}.`}</p>`, `<button class="btn" data-act="crVolta">Ir para o jogo</button>${carreira.podeTreinar(carreira.c) ? '<button class="btn alt" data-act="crTreinar">Repetir o treino</button>' : ''}`];
   },
+  // ───── repetir: a partida que não foi vencida e o treino abaixo de A ─────
+  crBotaoR: () => (carreira.podeRepetir() ? '<button class="btn alt" data-act="crRepete">Repetir o jogo</button>' : ''),
+  // quem jogou volta direto para o campo; quem simulou volta para a agenda e escolhe
+  crRepete() { if (!carreira.repete()) return; if (this.g.ses?.cr) return this.again(); this.closeModal(); this.crAba = 'agenda'; this.crNt = 'O resultado foi desfeito. Jogue ou simule a partida de novo.'; this.carrScreen(); $('.pb').scrollTop = 0; },
   crVolta() { this.resume(); this.crAba = 'agenda'; this.wipe(() => { this.g.quit(); this.home(); this.open('carr'); }); },
 };

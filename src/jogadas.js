@@ -1,5 +1,5 @@
 // Jogadas de falta: rolar para o companheiro bater ou cruzar na área para a cabeçada. Aqui ficam as regras; o andamento está em jogadas-jogo.js.
-import { R, autoWall } from './physics.js';
+import { R, autoWall, foraDaArea } from './physics.js';
 import { store } from './store.js';
 import { clamp, lerp, rand } from './util.js';
 
@@ -9,7 +9,7 @@ const perto = (x, z) => ({ x: x + rand(-0.3, 0.3), z: z + rand(-0.3, 0.3) });
 // fases ímpares são de frente (dá para rolar ou cruzar); as pares, do lado (só cruzar)
 export function fase(n, pe = 'R') {
   const k = clamp((n - 1) / 16), frente = n % 2 === 1, d = rand(17.5, 19) + 4 * k, a = rand(-0.28, 0.28), lado = Math.random() < 0.5 ? -1 : 1;
-  const ball = frente ? { x: Math.sin(a) * d, z: Math.cos(a) * d } : { x: lado * rand(10.5, 14.5), z: rand(9.5, 15) };
+  const ball = frente ? foraDaArea({ x: Math.sin(a) * d, z: Math.cos(a) * d }) : { x: lado * rand(11, 14.5), z: rand(17, 19) };
   const L = frente ? [perto(-2.7, 6.9), perto(2.7, 6.9)] : [perto(lado * 2.7, 5.9), perto(-lado * 0.3, 8.2), perto(-lado * 3.3, 6.7)], livres = L.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, k > 0.55 && !frente ? 1 : Math.ceil(L.length / 2));
   const op = L.map((p, i) => ({ tipo: 'cruza', x: p.x, y: rand(2.08, 2.28), z: p.z, marcado: !livres.includes(i) })), wall = autoWall(ball, frente ? 3 + Math.round(k) : 2);
   if (frente) { const l = Math.hypot(ball.x, ball.z), fx = -ball.x / l, fz = -ball.z / l, g = pe === 'L' ? -1 : 1; op.unshift({ tipo: 'rola', x: ball.x + (-fz * 3.1 * g) + fx * 0.4, y: R, z: ball.z + fx * 3.1 * g + fz * 0.4 }); }

@@ -1,6 +1,7 @@
 // Desafio entre amigos por link: cinco cobranças iguais para todos, contra o mesmo goleiro. O resultado vai para o Supabase; sem internet, espera aqui e sobe depois.
 import { nuvem } from './nuvem.js';
 import { mulberry } from './util.js';
+import { foraDaArea } from './physics.js';
 import { meuVisual } from './visual.js';
 
 const KEY = 'na-gaveta-amigos', GOLEIROS = ['tiao', 'beto', 'valdir', 'aurea'];
@@ -9,7 +10,7 @@ export const gols = (l) => l.split('1').length - 1;
 // positivo se `a` ficou na frente de `b`: gols e, no empate, pontos
 export const compara = (a, b) => gols(a.lances) - gols(b.lances) || a.pts - b.pts;
 export const goleiroDe = (nivel) => GOLEIROS[nivel] || GOLEIROS[0];
-export const faltas = (semente) => { const r = mulberry(semente); return Array.from({ length: N }, (_, i) => { const d = 17.5 + i * 2 + r() * 2, a = (r() - 0.5) * 0.8; return { x: Math.sin(a) * d, z: Math.cos(a) * d, n: 3 + ((r() * 3) | 0) }; }); };
+export const faltas = (semente) => { const r = mulberry(semente); return Array.from({ length: N }, (_, i) => { const d = 17.5 + i * 2 + r() * 2, a = (r() - 0.5) * 0.8; return foraDaArea({ x: Math.sin(a) * d, z: Math.cos(a) * d, n: 3 + ((r() * 3) | 0) }); }); };
 
 export const amigo = {
   d: { meus: [], pend: [], meio: null }, lista: [], indo: new Map(), de: {}, mudou: () => {}, respondido: () => {},

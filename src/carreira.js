@@ -4,7 +4,7 @@ import { store } from './store.js';
 import { SEL, clubePor, daDiv } from './clubes.js';
 import { jogos, RODADAS } from './temporada.js';
 import { EVO, geral, efeitoB, efeitoG, BASE, TETO } from './evolucao.js';
-import { autoWall } from './physics.js';
+import { autoWall, foraDaArea } from './physics.js';
 import { mulberry, clamp, lerp } from './util.js';
 
 export const ANO0 = 2027, IDADE0 = 17, PENDURA = 33, FIM = 40, TITULAR = 35;
@@ -55,7 +55,7 @@ const marcador = (b, d, lado) => { const l = Math.hypot(b.x, b.z), ux = -b.x / l
 export function cena(tipo, sem) {
   const q = mulberry(sem); if (tipo === 'penalti') return { tipo, ball: { x: 0, z: 11 }, wall: [] };
   const no = (a, b, ab) => { const d = lerp(a, b, q()), t = (q() - 0.5) * 2 * ab; return { x: Math.sin(t) * d, z: Math.cos(t) * d }; };
-  if (tipo === 'falta') { const ball = no(17.5, 26, 0.45), n = 3 + ((q() * 3) | 0); return { tipo, ball, n, wall: autoWall(ball, n) }; }
+  if (tipo === 'falta') { const ball = foraDaArea(no(17.5, 26, 0.45)), n = 3 + ((q() * 3) | 0); return { tipo, ball, n, wall: autoWall(ball, n) }; }
   if (tipo === 'cara') { const ball = no(12, 16, 0.55); return { tipo, ball, wall: q() < 0.7 ? [marcador(ball, lerp(2.6, 4, q()), (q() < 0.5 ? -1 : 1) * lerp(0.55, 1, q()))] : [] }; }
   const ball = no(17, 22, 0.42), s = q() < 0.5 ? -1 : 1, wall = [marcador(ball, lerp(3.4, 4.6, q()), s * lerp(0.35, 0.75, q()))]; if (q() < 0.45) wall.push(marcador(ball, lerp(5.5, 7, q()), -s * lerp(0.9, 1.6, q()))); return { tipo, ball, wall };
 }
@@ -76,7 +76,7 @@ export const carreira = {
   chegada: (c, f) => Math.round(clamp(52 + (carreira.geral(c) - exige(f)) * 2.4, 14, 75)),
   // sorteia adversários, copa e metas de um ano
   abreAno(c, liberta) {
-    const eu = clubePor(c.clube); Object.assign(c, { sem: (Math.random() * 1e9) | 0, i: 0, meus: [], conv: null, jogo: null, tr: 0, ent: null, res: null, of: null }); const q = mulberry(c.sem);
+    const eu = clubePor(c.clube); Object.assign(c, { sem: (Math.random() * 1e9) | 0, i: 0, meus: [], conv: null, jogo: null, tr: 0, tn: null, rep: 0, ent: null, res: null, of: null }); const q = mulberry(c.sem);
     const F = ['fla', 'rma', 'bar'].filter((id) => id !== c.clube && clubePor(id).div === eu.div), L = sorteia(q, daDiv(eu.div).map((x) => x.id).filter((id) => id !== c.clube && !F.includes(id)), RODADAS - F.length); c.adv = sorteia(q, [...F, ...L], RODADAS);
     c.comp = eu.div === 0 ? (PLATA.includes(eu.id) ? 'li' : 'ch') : liberta ? 'li' : 'cb'; c.obj = this.metas(c, q); this.avanca(c);
   },
@@ -116,7 +116,7 @@ export const carreira = {
   },
   // ───── a partida: lista de acontecimentos por minuto. t: 'meu' (lance meu), 'nos', 'eles' (gols de que não participo) ─────
   roteiro(c = this.c, m = this.partida(c)) {
-    const q = mulberry(c.sem + m.i * 7919 + 11), sel = m.t === 's', banco = c.q === 'b' && c.conf < TITULAR && !sel, entra = banco ? 56 + ((q() * 10) | 0) : 0, ev = [], minuto = (de) => { let v; do v = de + 2 + ((q() * (89 - de)) | 0); while (ev.some((e) => e.m === v)); return v; };
+    const q = mulberry(c.sem + m.i * 7919 + 11 + (c.rep || 0) * 104729), sel = m.t === 's', banco = c.q === 'b' && c.conf < TITULAR && !sel, entra = banco ? 56 + ((q() * 10) | 0) : 0, ev = [], minuto = (de) => { let v; do v = de + 2 + ((q() * (89 - de)) | 0); while (ev.some((e) => e.m === v)); return v; };
     const tipos = (T) => { let u = q() * T.reduce((s, [, p]) => s + p, 0); return T.find(([, p]) => (u -= p) < 0)?.[0] || T[0][0]; };
     if (c.q === 'b') {
       const n = (banco ? 2 : 3 + (q() < 0.5 + m.d)) + (this.tem(c, 'an') ? 1 : 0); for (let i = 0; i < n; i++) ev.push({ m: minuto(entra), t: 'meu', tipo: tipos([['cara', 0.34], ['longe', 0.24], ['falta', 0.25], ['penalti', 0.17]]), s: (q() * 1e9) | 0 });
@@ -138,7 +138,7 @@ export const carreira = {
   resolve(J, r, quieto) {
     const e = J.ev[J.k], c = J.c; e.r = r; J.k++; J.n++; J.log.push(e); if (!quieto) { c.jogo = { r: (c.jogo?.r || '') + r }; }
     if (e.dec) { // disputa de pênaltis: quem acerta aqui vence; quem erra vai para as alternadas, meio a meio
-      const bom = J.q === 'b' ? r === 'g' : r !== 'g'; J.pen = bom || mulberry(c.sem + J.m.i * 31 + 5)() < 0.4 ? 1 : 2; J.nota += bom ? 10 : -6; if (!quieto) store.save(); return e;
+      const bom = J.q === 'b' ? r === 'g' : r !== 'g'; J.pen = bom || mulberry(c.sem + J.m.i * 31 + 5 + (c.rep || 0) * 104729)() < 0.4 ? 1 : 2; J.nota += bom ? 10 : -6; if (!quieto) store.save(); return e;
     }
     if (J.q === 'b') { if (r === 'g') { J.a++; J.nota += J.g ? 8 : 11; J.g++; } else if (r === 'a') { J.a++; J.as++; J.nota += 8; } else J.nota -= r === 'd' ? 1 : r === 'p' ? 2 : 3; }
     else if (r === 'g') { J.b++; J.sof++; J.nota -= e.tipo === 'penalti' ? 2 : 4; } else { J.g += r === 'd'; J.nota += r === 'd' ? (e.tipo === 'penalti' ? 10 : 6) : 2; }
@@ -155,20 +155,30 @@ export const carreira = {
   simula(J) { while (this.vez(J)) { const e = this.vez(J); if (e.t !== 'meu') { this.passa(J); continue; } const ok = Math.random() < this.chance(J.c, J.m, e.tipo); this.resolve(J, J.q === 'b' ? (ok ? 'g' : Math.random() < 0.5 ? 'd' : 'f') : ok ? 'd' : 'g', true); } return J; },
   // ───── fim da partida ─────
   conclui(J) {
-    const c = J.c, m = J.m, nota = this.notaDe(J), g0 = this.geral(c), v0 = this.valores(c), conf0 = c.conf, fama0 = c.fama, win = J.a > J.b || J.pen === 1, lose = J.a < J.b || J.pen === 2; c.meus.push([J.a, J.b, J.pen, nota, J.g, J.as]); c.i++; c.jogo = null; c.tr = 0;
+    const c = J.c, m = J.m, foto = JSON.stringify(c), chave = `${c.sem}:${m.i}`, nota = this.notaDe(J), g0 = this.geral(c), v0 = this.valores(c), conf0 = c.conf, fama0 = c.fama, win = J.a > J.b || J.pen === 1, lose = J.a < J.b || J.pen === 2; c.meus.push([J.a, J.b, J.pen, nota, J.g, J.as]); c.i++; c.jogo = null; c.tr = c.rep = 0; c.tn = null;
     const ganho = Math.max(0.6, (nota - 52) / 10) * 0.8; for (let i = 0; i < 6; i++) this.cresce(c, i, ganho);
     if (m.t !== 's') c.conf = Math.round(clamp(c.conf + clamp((nota - 66 - (m.eu.f - 80) * 0.2) * 0.34, -7, 7) + (win ? 1 : lose ? -1 : 0), 0, 100));
     c.fama = Math.round(clamp(c.fama + (nota - 66) * 0.06 * (m.t === 'l' ? 1 : 1.6) * lerp(0.7, 1.3, clamp((m.eu.f - 74) / 22)) + (win && m.final ? 5 : 0), 0, 100)); const din = c.sal * 4 + (c.q === 'b' ? J.g : J.b ? 0 : 1) * Math.round(c.sal * 0.4); c.din += din;
     let tit = null; if (win && m.final) { tit = m.comp; c.tit[tit] = (c.tit[tit] || 0) + 1; }
     const R = mulberry(c.sem + m.i * 97 + 3), E = ENTREV.map((e, i) => i).filter((i) => ENTREV[i].se(c.meus[m.i]) && (c.q === 'b' || i)); c.ent = R() < 0.4 ? E[(R() * E.length) | 0] : null;
     c.max = Math.max(c.max, this.geral(c)); const seg = c.conv; this.avanca(c); store.save();
-    return { nota, win, lose, din, tit, conf: c.conf - conf0, fama: c.fama - fama0, g0, g: this.geral(c), sobe: this.valores(c).map((v, i) => v - v0[i]), liga: m.t === 'l' && m.r === RODADAS - 1 && this.posicao(c) === 1, convocado: seg == null && c.conv === 1, fim: !!c.res, moedas: Math.round((win ? 60 : 20) + Math.max(0, nota - 60) + (tit ? 600 : 0)) };
+    const vale = Math.round((win ? 60 : 20) + Math.max(0, nota - 60) + (tit ? 600 : 0)), pago = this.pago?.chave === chave ? this.pago.n : 0; this.pago = { chave, n: Math.max(vale, pago) }; this.volta = win ? null : { c, foto };
+    return { nota, win, lose, din, tit, conf: c.conf - conf0, fama: c.fama - fama0, g0, g: this.geral(c), sobe: this.valores(c).map((v, i) => v - v0[i]), liga: m.t === 'l' && m.r === RODADAS - 1 && this.posicao(c) === 1, convocado: seg == null && c.conv === 1, fim: !!c.res, moedas: Math.max(0, vale - pago) };
   },
+  // Repetir a partida que não foi vencida: a carreira volta ao que era antes do apito e o roteiro é sorteado de novo (rep entra na semente).
+  // Só dá na tela do resultado, por isso a foto fica na memória. As moedas já pagas por esta partida são descontadas da próxima vez.
+  podeRepetir() { return !!this.volta && this.volta.c === this.c; },
+  repete() { if (!this.podeRepetir()) return false; const c = JSON.parse(this.volta.foto); c.jogo = null; c.rep = (c.rep || 0) + 1; this.volta = null; store.s.carr = c; store.save(); return true; },
   // ganho em décimos de ponto: a idade e o quanto falta para o teto freiam
   cresce(c, i, base) { const v = c.at[i], d = Math.max(0, Math.round(base * juventude(c.id) * clamp((1000 - v) / 210, 0.1, 1) + (mulberry(c.sem + c.i * 17 + i)() - 0.5) * 0.98)); c.at[i] = Math.min(TETO * 10, v + d); return d; },
   // ───── treino da semana: três bolas, nota de A a D ─────
   NOTAS: ['D', 'C', 'B', 'A'],
-  treina(ok, c = this.c) { const v0 = this.valores(c)[c.foco], g0 = this.geral(c), d = this.cresce(c, c.foco, [3, 6, 9, 12][ok] * (this.tem(c, 'pf') ? 1.3 : 1)); c.tr = 1; c.max = Math.max(c.max, this.geral(c)); store.save(); return { ok, d, de: v0, para: this.valores(c)[c.foco], g0, g: this.geral(c) }; },
+  // Repetindo, vale a melhor nota: tn guarda [nota, quanto subiu] e o ganho antigo sai antes de o novo entrar.
+  podeTreinar: (c) => !c.jogo?.r && (!c.tr || (!!c.tn && c.tn[0] < 3)),
+  treina(ok, c = this.c) {
+    const f = c.foco, era = c.tr ? c.tn || [3, 0] : null; if (era && ok <= era[0]) { const v = this.valores(c)[f], g = this.geral(c); return { ok, d: 0, vale: era[0], de: v, para: v, g0: g, g }; }
+    if (era) c.at[f] -= era[1]; const v0 = this.valores(c)[f], g0 = this.geral(c), d = this.cresce(c, f, [3, 6, 9, 12][ok] * (this.tem(c, 'pf') ? 1.3 : 1)); c.tr = 1; c.tn = [ok, d]; c.max = Math.max(c.max, this.geral(c)); store.save(); return { ok, d, de: v0, para: this.valores(c)[f], g0, g: this.geral(c) };
+  },
   // o exercício de cada atributo
   exercicio(c, n) {
     const id = EVO[c.q].at[c.foco].id, s = (c.sem + c.i * 811 + n * 37) >>> 0, k = clamp((this.geral(c) - 60) / 36), t = { forca: 'longe', penalti: 'penalti', falta: 'falta', efeito: 'falta', tecnica: 'cara', frieza: 'penalti', elas: 'longe', reflexo: 'cara', posicao: 'falta', alcance: 'longe', manejo: 'cara', baixa: 'penalti' }[id];
@@ -225,7 +235,7 @@ export const carreira = {
     const vale = EVO[x.q] && sel(x.nac) && clube(x.clube) && int(x.id, IDADE0, FIM) && x.ano === ANO0 + x.id - IDADE0 && int(x.cont, 0, 5) && int(x.sal, 1, 1e5) && Array.isArray(x.at) && x.at.length === 6 && x.at.every((v) => int(v, BASE * 10, TETO * 10)) && int(x.conf, 0, 100) && int(x.fama, 0, 100) && int(x.din, 0, 1e8) && int(x.foco, 0, 5) && int(x.sem, 0, 1e9) && int(x.i, 0, VAGAS.length) && Array.isArray(x.meus) && x.meus.length === x.i && x.meus.every(jogo) && LIGA.every((i) => i >= x.i || x.meus[i])
       && Array.isArray(x.adv) && x.adv.length === RODADAS && new Set(x.adv).size === RODADAS && x.adv.every((i) => clube(i) && i !== x.clube) && ['cb', 'li', 'ch'].includes(x.comp) && [null, 0, 1].includes(x.conv) && Array.isArray(x.obj) && x.obj.length === 3 && x.obj.every((o) => Array.isArray(o) && ['pos', 'gol', 'def', 'nota', 'copa'].includes(o[0]) && int(o[1], 1, 100)) && Array.isArray(x.hist) && x.hist.length <= 30;
     if (!vale) return so; const hist = x.hist.filter((h) => h && int(h.a, ANO0, 2100) && clube(h.c) && ['j', 'g', 's', 'n', 'p', 'o'].every((k) => int(h[k], 0, 999))).map((h) => ({ a: h.a, c: h.c, j: h.j, g: h.g, s: h.s, n: h.n, p: h.p, t: lista(h.t).filter(T).slice(0, 12), o: h.o })), tit = {}; for (const k of [...Object.keys(COMP), ...Object.keys(PREMIOS)]) if (int(x.tit?.[k], 1, 99)) tit[k] = x.tit[k];
-    const c = { q: x.q, nac: x.nac, ano: x.ano, id: x.id, clube: x.clube, cont: x.cont, sal: x.sal, at: [...x.at], conf: x.conf, fama: x.fama, din: x.din, foco: x.foco, inv: Object.keys(INV).filter((i) => lista(x.inv).includes(i)), hist, tit, max: int(x.max, 60, 99) ? x.max : 60, ant, sem: x.sem, i: x.i, meus: x.meus.map((m) => m && [...m]), conv: x.conv, jogo: typeof x.jogo?.r === 'string' && /^[gapdf]{0,9}$/.test(x.jogo.r) ? { r: x.jogo.r } : null, tr: x.tr ? 1 : 0, ent: int(x.ent, 0, ENTREV.length - 1) ? x.ent : null, res: null, of: null, adv: [...x.adv], comp: x.comp, obj: x.obj.map((o) => [o[0], o[1]]) };
+    const c = { q: x.q, nac: x.nac, ano: x.ano, id: x.id, clube: x.clube, cont: x.cont, sal: x.sal, at: [...x.at], conf: x.conf, fama: x.fama, din: x.din, foco: x.foco, inv: Object.keys(INV).filter((i) => lista(x.inv).includes(i)), hist, tit, max: int(x.max, 60, 99) ? x.max : 60, ant, sem: x.sem, i: x.i, meus: x.meus.map((m) => m && [...m]), conv: x.conv, jogo: typeof x.jogo?.r === 'string' && /^[gapdf]{0,9}$/.test(x.jogo.r) ? { r: x.jogo.r } : null, tr: x.tr ? 1 : 0, tn: x.tr && Array.isArray(x.tn) && int(x.tn[0], 0, 3) && int(x.tn[1], 0, 60) ? [x.tn[0], x.tn[1]] : null, rep: int(x.rep, 0, 999) ? x.rep : 0, ent: int(x.ent, 0, ENTREV.length - 1) ? x.ent : null, res: null, of: null, adv: [...x.adv], comp: x.comp, obj: x.obj.map((o) => [o[0], o[1]]) };
     // temporada encerrada: precisa do resumo e de pelo menos uma proposta
     if (c.i >= VAGAS.length) { const r = x.res, of = lista(x.of).filter((o) => o && clube(o.c) && int(o.s, 1, 1e5) && int(o.n, 1, 5)).map((o) => ({ c: o.c, s: o.s, n: o.n, t: int(o.t, 0, 2) ? o.t : 0 })); if (!r || !int(r.pos, 1, 10) || !of.length) return so; c.res = { pos: r.pos, t: lista(r.t).filter((k) => COMP[k]), p: lista(r.p).filter((k) => PREMIOS[k]), o: [0, 1, 2].map((i) => (lista(r.o)[i] ? 1 : 0)) }; c.of = of; } return c;
   },

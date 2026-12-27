@@ -1,7 +1,7 @@
 // Modo goleiro: só defender. Cada defesa deixa a cobrança seguinte mais difícil; gol sofrido tira uma vida.
 import { evolucao } from './evolucao.js';
 import { SHOTS, buildShot, applyError } from './shots.js';
-import { makeBall, step, autoWall, DT, R } from './physics.js';
+import { makeBall, step, autoWall, foraDaArea, DT, R } from './physics.js';
 import { store } from './store.js';
 import { clamp, lerp, rand, gauss } from './util.js';
 
@@ -14,7 +14,7 @@ export const fama = (t) => FAMA[t][1];
 // onde: ponto fixo da falta, com `n` homens na barreira (temporada) ou com a barreira pronta em `wall` (carreira)
 export function cobranca(n, antes, onde) {
   const k = clamp((n - 1) / 44), craque = !onde && n % CRAQUE === 0, falta = !!onde || (!craque && n > 4 && n % 3 === 0); let ball = { x: 0, z: 11 }, wall = [];
-  if (onde) { ball = { x: onde.x, z: onde.z }; wall = onde.wall || autoWall(ball, onde.n); } else if (falta) { const d = rand(17, 19 + 7 * k), a = rand(-0.45, 0.45); ball = { x: Math.sin(a) * d, z: Math.cos(a) * d }; wall = autoWall(ball, 2 + Math.round(rand(0, 1 + k))); }
+  if (onde) { ball = { x: onde.x, z: onde.z }; wall = onde.wall || autoWall(ball, onde.n); } else if (falta) { const d = rand(17, 19 + 7 * k), a = rand(-0.45, 0.45); ball = foraDaArea({ x: Math.sin(a) * d, z: Math.cos(a) * d }); wall = autoWall(ball, 2 + Math.round(rand(0, 1 + k))); }
   const L = Object.keys(FAMA).filter((t) => FAMA[t][0] <= n && t !== antes && !(falta && (t === 'cavadinha' || t === 'rasteiro'))), tipo = L[(Math.random() * L.length) | 0];
   return { n, ball, wall, falta, craque, tipo, pe: Math.random() < 0.3 ? 'L' : 'R', D: dureza(n + (craque ? 6 : 0)) };
 }

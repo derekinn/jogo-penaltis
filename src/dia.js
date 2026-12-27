@@ -1,6 +1,7 @@
 // Desafio do dia: cinco cobranças que saem da data, iguais para todo mundo, com uma tentativa só. Não precisa de internet. O dia vira à meia-noite de Brasília.
 import { store } from './store.js';
 import { mulberry } from './util.js';
+import { foraDaArea } from './physics.js';
 import { KEEPERS, SHOP, TEAMS } from './data.js';
 
 const FUSO = 'America/Sao_Paulo', DIA = 864e5, INICIO = Date.UTC(2026, 11, 24);   // o nº 1 foi em 25/12/2026
@@ -24,7 +25,7 @@ export function doDia(d) {
   const spots = Array.from({ length: N }, (_, i) => {
     if (t.pen.includes(i)) return { x: 0, z: 11, n: 0, w: 0 };
     const m = t.de + (t.ate - t.de) * (i + r()) / N, a = lado * (0.06 + r() * 0.36); lado = -lado; const w = t.vento ? (r() < 0.5 ? -1 : 1) * (4 + r() * 5) : 0;
-    return { x: Math.round(Math.sin(a) * m * 10) / 10, z: Math.round(Math.cos(a) * m * 10) / 10, n: t.barreira || 3 + ((r() * 3) | 0), w: Math.round(w * 10) / 10 };
+    return foraDaArea({ x: Math.round(Math.sin(a) * m * 10) / 10, z: Math.round(Math.cos(a) * m * 10) / 10, n: t.barreira || 3 + ((r() * 3) | 0), w: Math.round(w * 10) / 10 });
   });
   return { d, n, nome: t.nome, desc: t.desc, nivel: t.nivel, spots, keeper: KEEPERS[(((n * 5) % 6) + 6) % 6].id, team: TEAMS[((n % TEAMS.length) + TEAMS.length) % TEAMS.length], env: { time: t.time, weather: t.weather, stadium: SHOP.stadium[(r() * SHOP.stadium.length) | 0].id } };
 }

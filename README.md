@@ -85,7 +85,9 @@ Testes: `node test/evolucao.mjs regras|telas|jogo [390x780]`. `ATR=80 node test/
 - Confiança do técnico abaixo de `TITULAR` deixa o atacante no banco. `exige` e `exigeSel` dizem o geral que cada clube e cada seleção cobram.
 - O progresso fica em `store.s.carr` (uns 3 KB no fim da carreira). A partida é salva a cada lance (`jogo.r`) e o resto sai da semente. `limpa` confere tudo o que vem do aparelho ou da nuvem.
 
-Testes: `node test/carreira.mjs telas|vida|jogo|treino|fim [390x780] [b|g]` no navegador. `node test/carreira-taxa.mjs vida [carreiras] [b|g]` simula carreiras inteiras e `lances` mede a dificuldade de cada tipo de lance: rode ao mexer nos números.
+- Repetir: a partida sem vitória pode ser refeita na tela do resultado (`carreira.repete`, com outro roteiro e sem pagar as moedas duas vezes), e o treino abaixo de A pode ser refeito até o jogo, valendo a melhor nota.
+
+Testes: `node test/carreira.mjs telas|vida|jogo|treino|fim|repete [390x780] [b|g]` no navegador. `node test/carreira-taxa.mjs vida [carreiras] [b|g]` simula carreiras inteiras e `lances` mede a dificuldade de cada tipo de lance: rode ao mexer nos números.
 
 ## Uniforme reserva
 
@@ -180,3 +182,7 @@ O botão aparece durante o replay e nas telas de fim, com o melhor gol da partid
 No iOS 26, o aplicativo nasce mais baixo que a tela e o sistema embaça a barra de status e uns 40 px abaixo dela. `src/tela.js` devolve a altura e desce o placar; `node test/tela.mjs 393x793|393x852|852x393` confere, e `IPHONE=1` liga as margens do iPhone em qualquer outro roteiro.
 
 `node test/instala.mjs android|iphone` testa a instalação e `node test/som.mjs som|vibra|narra` testa som, vibração e narração.
+
+## Treino e regra da área
+
+O treino é de pênalti (sempre com goleiro) ou de falta (com ou sem goleiro), os dois com ou sem alvos. Dentro da área não existe falta: `regraArea`, em `src/physics.js`, leva a bola para a marca e tira a barreira, e `foraDaArea` recua os pontos sorteados nos outros modos. Testes: `node test/treino.mjs editor|campo|regra [390x780]`.

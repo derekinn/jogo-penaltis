@@ -5,7 +5,7 @@ import { nuvem } from './nuvem.js';
 import { SHOP, KEEPERS, keeperById, TEAMS, CUP, SKINS, EYEC, SOMA, lista, alterna, HAIRC, COLORS, TIMES, WEATHERS, WINDS, CHALLENGES, ACHIEVEMENTS } from './data.js';
 import { SHOTS, SHOT_IDS } from './shots.js';
 import { LEVELS } from './keeper.js';
-import { autoWall, GOAL } from './physics.js';
+import { autoWall, ehPen, naArea, foraDaArea, regraArea, comGoleiro, GOAL } from './physics.js';
 import { drawPattern, ballThumb, ballCanvas, tatThumb } from './tex.js';
 import { escudoURL, siglaDe } from './escudo.js';
 import { sfx, setVol, music, unlock } from './audio.js';
@@ -109,29 +109,30 @@ export class UI {
   setFk(v) { this.sel.fmode = v; this.render(); } playSerie() { this.play({ kind: 'serie', team: this.outro() }); }
 
   // ───── editor de falta e treino ─────
-  loadCfg(kind) { const d = { ball: { x: -4, z: 21 }, wall: null, n: 4, dist: 9.15, jump: 'pula', level: 1, keeper: 'tiao', keeperOn: kind !== 'treino', targets: kind === 'treino', wind: 0 }; const c = { ...d, ...((store.s.cfg ||= {})[kind] || {}) }; if (!c.wall) c.wall = autoWall(c.ball, c.n, c.dist); return c; }
+  loadCfg(kind) { const d = { ball: { x: -4, z: 21 }, wall: null, n: 4, dist: 9.15, jump: 'pula', level: 1, keeper: 'tiao', keeperOn: kind !== 'treino', targets: kind === 'treino', wind: 0 }; const c = { ...d, ...((store.s.cfg ||= {})[kind] || {}) }; if (!c.wall) c.wall = autoWall(c.ball, c.n, c.dist); return regraArea(c); }
   saveCfg() { (store.s.cfg ||= {})[this.ek] = JSON.parse(JSON.stringify(this.cfg)); store.save(); this.g.showCfg(this.cfg); }
   editScreen(kind) {
-    this.ek = kind; this.cfg = this.cfg && this.ck === kind ? this.cfg : this.loadCfg(kind); this.ck = kind; const c = this.cfg, tr = kind === 'treino', pen = c.ball.x === 0 && c.ball.z === 11, m = this.man != null ? c.wall[this.man] : null; this.g.menu('cfg'); this.g.showCfg(c);
+    this.ek = kind; this.cfg = this.cfg && this.ck === kind ? this.cfg : this.loadCfg(kind); this.ck = kind; const c = regraArea(this.cfg), tr = kind === 'treino', pen = ehPen(c.ball), gol = comGoleiro(c), m = this.man != null ? c.wall[this.man] : null; this.g.menu('cfg'); this.g.showCfg(c);
     const h = m ? m.h : c.wall[0]?.h || 1;
-    this.panel(tr ? 'Treino' : 'Falta livre', `<div><canvas id="ed" aria-label="Vista de cima: arraste a bola e os jogadores"></canvas><p class="sub" style="margin:8px 0 0">Arraste a bola e os jogadores, aqui ou direto no campo.</p></div>
-      ${tr ? `<div class="two"><button class="btn alt" data-act="edPen">Marca do pênalti</button><button class="btn alt" data-act="edRand">Sortear posição</button></div>` : ''}
-      <div><h3>Barreira</h3><canvas id="ed2" aria-label="Visão do batedor com as aberturas da barreira"></canvas>
+    this.panel(tr ? 'Treino' : 'Falta livre', `${tr ? this.seg('edTipo', pen ? 'pen' : 'falta', [['pen', 'Pênalti'], ['falta', 'Falta']]) + `<div class="edq">${pen ? '' : `<div class="row"><span>Goleiro</span>${this.sw('edKeeper', c.keeperOn, 'Goleiro no gol')}</div>`}<div class="row"><span>${pen ? 'Alvos dentro do gol' : 'Alvos'}</span>${this.sw('edTargets', c.targets, 'Alvos dentro do gol')}</div></div>` : ''}<div><canvas id="ed" aria-label="Vista de cima: arraste a bola e os jogadores"></canvas><p class="sub" style="margin:8px 0 0">${pen ? 'Dentro da área é pênalti: bola na marca e sem barreira. Arraste a bola para fora da área para bater falta.' : 'Arraste a bola e os jogadores, aqui ou direto no campo. Se a bola entrar na área, vira pênalti.'}</p></div>
+      ${tr ? (pen ? '' : '<button class="btn alt" data-act="edRand">Sortear posição</button>') : pen ? '<button class="btn alt" data-act="edTipo" data-v="falta">Voltar para a falta</button>' : ''}
+      ${pen ? '' : `<div><h3>Barreira</h3><canvas id="ed2" aria-label="Visão do batedor com as aberturas da barreira"></canvas>
       <div class="row"><span>Jogadores</span><div class="step"><button data-act="edN" data-v="-1" aria-label="Menos">−</button><b>${c.wall.length}</b><button data-act="edN" data-v="1" aria-label="Mais">+</button></div></div>
       ${c.wall.length ? `<div class="row"><label for="edD">Distância da bola</label><input id="edD" type="range" min="6" max="${Math.min(16, Math.max(7, Math.hypot(c.ball.x, c.ball.z) - 3)).toFixed(1)}" step="0.05" value="${c.dist}"><output>${dec(c.dist, 2)} m</output></div>
       <div class="row"><label for="edH">${m ? `Altura do jogador ${this.man + 1}` : 'Altura de todos'}</label><input id="edH" type="range" min="0.88" max="1.12" step="0.01" value="${h}"><output>${dec(h * 1.82, 2)} m</output></div>
-      <div class="opt">${this.seg('edJump', c.jump, [['pula', 'Pulam'], ['parada', 'Ficam no chão'], ['sorteio', 'Imprevisível']])}<button class="btn alt" data-act="edAuto">Deixar o goleiro arrumar</button></div>` : ''}</div>
-      <div><h3>Goleiro</h3>${tr ? `<div class="row"><span>Goleiro no gol</span>${this.sw('edKeeper', c.keeperOn)}</div>` : ''}${c.keeperOn ? `${this.seg('setLevel', c.level, LEVELS.map((l) => [l.id, l.name]))}<div class="teams k" style="margin-top:8px">${KEEPERS.map((k) => `<button data-act="edWho" data-v="${k.id}" aria-pressed="${k.id === c.keeper}"><i class="av" style="background:linear-gradient(${k.kit.a} 55%,${k.kit.b} 55%)"></i><span>${k.name}<small>Reflexo ${k.reflex}, alcance ${k.reach}, posição ${k.pos}</small></span></button>`).join('')}</div>` : ''}</div>
-      ${tr ? `<div class="row"><span>Alvos dentro do gol</span>${this.sw('edTargets', c.targets)}</div>` : ''}
-      <div><h3>Vento</h3>${this.seg('edWind', c.wind, [[-9, 'Forte ←'], [-4, 'Fraco ←'], [0, 'Sem vento'], [4, 'Fraco →'], [9, 'Forte →']])}</div>`, { foot: `<button class="btn" data-act="edPlay">${this.edSes ? 'Voltar ao campo' : tr ? 'Começar treino' : 'Bater cinco faltas'}</button>` });
-    this.edBind(); this.edDraw(); void pen;
+      <div class="opt">${this.seg('edJump', c.jump, [['pula', 'Pulam'], ['parada', 'Ficam no chão'], ['sorteio', 'Imprevisível']])}<button class="btn alt" data-act="edAuto">Deixar o goleiro arrumar</button></div>` : ''}</div>`}
+      ${gol ? `<div><h3>${tr ? 'Quem está no gol' : 'Goleiro'}</h3>${this.seg('setLevel', c.level, LEVELS.map((l) => [l.id, l.name]))}<div class="teams k" style="margin-top:8px">${KEEPERS.map((k) => `<button data-act="edWho" data-v="${k.id}" aria-pressed="${k.id === c.keeper}"><i class="av" style="background:linear-gradient(${k.kit.a} 55%,${k.kit.b} 55%)"></i><span>${k.name}<small>Reflexo ${k.reflex}, alcance ${k.reach}, posição ${k.pos}</small></span></button>`).join('')}</div></div>` : ''}
+      <div><h3>Vento</h3>${this.seg('edWind', c.wind, [[-9, 'Forte ←'], [-4, 'Fraco ←'], [0, 'Sem vento'], [4, 'Fraco →'], [9, 'Forte →']])}</div>`, { foot: `<button class="btn" data-act="edPlay">${this.edSes ? 'Voltar ao campo' : tr ? 'Começar treino' : 'Bater cinco cobranças'}</button>` });
+    this.edBind(); this.edDraw();
   }
-  sw(act, on) { return `<button class="sw" role="switch" aria-checked="${!!on}" data-act="${act}" aria-label="Ligar ou desligar"></button>`; }
+  sw(act, on, nome = 'Ligar ou desligar') { return `<button class="sw" role="switch" aria-checked="${!!on}" data-act="${act}" aria-label="${nome}"></button>`; }
   edWall(n = this.cfg.wall.length) { const c = this.cfg, old = c.wall; c.wall = autoWall(c.ball, n, Math.min(c.dist, Math.hypot(c.ball.x, c.ball.z) - 2.2)); c.wall.forEach((m, i) => { if (old[i]) m.h = old[i].h; }); }
   edN(v) { const n = clamp(this.cfg.wall.length + +v, 0, 7); this.man = null; this.edWall(n); this.saveCfg(); this.render(); }
   edJump(v) { this.cfg.jump = v; this.saveCfg(); this.render(); } edAuto() { this.man = null; this.cfg.dist = 9.15; this.edWall(); this.cfg.wall.forEach((m) => { m.h = 1; }); this.saveCfg(); this.render(); }
   edKeeper() { this.cfg.keeperOn = !this.cfg.keeperOn; this.saveCfg(); this.render(); } edTargets() { this.cfg.targets = !this.cfg.targets; this.saveCfg(); this.render(); } edWho(v) { this.cfg.keeper = v; this.saveCfg(); this.render(); } edWind(v) { this.cfg.wind = +v; this.saveCfg(); this.render(); }
-  edPen() { this.cfg.ball = { x: 0, z: 11 }; this.cfg.wall = []; this.saveCfg(); this.render(); } edRand() { const a = (Math.random() - 0.5) * 1.3, d = 17 + Math.random() * 14; this.cfg.ball = { x: +(Math.sin(a) * d).toFixed(2), z: +(Math.cos(a) * d).toFixed(2) }; this.man = null; this.edWall(this.cfg.wall.length || 4); this.saveCfg(); this.render(); }
+  // a única porta para mudar a bola de lugar: na área vira pênalti; ao sair dela, a barreira volta como era
+  edBola(b) { const c = this.cfg, era = ehPen(c.ball); if (naArea(b)) { if (!era) { c.fora = { x: c.ball.x, z: c.ball.z, h: c.wall.map((m) => m.h) }; this.man = null; } c.ball = { x: 0, z: 11 }; c.wall = []; return; } c.ball = b; if (!era) return this.edWall(); const h = c.fora?.h || Array(c.n).fill(1); this.edWall(h.length); c.wall.forEach((m, i) => { m.h = h[i]; }); }
+  edTipo(v) { const f = this.cfg.fora; this.edBola(v === 'pen' ? { x: 0, z: 11 } : !ehPen(this.cfg.ball) ? this.cfg.ball : f ? { x: f.x, z: f.z } : { x: -4, z: 21 }); this.saveCfg(); this.render(); } edRand() { const a = (Math.random() - 0.5) * 1.3, d = 17 + Math.random() * 14; this.man = null; this.edBola(foraDaArea({ x: +(Math.sin(a) * d).toFixed(2), z: +(Math.cos(a) * d).toFixed(2) })); this.saveCfg(); this.render(); }
   edPlay() { if (this.edSes) return this.applyEdit(); this.play({ kind: this.ek, cfg: JSON.parse(JSON.stringify(this.cfg)), team: TEAMS[2] }); }
   edBind() {
     const c = $('#ed'), D = $('#edD'), H = $('#edH'); if (D) D.oninput = () => { this.cfg.dist = +D.value; D.nextElementSibling.textContent = dec(+D.value, 2) + ' m'; this.edWall(); this.saveCfg(); this.edDraw(); };
@@ -140,7 +141,7 @@ export class UI {
     c.onpointerdown = (e) => { const p = pos(e), cfg = this.cfg; let best = 1.5; drag = null; cfg.wall.forEach((m, i) => { const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < best) { best = d; drag = i; } }); if (Math.hypot(cfg.ball.x - p.x, cfg.ball.z - p.z) < Math.max(best, 1.8)) drag = 'b'; c.setPointerCapture(e.pointerId); if (drag !== 'b' && this.man !== drag) { this.man = drag; this.moved = false; } if (drag == null) { this.moveBall(p); drag = 'b'; } };
     c.onpointermove = (e) => { if (drag == null || !e.buttons) return; const p = pos(e); if (drag === 'b') this.moveBall(p); else this.moveMan(drag, p); this.edDraw(); }; c.onpointerup = () => { if (drag != null) { this.saveCfg(); this.render(); } drag = null; };
   }
-  moveBall(p) { const c = this.cfg; let x = clamp(p.x, -22, 22), z = clamp(p.z, 9, 36); if (Math.hypot(x, z) < 11) z = Math.sqrt(Math.max(0, 121 - x * x)); if (Math.abs(x) < 0.7 && Math.abs(z - 11) < 0.8) { x = 0; z = 11; } c.ball = { x, z }; this.edWall(); this.g.showCfg(c); }
+  moveBall(p) { this.edBola({ x: clamp(p.x, -22, 22), z: clamp(p.z, 9, 36) }); this.g.showCfg(this.cfg); }
   moveMan(i, p) { const m = this.cfg.wall[i]; if (!m) return; m.x = clamp(p.x, -20, 20); m.z = clamp(p.z, 1.2, this.cfg.ball.z - 1.5); this.g.showCfg(this.cfg); }
   cfgMoved(done) { this.edDraw(); if (done) { this.saveCfg(); this.render(); } }
   edXY(x, z) { const c = $('#ed'), w = c.clientWidth, h = c.clientHeight, s = Math.min(w / 46, h / 38); return [w / 2 + x * s, 2.5 * s + z * s, s]; } edInv(px, py) { const [ox, oy, s] = this.edXY(0, 0); return { x: (px - ox) / s, z: (py - oy) / s }; }
@@ -148,7 +149,7 @@ export class UI {
     const c = $('#ed'); if (!c) return; const d = Math.min(2, devicePixelRatio || 1), fit = (k) => { k.width = k.clientWidth * d; k.height = k.clientHeight * d; const g = k.getContext('2d'); g.scale(d, d); return g; }; const g = fit(c), W = c.clientWidth, H = c.clientHeight, P = (x, z) => this.edXY(x, z), s = P(0, 0)[2], q = this.cfg;
     for (let i = -1; i < 9; i++) { g.fillStyle = i % 2 ? '#3f8a35' : '#4a9a3d'; g.fillRect(0, P(0, i * 5.5)[1], W, 5.5 * s + 1); } g.strokeStyle = '#ffffffd0'; g.lineWidth = 1.6; const rect = (x, z, w, h) => { const [a, b] = P(x, z); g.strokeRect(a, b, w * s, h * s); }; g.beginPath(); g.moveTo(0, P(0, 0)[1]); g.lineTo(W, P(0, 0)[1]); g.stroke(); rect(-20.16, 0, 40.32, 16.5); rect(-9.16, 0, 18.32, 5.5); rect(-3.66, -2, 7.32, 2); g.beginPath(); const [ax, ay] = P(0, 11); g.arc(ax, ay, 9.15 * s, 0.93, Math.PI - 0.93); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ax, ay, 2, 0, 7); g.fill();
     const [bx, by] = P(q.ball.x, q.ball.z); g.fillStyle = '#ffd21f30'; g.beginPath(); g.moveTo(bx, by); g.lineTo(...P(-3.66, 0).slice(0, 2)); g.lineTo(...P(3.66, 0).slice(0, 2)); g.fill();
-    if (q.keeperOn) { const [kx, ky] = P(0, 0.4); g.fillStyle = keeperById(q.keeper).kit.a; g.beginPath(); g.arc(kx, ky, 5, 0, 7); g.fill(); g.strokeStyle = '#0b1445'; g.stroke(); }
+    if (comGoleiro(q)) { const [kx, ky] = P(0, 0.4); g.fillStyle = keeperById(q.keeper).kit.a; g.beginPath(); g.arc(kx, ky, 5, 0, 7); g.fill(); g.strokeStyle = '#0b1445'; g.stroke(); }
     q.wall.forEach((m, i) => { const [x, y] = P(m.x, m.z); g.fillStyle = i === this.man ? '#ffd21f' : '#e23b2e'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, i === this.man ? 8 : 6, 0, 7); g.fill(); g.stroke(); });
     g.fillStyle = '#fff'; g.strokeStyle = '#0b1445'; g.lineWidth = 3; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#0b1445'; g.font = '700 15px Saira'; const dd = Math.hypot(q.ball.x, q.ball.z), tx = `${dec(dd)} m do gol`, tw = g.measureText(tx).width + 16, lx = clamp(bx + 14, 4, W - tw - 4), ly = clamp(by - 12, 4, H - 28); g.fillStyle = '#fff'; g.fillRect(lx, ly, tw, 24); g.fillStyle = '#0b1445'; g.fillText(tx, lx + 8, ly + 17);
     // visão do batedor
