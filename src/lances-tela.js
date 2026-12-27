@@ -1,5 +1,6 @@
 // Telas dos lances especiais: a lista, a história de cada um, o placar e o resultado. Entram na interface por Object.assign em ui.js.
 import { LANCES, lancePor, sessaoLance, guia, bolaDe, barreiraDe, timeDe, TENTATIVAS, IGUAL } from './lances.js';
+import { DEFESAS } from './defesas.js';
 import { SHOTS } from './shots.js';
 import { store } from './store.js';
 import { escudoImg } from './temporada-tela.js';
@@ -18,10 +19,12 @@ function desenho(l) {
 const memo = {}, arte = (l) => (memo[l.id] ||= desenho(l));
 
 export const telaLances = {
-  lcResumo() { const n = soma(); return n ? `${n} de ${LANCES.length * 3} estrelas` : 'Repita cobranças que todo mundo lembra'; },
+  lcResumo() { const n = soma() + this.dfTotal(), t = (LANCES.length + DEFESAS.length) * 3; return n ? `${n} de ${t} estrelas` : 'Gols e defesas que todo mundo lembra'; },
+  setLc(v) { this.sel.lc = v; this.lcScreen(); },
   lcScreen() {
     this.g.menu('stadium'); const M = meus();
-    this.panel('Lances especiais', `<p class="sub" style="margin:0">Doze cobranças famosas para repetir. ${soma()} de ${LANCES.length * 3} estrelas.</p>
+    const abas = this.seg('setLc', this.sel.lc || 'gols', [['gols', 'Gols'], ['defesas', 'Defesas']]); if (this.sel.lc === 'defesas') return this.panel('Lances especiais', abas + this.dfLista(), { full: true });
+    this.panel('Lances especiais', `${abas}<p class="sub" style="margin:0">Dezoito cobranças famosas para repetir. ${soma()} de ${LANCES.length * 3} estrelas.</p>
       <div class="chs lcs">${LANCES.map((l) => `<button data-act="lcAbre" data-v="${l.id}">${arte(l)}<strong>${l.nome}</strong><span>${l.quem}, ${l.ano}</span><small>${this.estrelas(M[l.id] || 0)}<img alt="${timeDe(l.eu).name}" src="${escudoImg(timeDe(l.eu), 72)}"></small></button>`).join('')}</div>`, { full: true });
   },
   lcAbre(id) { this.sel.lance = id; this.open('lance'); },
