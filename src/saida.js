@@ -7,9 +7,11 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // a cena. `corte` limita o desenho à parte que nenhum painel cobre: [x, y, largura, altura] em pixels, com y a partir de baixo
+// `escala` diminui a parte da imagem que é usada, sem criar outra: mudar o tamanho de verdade trava o quadro no celular, e assim a nitidez pode ceder e voltar sem ninguém notar
 export class Cena extends RenderPass {
+  escala = 1; uE = { value: new THREE.Vector4(1, 1, 1, 1) };
   render(r, _w, rt) {
-    const auto = r.autoClear, C = this.corte; r.autoClear = false; rt.scissorTest = false; r.setRenderTarget(rt); r.clear();   // limpar tudo é de graça; limpar um pedaço obrigaria a reler o quadro anterior
+    const W = rt.width, H = rt.height, e = this.escala, w = Math.ceil(W * e), h = Math.ceil(H * e), auto = r.autoClear, C = this.corte?.map((v) => Math.round(v * e)); rt.viewport.set(0, 0, w, h); this.uE.value.set(w / W, h / H, (w - 0.5) / W, (h - 0.5) / H); r.autoClear = false; rt.scissorTest = false; r.setRenderTarget(rt); r.clear();   // limpar tudo é de graça; limpar um pedaço obrigaria a reler o quadro anterior
     if (C) { rt.scissor.set(...C); rt.scissorTest = true; r.setRenderTarget(rt); } r.render(this.scene, this.camera); rt.scissorTest = false; r.autoClear = auto; solta(r, rt);
   }
 }
@@ -28,6 +30,8 @@ export function podeSoltar(r) {
 
 // o brilho do three até a última etapa: em vez de pintar sobre a cena, deixa o resultado em `saida`
 export class Brilho extends UnrealBloomPass {
+  // lê só a parte usada da cena
+  liga(cena) { const m = this.materialHighPassFilter; m.uniforms.uE = cena.uE; m.vertexShader = m.vertexShader.replace('varying vec2 vUv;', 'varying vec2 vUv;uniform vec4 uE;').replace('vUv = uv;', 'vUv=uv*uE.xy;'); m.fragmentShader = m.fragmentShader.replace('varying vec2 vUv;', 'varying vec2 vUv;uniform vec4 uE;').replace('texture2D( tDiffuse, vUv )', 'texture2D(tDiffuse,min(vUv,uE.zw))'); return this; }
   get saida() { return this.renderTargetsHorizontal[0].texture; }
   passa(r, mat, alvo) { this._fsQuad.material = mat; r.setRenderTarget(alvo); r.clear(); this._fsQuad.render(r); }
   render(r, _w, rt) {
@@ -38,11 +42,17 @@ export class Brilho extends UnrealBloomPass {
     r.setClearColor(cor, al); r.autoClear = auto;
   }
 }
-// tom, cor e o brilho somado antes deles, como era
+// realça o detalhe que já está na imagem (grama, rede, rosto) comparando cada ponto com os quatro vizinhos; o limite evita contorno claro em volta das coisas
+const NITIDO = `vec2 q=vUv*uE.xy;vec3 c0=le(q),cA=le(q+vec2(uP.x,0.)),cB=le(q-vec2(uP.x,0.)),cC=le(q+vec2(0.,uP.y)),cD=le(q-vec2(0.,uP.y));
+  vec3 mn=min(c0,min(min(cA,cB),min(cC,cD))),mx=max(c0,max(max(cA,cB),max(cC,cD)));c0=clamp(c0+.55*(c0-(cA+cB+cC+cD)*.25),mn*.93,mx*1.05);gl_FragColor.rgb=c0*c0;`;
+// depois da cor: um pouco mais de contraste e de cor, cantos levemente mais escuros e um grão invisível que desfaz as faixas do céu
+const COR = `vec3 k=gl_FragColor.rgb;k=mix(k,k*k*(3.-2.*k),.12);float l=dot(k,vec3(.299,.587,.114));k=mix(vec3(l),k,1.07);vec2 v=vUv-.5;k*=1.-.26*smoothstep(.12,.62,dot(v,v));
+  k+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor.rgb=clamp(k,0.,1.);`;
+// tom, cor e o brilho somado antes deles
 export class Acabamento extends OutputPass {
-  constructor(brilho) {
-    super(); this.brilho = brilho; if (!brilho) return; this.uniforms.tB = { value: null }; this.uniforms.kB = { value: 1 };
-    this.material.fragmentShader = this.material.fragmentShader.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;uniform sampler2D tB;uniform float kB;').replace('gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor=texture2D(tDiffuse,vUv);gl_FragColor.rgb+=kB*texture2D(tB,vUv).rgb;');
+  constructor(cena, brilho) {
+    super(); this.brilho = brilho; this.uniforms.uE = cena.uE; this.uniforms.tB = { value: null }; this.uniforms.kB = { value: 0 }; this.uniforms.uP = { value: new THREE.Vector2() };
+    this.material.fragmentShader = this.material.fragmentShader.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;uniform sampler2D tB;uniform float kB;uniform vec4 uE;uniform vec2 uP;vec3 le(vec2 p){return sqrt(max(texture2D(tDiffuse,clamp(p,uP*.5,uE.zw)).rgb,0.));}').replace('gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor=texture2D(tDiffuse,min(vUv*uE.xy,uE.zw));' + (brilho ? NITIDO + 'gl_FragColor.rgb+=kB*texture2D(tB,vUv).rgb;' : '') + ''); const f = this.material.fragmentShader, z = f.lastIndexOf('}'); if (brilho) this.material.fragmentShader = f.slice(0, z) + COR + f.slice(z);
   }
-  render(...a) { const b = this.brilho; if (b) { this.uniforms.tB.value = b.saida; this.uniforms.kB.value = b.enabled ? 1 : 0; } super.render(...a); }
+  render(...a) { const b = this.brilho; if (b) { this.uniforms.tB.value = b.saida; this.uniforms.uP.value.set(1 / a[2].width, 1 / a[2].height); this.uniforms.kB.value = b.enabled ? 1 : 0; } super.render(...a); }
 }

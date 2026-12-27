@@ -69,28 +69,33 @@ export class Game {
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
   gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.eu?.h.dress(this.myLook(this.hosp || undefined), this.myKit(this.hosp || undefined)); } this.gfx(); this.applyEnv(); this.resize(); }
-  adapt(dt) { // reduz resolução e detalhes se o aparelho não acompanhar
-    // em "Alto" escolhido à mão o piso é bem mais alto e nenhum detalhe some: só a nitidez cede um pouco, e só enquanto o aparelho não segura 60
-    const Q = store.s.set.quality, alto = Q === 'high'; if ((Q !== 'auto' && !alto) || document.hidden || this.grava || this.paused || (this.jan && this.jan.v != null)) return; const piso = alto ? 0.8 : 0.62, f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 45) return; const fps = f.n / f.t; f.n = f.t = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma mudança não conta
+  adapt(dt) { // cede nitidez (e, no automático, detalhes) se o aparelho não acompanhar
+    // em "Alto" escolhido à mão o piso é bem mais alto e nenhum detalhe some: só a nitidez cede um pouco
+    const Q = store.s.set.quality, alto = Q === 'high'; if ((Q !== 'auto' && !alto) || document.hidden || this.grava || this.paused || (this.jan && this.jan.v != null)) return; const f = this.fps;
+    if (dt > 0.4) return; f.t += dt; if (dt < 0.0108) f.r = (f.r || 0) + 1; if (++f.n < 45) return; const fps = f.n / f.t, r = f.r; f.n = f.t = f.r = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma troca de qualidade não conta
+    if (r > 7) f.tela = 120;   // quadros tão curtos só existem em tela rápida
+    const rapida = f.tela === 120, meta = rapida ? 104 : 53, piso = Math.max(alto ? 0.8 : 0.62, fps < 53 ? 0 : 0.85);   // tela de 120: vale ceder um pouquinho para ficar lá em cima; o piso menor é só para segurar os 60
     const antes = f.antes; f.antes = 0; if (f.teto) { if (fps > 40) f.teto = 0; else return; }
-    // desce em passos pequenos assim que sai dos 60. Se baixar três vezes não rendeu nada, o limite não é o desenho (modo de pouca energia do iPhone trava em 30): devolve a nitidez e para de mexer
-    if (antes) { f.nada = fps < antes * 1.06 ? (f.nada || 0) + 1 : 0; if (f.nada >= 3 && fps > 26 && fps < 34) { f.teto = 1; f.nada = 0; this.pr = 1; this.next = null; f.pula = 1; this.resize(); return; } }
-    if (fps < 53 && this.pr > piso + 0.04) { this.pr = Math.max(piso, this.pr * (fps < 40 ? 0.82 : 0.9)); f.antes = fps; f.bom = 0; f.pula = 1; this.resize(); }
+    // desce em passos pequenos. Se baixar não rendeu nada, o limite não é o desenho (pouca energia trava em 30, e o sistema pode voltar a tela para 60): devolve a nitidez e para de mexer
+    if (antes) { f.nada = fps < antes * 1.06 ? (f.nada || 0) + 1 : 0; if (f.nada >= 3 && fps > 26 && fps < 34) { f.teto = 1; f.nada = 0; this.next = null; this.nitidez(1); return; } if (f.nada >= 2 && rapida && fps > 55 && fps < 63) { f.tela = 60; f.nada = 0; this.nitidez(1); return; } }
+    if (fps < meta && this.pr > piso + 0.01) { this.nitidez(Math.max(piso, this.pr * (fps < 40 ? 0.82 : fps < 53 ? 0.9 : 0.95))); f.antes = fps; f.bom = 0; }
     else if (fps < 40 && !alto && this.tier !== 'low') this.next = this.tier === 'high' ? 'med' : 'low';
-    else if (fps > 57 && this.pr < 1 && (f.bom = (f.bom || 0) + 1) > 12 * 2 ** (f.subiu || 0)) { f.subiu = (f.subiu || 0) + 1; f.bom = 0; f.pula = 1; this.pr = Math.min(1, this.pr * 1.1); this.resize(); }   // sobe devagar, e cada tentativa espera o dobro da anterior
-    if (this.next && (this.phase === 'aim' || this.phase === 'menu') && !this.g) { const n = this.next; this.next = null; this.setTier(n); }
+    else if (fps > (rapida ? 111 : 57) && this.pr < 1 && (f.bom = (f.bom || 0) + 1) > 12 * 2 ** (f.subiu || 0)) { f.subiu = Math.min(5, (f.subiu || 0) + 1); f.bom = 0; this.nitidez(Math.min(1, this.pr * 1.06)); }   // sobe devagar, e cada tentativa espera o dobro da anterior
+    if (this.next && (this.phase === 'aim' || this.phase === 'menu') && !this.g) { const n = this.next; this.next = null; f.pula = 1; this.setTier(n); }
   }
+  // a tela continua do mesmo tamanho; muda quanto da imagem da cena é desenhado
+  nitidez(k = this.pr) { this.pr = k; const e = this.grava ? 1 : k; if (this.cena) this.cena.escala = e; this.fx.pts.material.uniforms.h.value = this.h * this.r.getPixelRatio() * e; this.world.pontos(e); }
   resize() {
-    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, base = Math.min(devicePixelRatio || 1, this.q.pr) * this.pr, pr = this.grava ? this.grava.nitidez(w, h, base) : base; this.w = w; this.h = h; this.pintou = 0; this.jan = null; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fx.pts.material.uniforms.h.value = h * pr;
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, base = Math.min(devicePixelRatio || 1, this.q.pr), pr = this.grava ? this.grava.nitidez(w, h, base) : base; this.w = w; this.h = h; this.pintou = 0; this.jan = null; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h;
     // muda só o tamanho enquanto a qualidade é a mesma: montar os passes de novo recompila os shaders e trava o quadro
     if (this.comp && this.compT === this.tier) { this.comp.setPixelRatio(pr); this.comp.setSize(w, h); }
     else {
       this.compT = this.tier; for (const p of this.comp?.passes || []) p.dispose?.(); this.comp?.dispose(); this.bloom = null; const alto = this.tier === 'high';
       const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: alto ? 4 : 2, resolveDepthBuffer: false }))); c.setPixelRatio(pr); c.setSize(w, h); c.addPass((this.cena = new Cena(this.scene, this.cam)));
-      if (this.q.bloom) { const b = (this.bloom = new Brilho(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); if (!alto) { const f = b.setSize; b.setSize = function (x, y) { f.call(this, x / 2, y / 2); }; } c.addPass(b); }   // no celular o brilho é calculado num quarto do tamanho
-      c.addPass(new Acabamento(this.bloom)); this.setBloom();
+      if (this.q.bloom) { const b = (this.bloom = new Brilho(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); const f = b.setSize; b.setSize = function (x, y) { f.call(this, x / 2, y / 2); }; c.addPass(b.liga(this.cena)); }   // o brilho é um borrão: calculado num quarto do tamanho, dá na mesma
+      c.addPass(new Acabamento(this.cena, this.bloom)); this.setBloom();
     }
-    if (this.phase === 'aim') this.aimCam(true); this.ui.resized?.();
+    this.nitidez(); if (this.phase === 'aim') this.aimCam(true); this.ui.resized?.();
   }
   setBloom() { if (this.bloom) { this.bloom.strength = this.world.night ? 0.34 : 0.12; this.bloom.threshold = this.world.night ? 0.9 : 1.05; } }
   // ───── ambiente e elenco ─────

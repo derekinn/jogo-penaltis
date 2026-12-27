@@ -108,7 +108,7 @@ output.cod{background:var(--ink);color:var(--can);border-radius:4px;padding:11px
 
 /* HUD */
 #hud{position:absolute;inset:0;pointer-events:none}#hud button,#contact{pointer-events:auto}
-#tl{position:absolute;left:var(--sl);right:var(--sr);top:var(--st);display:flex;flex-direction:column;align-items:flex-start;gap:7px}#score{max-width:calc(100% - 158px);display:flex;align-items:stretch;filter:drop-shadow(0 3px 0 #0b144544)}
+#tl{position:absolute;left:var(--sl);right:var(--sr);top:var(--st);display:flex;flex-direction:column;align-items:flex-start;gap:7px}#score{max-width:calc(100% - 158px);display:flex;align-items:stretch;border-radius:4px;box-shadow:0 3px 0 #0b144544}
 .sb{display:flex;align-items:stretch;height:50px;font-weight:800;font-stretch:72%}
 .sb>div{display:flex;align-items:center;gap:10px;padding:0 13px;background:var(--chalk);font-size:22px}.sb .n{background:var(--cob);color:#fff;font-size:31px;line-height:1;padding:0 15px;font-variant-numeric:tabular-nums;gap:8px;flex:none;white-space:nowrap}.sb small,#chips span{white-space:nowrap}.sb .n i{font-style:normal;color:var(--can);font-size:22px}
 .sb .chip{width:8px;align-self:stretch;margin:9px -2px 9px -4px}

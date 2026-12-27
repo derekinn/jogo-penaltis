@@ -75,8 +75,10 @@ function patchGround(mat, U) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PITCH)
       .replace('#include <color_fragment>', `vec2 pp=vWP.xz;float aa=max(length(dFdx(pp)),length(dFdy(pp)))*.55+.004;
         diffuseColor.rgb=pitch(pp,aa);float nr=1.-smoothstep(.01,.09,aa);
-        float g1=vn(pp*vec2(95.,38.)),g2=vn(pp*vec2(37.,120.)+7.);
-        diffuseColor.rgb*=1.+nr*((g1*.6+g2*.4)-.5)*.75;`)
+        // fios de grama: o desenho troca de tamanho conforme a distância, para de perto ser fio e não borrão. São os mesmos dois sorteios de antes
+        float lo=clamp(log2(.011/length(dFdx(pp))),0.,3.99),e0=exp2(floor(lo));vec2 fio=vec2(95.,15.)*e0;
+        float g1=vn(pp*fio),g2=vn(pp*fio*2.),gg=mix(g1,g2,fract(lo))-.5;
+        diffuseColor.rgb*=1.+nr*gg*mix(.75,.95,min(lo,1.));diffuseColor.rgb*=mix(vec3(1.),vec3(1.1,1.04,.8),nr*max(gg,0.)*1.2);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.42-.25*smoothstep(.55,.8,vn(vWP.xz*.5)),uWet);');
   };
 }
@@ -112,7 +114,7 @@ export class World {
     this.scene = scene; this.renderer = renderer; this.time = 0; this.ex = 0; this.exT = 0; this.flash = 0;
     this.root = new THREE.Group(); scene.add(this.root);
     this.U = { uGA: { value: new THREE.Color() }, uGB: { value: new THREE.Color() }, uPat: { value: 0 }, uWet: { value: 0 } };
-    this.uT = { value: 0 }; this.uEx = { value: 0 }; this.uFl = { value: 0 };
+    this.uPt = { value: 1 }; this.uT = { value: 0 }; this.uEx = { value: 0 }; this.uFl = { value: 0 };
     this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; scene.add(this.sun, this.sun.target);
     this.fill = new THREE.DirectionalLight('#dfe9ff', 1); scene.add(this.fill, this.fill.target); this.fill.position.set(30, 34, 30);
     this.hemi = new THREE.HemisphereLight('#fff', '#555', 1); scene.add(this.hemi);
@@ -155,7 +157,7 @@ export class World {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U, { uT, uC: this.uC });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PITCH + 'varying vec3 vCor;varying float vH;uniform float uT;uniform vec3 uC;attribute vec4 aB;')   // a cor é uma só por folha: calculada no pé dela, e não em cada ponto da tela
-        .replace('#include <begin_vertex>', `vec3 o=uC+vec3(aB.x,0.,aB.y);float hh=.02+.026*fract(aB.z*7.3)*fract(aB.w*5.1);float an=aB.z*6.283;vec3 q=vec3(position.x*cos(an),position.y*hh,position.x*sin(an));
+        .replace('#include <begin_vertex>', `vec3 o=uC+vec3(aB.x,0.,aB.y);float kD=smoothstep(.9,4.2,distance(cameraPosition,o)); /* colada na câmera, a folha solta viraria um triângulo enorme */ float hh=(.02+.026*fract(aB.z*7.3)*fract(aB.w*5.1))*kD;float an=aB.z*6.283;vec3 q=vec3(position.x*cos(an)*kD,position.y*hh,position.x*sin(an)*kD);
           float bend=position.y*position.y;q.xz+=bend*(vec2(cos(aB.w*6.28),sin(aB.w*6.28))*.012+vec2(sin(uT*2.+o.x*2.+o.z),cos(uT*1.6+o.z*2.))*.004);vWP=o;vCor=pitch(o.xz,.012)*mix(vec3(.88,.95,.8),vec3(1.16,1.06,.82),h21(floor(o.xz*160.)));vH=position.y;vec3 transformed=o+q;`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;varying vec3 vCor;').replace('#include <color_fragment>', 'diffuseColor.rgb=vCor*(.5+.9*vH);').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
@@ -314,7 +316,7 @@ export class World {
     // flashes de câmera na torcida
     const N = 260, p = [], sd = []; for (let i = 0; i < N; i++) { const m = M[(r() * M.length) | 0]; if (!m) break; p.push(m.elements[12], m.elements[13] + 1.1, m.elements[14]); sd.push(r()); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); fg.setAttribute('aS', new THREE.Float32BufferAttribute(sd, 1));
-    S.add(new THREE.Points(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT, k: this.uFl, m: { value: this.glow } }, vertexShader: 'attribute float aS;uniform float uT,k;varying float a;void main(){float f=floor(uT*9.+aS*9.);a=step(1.-.05*k,fract(sin(f*12.9898+aS*78.233)*43758.5453));vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=a*900./-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'uniform sampler2D m;varying float a;void main(){if(a<.5)discard;gl_FragColor=vec4(1.,1.,1.,texture2D(m,gl_PointCoord).r);}' })));
+    S.add(new THREE.Points(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT, e: this.uPt, k: this.uFl, m: { value: this.glow } }, vertexShader: 'attribute float aS;uniform float uT,k,e;varying float a;void main(){float f=floor(uT*9.+aS*9.);a=step(1.-.05*k,fract(sin(f*12.9898+aS*78.233)*43758.5453));vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=e*a*900./-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'uniform sampler2D m;varying float a;void main(){if(a<.5)discard;gl_FragColor=vec4(1.,1.,1.,texture2D(m,gl_PointCoord).r);}' })));
     // bandeiras
     const nf = Math.round(26 * q.crowd + 6), fgx = new THREE.PlaneGeometry(1.5, 0.95, 8, 3); fgx.translate(0.75, 2.6, 0); const pole = new THREE.CylinderGeometry(0.02, 0.02, 2.6, 4); pole.translate(0, 1.95, 0); const fgm = mergeGeometries([fgx.toNonIndexed(), pole.toNonIndexed()]);
     const fs = []; for (let i = 0; i < nf; i++) fs.push(r()); fgm.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from(fs), 1));
@@ -336,7 +338,7 @@ export class World {
     const gp = []; this.lamps.forEach((l, i) => { e.set(l.t ? 0.35 : Math.PI / 2, l.ry || 0, 0, 'YXZ'); q.setFromEuler(e); M.compose(new THREE.Vector3(l.x, l.y, l.z), q, new THREE.Vector3(l.s, l.s, l.s)); im.setMatrixAt(i, M); if (!l.t || i % 2 === 0) gp.push(l.x, l.y, l.z); });
     im.frustumCulled = false; S.add(im); this.lampMesh = im;
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
-    this.glowMat = new THREE.PointsMaterial({ map: this.glow, size: 11, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#cfe0ff', opacity: 0.55, fog: false }); this.glowPts = new THREE.Points(pg, this.glowMat); this.glowPts.frustumCulled = false; S.add(this.glowPts);
+    this.glowMat = new THREE.PointsMaterial({ map: this.glow, size: 11 * this.uPt.value, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#cfe0ff', opacity: 0.55, fog: false }); this.glowPts = new THREE.Points(pg, this.glowMat); this.glowPts.frustumCulled = false; S.add(this.glowPts);
   }
   buildBackdrop(S, kind, r) {
     if (kind === 'none') return;
@@ -381,7 +383,7 @@ export class World {
     const f = this.scene.fog; f.color.set(grey(s.fog, 0.55)); f.near = mist ? 6 : rain ? 25 : 70; f.far = mist ? 85 : rain ? 230 : 520;
     this.U.uWet.value = rain ? 1 : 0; this.wet = rain; this.night = night; this.exposure = s.exp * (rain && !night ? 0.92 : 1);
     if (this.uNight) this.uNight.value = night ? 1 : time === 'poente' ? 0.45 : 0;
-    const lit = night || time === 'poente' || rain || mist; if (this.lampMat) { this.lampMat.color.set(lit ? '#ffffff' : '#c3cbd6').multiplyScalar(lit ? 2.6 : 0.8); this.glowMat.opacity = night ? (mist || rain ? 0.75 : 0.5) : lit ? 0.3 : 0; this.glowMat.size = mist || rain ? 19 : 12; }
+    const lit = night || time === 'poente' || rain || mist; if (this.lampMat) { this.lampMat.color.set(lit ? '#ffffff' : '#c3cbd6').multiplyScalar(lit ? 2.6 : 0.8); this.glowMat.opacity = night ? (mist || rain ? 0.75 : 0.5) : lit ? 0.3 : 0; this.brilhoP = mist || rain ? 19 : 12; this.pontos(this.uPt.value); }
     this.bMat.color.setScalar(night ? 0.8 : 0.92); this.netMat.color.set(night ? '#dfe6f5' : '#ffffff');
     const sc = new THREE.Scene(), sk = this.sky.clone(), gr = new THREE.Mesh(new THREE.CircleGeometry(400, 24), new THREE.MeshBasicMaterial({ color: mix(s.hg, '#000000', 0.35) })); gr.rotation.x = -Math.PI / 2; gr.position.y = -3; sc.add(sk, gr);
     if (night) for (const x of [-1, 1]) for (const z of [-1, 1]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9.5, 11), side: THREE.DoubleSide })); l.position.set(x * 90, 80, z * 90); l.lookAt(0, 0, 0); sc.add(l); }
@@ -397,6 +399,7 @@ export class World {
     this.rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.rainU, vertexShader: 'attribute float e;uniform float uT;uniform vec3 uP;varying float o;void main(){vec3 B=vec3(26.,13.,26.);vec3 p=position*B;p.y-=uT*(15.+6.*fract(position.x*31.));p.x-=uT*1.6;p=mod(p-uP,B)-B*.5+uP;p.y=max(p.y,0.);p.y+=e*.42;p.x+=e*.04;o=.12+.22*(1.-e);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float o;void main(){gl_FragColor=vec4(.82,.88,1.,o);}' })); this.rain.frustumCulled = false; this.scene.add(this.rain);
   }
   setShadow(size) { const s = this.sun.shadow; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; s.bias = -0.0009; s.normalBias = 0.034; s.radius = size > 1100 ? 1.8 : 1.3; }
+  pontos(e) { this.uPt.value = e; if (this.glowMat) this.glowMat.size = (this.brilhoP || 11) * e; }   // pontos de luz acompanham a escala do desenho
   gramaOnde() { this.blades?.geometry.boundingSphere.center.set(this.center.x, 0, this.center.z + 1.1); }
   // Centraliza sombra e grama detalhada na região da jogada
   focus(ball) {
