@@ -55,6 +55,8 @@ export const evolucao = {
   // alguma coisa dá para comprar agora
   pode(q) { const p = this.pontos(q); return this.valores(q).some((v) => v < TETO && custo(v) <= p); },
   sobe(q, i, n = 1) { let d = 0; while (d < n) { const v = this.valores(q)[i]; if (v >= TETO || custo(v) > this.pontos(q)) break; const g = [...this.gasto(q)]; g[i]++; (store.s.evo ||= {})[q] = g; d++; } if (d) store.save(); return d; },
+  // tira um ponto do atributo e devolve o que ele custou
+  desce(q, i) { const g = [...this.gasto(q)]; if (!g[i]) return false; g[i]--; if (g.some((n) => n)) store.s.evo[q] = g; else delete store.s.evo[q]; store.save(); return true; },
   // sobe sempre o atributo mais baixo; no empate, o que pesa mais
   sozinho(q) { let d = 0; for (;;) { const v = this.valores(q), p = this.pontos(q), i = v.map((_, i) => i).filter((i) => v[i] < TETO && custo(v[i]) <= p).sort((a, b) => v[a] - v[b] || EVO[q].at[b].peso - EVO[q].at[a].peso)[0]; if (i == null) return d; d += this.sobe(q, i); } },
   zera(q) { if (store.s.evo) { delete store.s.evo[q]; store.save(); } },
