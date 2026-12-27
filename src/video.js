@@ -3,7 +3,7 @@
 import { trilha } from './audio.js';
 import { clamp, smooth } from './util.js';
 
-const CARTAO = 1700, SITE = 'golnagaveta.vercel.app';
+const CARTAO = 1700, QPS = 30, SITE = 'golnagaveta.vercel.app';
 // MP4 com H.264 primeiro: é o que o WhatsApp e o Instagram aceitam
 const TIPOS = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 export const tipoVideo = () => (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream ? '' : TIPOS.find((t) => MediaRecorder.isTypeSupported(t)) || '');
@@ -16,18 +16,23 @@ function escreve(x, t, cx, y, px, larg = 'extra-condensed', peso = 800, max = 1e
 export class Gravador {
   constructor(fonte, { titulo, linha }) {
     this.fonte = fonte; this.titulo = titulo; this.linha = linha; const pe = fonte.height > fonte.width; this.c = document.createElement('canvas'); this.c.width = pe ? 720 : 1280; this.c.height = pe ? 1280 : 720;
-    this.x = this.c.getContext('2d', { alpha: false }); this.foto = document.createElement('canvas'); this.foto.width = this.c.width; this.foto.height = this.c.height; this.partes = []; this.fim = 0;
+    this.x = this.c.getContext('2d', { alpha: false }); this.foto = document.createElement('canvas'); this.foto.width = this.c.width; this.foto.height = this.c.height; this.partes = []; this.fim = 0; this.resto = 1 / QPS;
+    this.faixa = document.createElement('canvas'); this.faixa.width = this.c.width; this.faixa.height = this.c.height; this.placa(this.faixa.getContext('2d'), this.c.width, this.c.height);   // os letreiros não mudam: são escritos uma vez só
   }
+  // 30 quadros por segundo com passos iguais: sobra metade do tempo para o celular codificar, e o movimento não engasga. Devolve quanto andar, ou 0 para esperar
+  passo(raw) { this.resto += raw; if (this.resto < 1 / QPS - 0.005) return 0; const d = this.resto, e = d - 1 / QPS; this.resto = 0; if (Math.abs(e) > 0.007) return Math.min(d, 0.1); this.resto = e; return 1 / QPS; }
+  // desenha do tamanho do vídeo, sem passar do dobro de pontos do jogo normal (são metade dos quadros)
+  nitidez(w, h, base) { return Math.min(Math.max(this.c.width / w, this.c.height / h), base * 1.41); }
   liga() {
     this.ligado = true; const tipo = tipoVideo(); if (!tipo) return;
     try {
-      this.st = this.c.captureStream(30); this.som = trilha(); if (this.som) this.st.addTrack(this.som.faixa);
-      this.rec = new MediaRecorder(this.st, { mimeType: tipo, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 }); this.rec.ondataavailable = (e) => { if (e.data?.size) this.partes.push(e.data); }; this.rec.onerror = () => { this.falhou = true; }; this.rec.start();
+      this.st = this.c.captureStream() /* sem ritmo fixo: cada quadro desenhado entra uma vez */; this.som = trilha(); if (this.som) this.st.addTrack(this.som.faixa);
+      this.rec = new MediaRecorder(this.st, { mimeType: tipo, videoBitsPerSecond: 8e6, audioBitsPerSecond: 128e3 }); this.rec.ondataavailable = (e) => { if (e.data?.size) this.partes.push(e.data); }; this.rec.onerror = () => { this.falhou = true; }; this.rec.start();
     } catch { this.falhou = true; }
   }
   // chamado logo depois de cada quadro do jogo. bate: é o quadro que vale como foto
   quadro(bate) {
-    const { c, x, fonte: f } = this, W = c.width, H = c.height, k = Math.max(W / f.width, H / f.height), w = f.width * k, h = f.height * k; x.drawImage(f, (W - w) / 2, (H - h) / 2, w, h); this.placa(x, W, H);
+    const { c, x, fonte: f } = this, W = c.width, H = c.height, k = Math.max(W / f.width, H / f.height), w = f.width * k, h = f.height * k; x.drawImage(f, (W - w) / 2, (H - h) / 2, w, h); x.drawImage(this.faixa, 0, 0);
     if (bate || !this.temFoto) { this.foto.getContext('2d').drawImage(c, 0, 0); this.temFoto = true; }
     if (this.fim) this.cartao(x, W, H, (performance.now() - this.fim) / 1000); if (!this.ligado) this.liga();
   }

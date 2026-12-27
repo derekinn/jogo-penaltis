@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { lista } from './data.js';
 import { shirtTex, tatTex } from './tex.js';
-import { BONES, BI, bodyGeo, shirtGeo, headGeo, charMats, tatGeo, tatMat } from './body.js';
+import { BONES, BI, bodyGeo, shirtGeo, headGeo, lidGeo, LID, charMats, tatGeo, tatMat } from './body.js';
 import { clamp, lerp, smooth } from './util.js';
 
 export const LEN = { arm: [0.285, 0.255 + 0.075], leg: [0.43, 0.415], wrist: [0.285, 0.255] };
@@ -20,7 +20,11 @@ export class Human {
     const b = (this.blob = new THREE.Mesh(BLOB.g ||= new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 0.4 } }, vertexShader: 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying vec2 p;void main(){float d=1.-min(1.,length(p));gl_FragColor=vec4(0.,.015,0.,k*d*d*(3.-2.*d));}' }))); b.renderOrder = 1; this.group.add(b);
   }
   // sombra de contato sob o corpo: some no salto e alonga quando deita
-  contact() { const h = this.bones.hips.position, s = this.scale, y = h.y * s + this.group.position.y, f = 1 - smooth((y - 0.98) / 1.3), r = 0.42 + 0.4 * (1 - clamp(y / 0.95)); this.blob.position.set(h.x * s, 0.012 - this.group.position.y, h.z * s); this.blob.scale.set(r, 1, r); this.blob.material.uniforms.k.value = 0.5 * f; }
+  contact() { this.pisca(); const h = this.bones.hips.position, s = this.scale, y = h.y * s + this.group.position.y, f = 1 - smooth((y - 0.98) / 1.3), r = 0.42 + 0.4 * (1 - clamp(y / 0.95)); this.blob.position.set(h.x * s, 0.012 - this.group.position.y, h.z * s); this.blob.scale.set(r, 1, r); this.blob.material.uniforms.k.value = 0.5 * f; }
+  // olhos: 0 abertos, 1 fechados. Aberto, pisca de vez em quando
+  pisca() { if (!this.lid) return; const t = performance.now() / 1000 + (this.fase ??= Math.random() * 9), q = t % 3.7, p = q < 0.16 ? Math.sin(q / 0.16 * Math.PI) : 0; const f = Math.max(p, smooth(this.olhos || 0)); this.lid.rotation.x = 0.92 * f; this.lidC.visible = f > 0.8; }
+  // fecha os dedos de uma mão: indicador, médio e os dois últimos (0 esticado, 1 fechado); pol: giro do polegar
+  dedos(side, ind, mid, grip, pol, w) { const g = side === 'L' ? -1 : 1, B = this.bones; for (const [n, m, k] of [['ind', 'itip', ind], ['mid', 'mtip', mid], ['grip', 'tip', grip]]) { B[n + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.5 * k)), w); B[m + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.6 * k)), w); } B['thumb' + side].quaternion.slerp(Q.setFromEuler(E.set(pol, 0, 0)), w); }
   dress(look, kit) {
     for (const m of this.meshes || []) { m.removeFromParent(); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
     this.scale = this.base * (look.size || 1); this.root.scale.setScalar(this.scale);
@@ -30,6 +34,7 @@ export class Human {
     this.list.forEach((b, i) => { b.position.copy(this.rest[i]); b.quaternion.identity(); });
     const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
     head.castShadow = true; head.position.set(0, -0.024, 0.004); this.bones.head.add(head); this.meshes = [body, shirt, head];
+    const lg = !lod && lidGeo(look); this.lid = null; if (lg) { const l = (this.lid = new THREE.Mesh(lg, mats.head)); l.position.set(...LID); l.receiveShadow = true; head.add(l); const c = (this.lidC = new THREE.Mesh(lidGeo(look, true), mats.head)); c.position.copy(l.position); c.receiveShadow = true; c.visible = false; head.add(c); this.meshes.push(l, c); }
     if (!lod && kit.slv !== 'longa' && !lista(look.extra).includes('sleeves')) { // uma tatuagem por braço; iguais, dividem a mesma película
       const d = look.tat || 'none', e = look.tatE || 'none'; for (const [id, lados] of d === e ? [[d, 'LR']] : [[d, 'R'], [e, 'L']]) if (id !== 'none') { const t = mk(tatGeo(look, lados), tatMat(tatTex(id, kit, look.skinC))); t.castShadow = false; this.meshes.push(t); }
     }
@@ -38,7 +43,8 @@ export class Human {
   dispose() { this.group.removeFromParent(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
   // Aplica pose: { osso: [x,y,z] }, hy = altura do quadril; w mistura com a pose atual
   set(p, w = 1) {
-    for (const b of this.list) { const r = p[b.name] || ZERO; E.set(r[0], r[1], r[2], 'YXZ'); Q.setFromEuler(E); w >= 1 ? b.quaternion.copy(Q) : b.quaternion.slerp(Q, w); }
+    this.olhos = 0; const pu = p.punho || 0;   // punho: quanto as mãos estão fechadas
+    for (const b of this.list) { const r = p[b.name] || ZERO, d = pu && DEDO[b.name]; if (d) E.set(d[0] * pu, 0, d[1] * pu); else E.set(r[0], r[1], r[2], 'YXZ'); Q.setFromEuler(E); w >= 1 ? b.quaternion.copy(Q) : b.quaternion.slerp(Q, w); }
     const h = this.bones.hips.position, y = p.hy ?? 0.95, x = p.hx || 0, z = p.hz || 0;
     if (w >= 1) h.set(x, y, z); else { h.x = lerp(h.x, x, w); h.y = lerp(h.y, y, w); h.z = lerp(h.z, z, w); }
     for (const s of ['L', 'R']) { this.bones['fore' + s].position.y = -0.285; this.bones['hand' + s].position.y = -0.255; this.bones['shin' + s].position.y = -0.43; this.bones['foot' + s].position.y = -0.415; }
@@ -74,6 +80,7 @@ export class Human {
     const f = this.bones['foot' + side]; f.parent.getWorldQuaternion(Q).invert(); E.set(pitch, yaw, 0, 'YXZ'); Q2.setFromEuler(E); f.quaternion.copy(Q.multiply(Q2)); f.updateWorldMatrix(false, true);
   }
 }
+const DEDO = Object.fromEntries(['L', 'R'].flatMap((s) => { const g = s === 'L' ? -1 : 1; return [...['ind', 'mid', 'grip'].map((n, i) => [n + s, [0, g * (1.3 + i * 0.08)]]), ...['itip', 'mtip', 'tip'].map((n) => [n + s, [0, g * 1.5]]), ['thumb' + s, [-0.1, g * 0.55]]]; }));
 const ZERO = [0, 0, 0], E = new THREE.Euler(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), T = new THREE.Vector3(), PO = new THREE.Vector3(), DU = new THREE.Vector3(), DL = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), MX = new THREE.Matrix4();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -82,7 +89,7 @@ const track = (keys, t) => { if (t <= keys[0][0]) return keys[0][1]; for (let i 
 
 export const idlePose = (t, ph = 0) => { const b = Math.sin(t * 1.9 + ph); return { hy: 0.948 + b * 0.003, spine: [0.03 + b * 0.012, 0, 0], chest: [0.02 + b * 0.015, 0, 0], head: [-0.03, Math.sin(t * 0.5 + ph) * 0.12, 0], armL: [0.05, 0, 0.16 + b * 0.02], armR: [0.05, 0, -0.16 - b * 0.02], foreL: [-0.28, 0, 0], foreR: [-0.28, 0, 0], thighL: [-0.05, 0, 0.09], thighR: [-0.05, 0, -0.09], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }; };
 const hipsPose = (t) => ({ ...idlePose(t), armL: [0.35, 0, 0.72], armR: [0.35, 0, -0.72], foreL: [-1.0, 0, -1.25], foreR: [-1.0, 0, 1.25], thighR: [-0.12, 0, -0.16], thighL: [0.02, 0, 0.12] });
-const runPose = (p, k = 1) => { const s = Math.sin(p), c = Math.cos(p), th = (v) => -0.35 * k - v * 0.75 * k, sh = (v) => 0.45 * k + clamp(v) * 1.15 * k; return { hy: 0.92 - Math.abs(c) * 0.03 + 0.02, spine: [0.16 * k, s * 0.12, 0], chest: [0.08, s * 0.16, 0], head: [-0.05, -s * 0.2, 0], thighL: [th(s), 0, 0.04], thighR: [th(-s), 0, -0.04], shinL: [sh(-Math.cos(p + 0.5)), 0, 0], shinR: [sh(Math.cos(p + 0.5)), 0, 0], armL: [s * 0.9 * k, 0, 0.2], armR: [-s * 0.9 * k, 0, -0.2], foreL: [-1.35, 0, 0], foreR: [-1.35, 0, 0] }; };
+const runPose = (p, k = 1) => { const s = Math.sin(p), c = Math.cos(p), th = (v) => -0.35 * k - v * 0.75 * k, sh = (v) => 0.45 * k + clamp(v) * 1.15 * k; return { punho: 0.72 * k, hy: 0.92 - Math.abs(c) * 0.03 + 0.02, spine: [0.16 * k, s * 0.12, 0], chest: [0.08, s * 0.16, 0], head: [-0.05, -s * 0.2, 0], thighL: [th(s), 0, 0.04], thighR: [th(-s), 0, -0.04], shinL: [sh(-Math.cos(p + 0.5)), 0, 0], shinR: [sh(Math.cos(p + 0.5)), 0, 0], armL: [s * 0.9 * k, 0, 0.2], armR: [-s * 0.9 * k, 0, -0.2], foreL: [-1.35, 0, 0], foreR: [-1.35, 0, 0] }; };
 const swap = (p) => { const o = {}; for (const k in p) { const v = p[k]; if (typeof v === 'number') { o[k] = k === 'hx' ? -v : v; continue; } const n = k.endsWith('L') ? k.slice(0, -1) + 'R' : k.endsWith('R') ? k.slice(0, -1) + 'L' : k; o[n] = [v[0], -v[1], -v[2]]; } return o; };
 
 // Chaves do chute (perna direita chutando), tempo relativo ao contato
@@ -187,32 +194,32 @@ export class Kicker {
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const arms = (l, r, fl, fr) => ({ armL: l, armR: r, foreL: fl, foreR: fr });
 export const MOODS = {
-  bracos: (t) => ({ p: { ...runPose(t * 9, 0.8), ...arms([0, 0, 1.75], [0, 0, -1.75], [-0.15, 0, 0], [-0.15, 0, 0]), chest: [-0.15, 0, 0], head: [-0.25, 0, 0] }, f: Math.min(t, 1.8) * 2, turn: 0 }),
-  soco: (t) => { const j = Math.max(0, Math.sin(clamp((t - 0.25) / 0.6) * Math.PI)); return { p: { hy: 0.95, spine: [-0.08, 0, 0], head: [-0.3, 0, 0], ...arms([0.3, 0, 0.4], [-2.7, 0, -0.15 + Math.sin(t * 14) * 0.08], [-1.2, 0, 0], [-0.35, 0, 0]), thighL: [-0.2 - j, 0, 0.1], shinL: [0.3 + j * 1.4, 0, 0], thighR: [0, 0, -0.1], shinR: [0.1 + j * 0.5, 0, 0] }, y: j * 0.55, turn: 0 }; },
+  bracos: (t) => ({ p: { ...runPose(t * 9, 0.8), punho: 0, ...arms([0, 0, 1.75], [0, 0, -1.75], [-0.15, 0, 0], [-0.15, 0, 0]), chest: [-0.15, 0, 0], head: [-0.25, 0, 0] }, f: Math.min(t, 1.8) * 2, turn: 0 }),
+  soco: (t) => { const j = Math.max(0, Math.sin(clamp((t - 0.25) / 0.6) * Math.PI)); return { p: { punho: 1, hy: 0.95, spine: [-0.08, 0, 0], head: [-0.3, 0, 0], ...arms([0.3, 0, 0.4], [-2.7, 0, -0.15 + Math.sin(t * 14) * 0.08], [-1.2, 0, 0], [-0.35, 0, 0]), thighL: [-0.2 - j, 0, 0.1], shinL: [0.3 + j * 1.4, 0, 0], thighR: [0, 0, -0.1], shinR: [0.1 + j * 0.5, 0, 0] }, y: j * 0.55, turn: 0 }; },
   joelhos: (t) => { const k = smooth((t - 0.35) * 3); return { p: { hy: lerp(0.9, 0.5, k), spine: [-0.2 * k, 0, 0], chest: [-0.25 * k, 0, 0], head: [-0.35 * k, 0, 0], ...arms([-0.5, 0, 1.3 + 0.9 * k], [-0.5, 0, -1.3 - 0.9 * k], [-0.3, 0, 0], [-0.3, 0, 0]), thighL: [-0.2, 0, 0.16], thighR: [-0.2, 0, -0.16], shinL: [0.4 + 1.35 * k, 0, 0], shinR: [0.4 + 1.35 * k, 0, 0], footL: [0.5 * k, 0, 0], footR: [0.5 * k, 0, 0] }, f: 2.6 * (1 - Math.exp(-2.2 * t)) }; },
   samba: (t) => { const a = Math.sin(t * 12), b = Math.cos(t * 12); return { p: { hy: 0.93 + Math.abs(a) * 0.02, hips: [0, a * 0.35, b * 0.1], spine: [0.05, -a * 0.3, -b * 0.08], head: [-0.05, a * 0.12, 0], ...arms([-0.35 + a * 0.3, 0, 0.75], [-0.35 - a * 0.3, 0, -0.75], [-1.35, 0, 0], [-1.35, 0, 0]), thighL: [-0.25 - a * 0.3, 0, 0.12], shinL: [0.5 + a * 0.35, 0, 0], thighR: [-0.25 + a * 0.3, 0, -0.12], shinR: [0.5 - a * 0.35, 0, 0] }, turn: 0 }; },
   mortal: (t) => { const k = clamp((t - 0.35) / 0.75), tuck = Math.sin(k * Math.PI), pre = smooth(t / 0.3) * (1 - smooth((t - 0.3) / 0.1)); return { p: { hy: 0.95 - pre * 0.25 , spine: [0.1 + tuck * 0.5 + pre * 0.3, 0, 0], ...arms([-2.6 * (1 - tuck) * (t > 0.3 ? 1 : 0) + pre * 0.9 - tuck, 0, 0.4], [-2.6 * (1 - tuck) * (t > 0.3 ? 1 : 0) + pre * 0.9 - tuck, 0, -0.4], [-0.5, 0, 0], [-0.5, 0, 0]), thighL: [-1.9 * tuck - pre * 0.9, 0, 0.1], thighR: [-1.9 * tuck - pre * 0.9, 0, -0.1], shinL: [1.9 * tuck + pre * 1.4, 0, 0], shinR: [1.9 * tuck + pre * 1.4, 0, 0] }, y: Math.sin(k * Math.PI) * 1.15, flip: -k * Math.PI * 2 * (k < 1 ? 1 : 0), turn: 0 }; },
   triste: (t) => ({ p: { hy: 0.94, spine: [0.22, 0, 0], chest: [0.16, 0, 0], head: [0.45, Math.sin(t * 2) * 0.12, 0], ...arms([-2.3, 0, 0.75], [-2.3, 0, -0.75], [-2.05, 0, -0.5], [-2.05, 0, 0.5]), thighL: [-0.05, 0, 0.1], thighR: [-0.05, 0, -0.1], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }, f: Math.min(t, 1) * 0.3 }),
-  vibra: (t) => ({ p: { hy: 0.92, spine: [0.15, 0, 0], head: [-0.2, 0, 0], ...arms([-1.1 + Math.sin(t * 11) * 0.35, 0, 0.35], [-1.1 + Math.sin(t * 11) * 0.35, 0, -0.35], [-1.7, 0, 0], [-1.7, 0, 0]), thighL: [-0.3, 0, 0.22], thighR: [-0.3, 0, -0.22], shinL: [0.5, 0, 0], shinR: [0.5, 0, 0] } }),
+  vibra: (t) => ({ p: { punho: 1, hy: 0.92, spine: [0.15, 0, 0], head: [-0.2, 0, 0], ...arms([-1.1 + Math.sin(t * 11) * 0.35, 0, 0.35], [-1.1 + Math.sin(t * 11) * 0.35, 0, -0.35], [-1.7, 0, 0], [-1.7, 0, 0]), thighL: [-0.3, 0, 0.22], thighR: [-0.3, 0, -0.22], shinL: [0.5, 0, 0], shinR: [0.5, 0, 0] } }),
 };
 
 // Protesto: para, cobre a boca com uma mão e aponta os dedos da outra, em forma de arma, para a têmpora
 MOODS.protesto = (t) => { const b = Math.sin(t * 1.7), k = smooth(t / 0.7), r = runPose(t * 9, 0.6); return { p: mixPose(r, { hy: 0.945 + b * 0.002, spine: [-0.02 + b * 0.008, 0, 0], chest: [-0.04 + b * 0.01, 0, 0], head: [-0.06, 0, 0], armL: [0.05, 0, 0.3], armR: [0.05, 0, -0.3], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0], thighL: [-0.03, 0, 0.13], thighR: [-0.03, 0, -0.13], shinL: [0.06, 0, 0], shinR: [0.06, 0, 0] }, k), f: 1.1 * (1 - Math.exp(-3 * t)), turn: 0 }; };
 MOODS.protesto.after = (h, t) => {
   const a = smooth((t - 0.3) / 0.4), b = smooth((t - 0.55) / 0.45);
-  const B = h.bones; if (a > 0) B.thumbL.quaternion.slerp(Q.setFromEuler(E.set(0.55, 0, 0)), a);
+  h.olhos = clamp((t - 0.7) / 0.35); if (a > 0) h.dedos('L', 0, 0, 0, 0.55, a);   // fecha os olhos quando a mão chega
   if (a > 0) h.toHead('L', [0.08, 0.02, 0.127], [-1, 0.16, 0.02], [-0.12, 0, -1], [0.55, -0.45, 0.2], a);
   if (b > 0) {
     h.toHead('R', [-0.25, 0.09, 0.052], [1, 0.06, -0.06], [0, 0, -1], [-0.6, -0.35, 0.12], b);
-    for (const [n, x, z] of [['gripR', 0, 1.5], ['tipR', 0, 1.6], ['thumbR', -0.75, 0]]) { E.set(x, 0, z); B[n].quaternion.slerp(Q.setFromEuler(E), b); }
+    h.dedos('R', 0, 0, 1, -0.75, b);   // cano de dois dedos, polegar para cima
   }
 };
 
 // Mais comemorações
-MOODS.aviao = (t) => { const k = smooth(t / 0.35), b = Math.sin(t * 2.6) * 0.3; return { p: mixPose(runPose(t * 9, 0.85), { ...runPose(t * 9, 0.85), spine: [0.3, 0, b], head: [-0.4, 0, -b * 0.6], ...arms([0, 0, 1.5 + b], [0, 0, -1.5 + b], [-0.06, 0, 0], [-0.06, 0, 0]) }, k), f: Math.min(t, 2) * 1.7, spin: Math.sin(t * 1.3) * 0.5, turn: 0 }; };
+MOODS.aviao = (t) => { const k = smooth(t / 0.35), b = Math.sin(t * 2.6) * 0.3; return { p: mixPose(runPose(t * 9, 0.85), { ...runPose(t * 9, 0.85), punho: 0, spine: [0.3, 0, b], head: [-0.4, 0, -b * 0.6], ...arms([0, 0, 1.5 + b], [0, 0, -1.5 + b], [-0.06, 0, 0], [-0.06, 0, 0]) }, k), f: Math.min(t, 2) * 1.7, spin: Math.sin(t * 1.3) * 0.5, turn: 0 }; };
 MOODS.nana = (t) => { const k = smooth(t / 0.5), s = Math.sin(t * 4.6); return { p: mixPose(runPose(t * 9, 0.5), { hy: 0.94, hips: [0, 0, s * 0.05], spine: [-0.06, s * 0.28, 0], head: [0.28, s * 0.1, 0], ...arms([-0.42, 0.1, 0.16 + s * 0.12], [-0.5, -0.1, -0.16 + s * 0.12], [-1.12, 0, -1.0], [-1.3, 0, 0.95]), thighL: [-0.12, 0, 0.14], thighR: [-0.12, 0, -0.14], shinL: [0.22 + s * 0.08, 0, 0], shinR: [0.22 - s * 0.08, 0, 0] }, k), f: Math.min(t, 0.6) * 1.2, turn: 0 }; };
 MOODS.silencio = (t) => { const k = smooth(t / 0.6), b = Math.sin(t * 1.6); return { p: mixPose(runPose(t * 9, 0.7), { hy: 0.945, spine: [-0.03 + b * 0.008, 0, 0], chest: [-0.06, 0, 0], head: [-0.05, b * 0.16, 0], ...arms([0.1, 0, 0.5], [0.05, 0, -0.3], [-0.9, 0, -0.5], [-0.5, 0, 0]), thighL: [-0.03, 0, 0.12], thighR: [-0.03, 0, -0.12], shinL: [0.06, 0, 0], shinR: [0.06, 0, 0] }, k), f: 1.3 * (1 - Math.exp(-3 * t)), turn: 0 }; };
-MOODS.silencio.after = (h, t) => { const b = smooth((t - 0.45) / 0.4), B = h.bones; if (b <= 0) return; h.toHead('R', [-0.012, -0.085, 0.158], [0.02, 1, 0.02], [0.1, 0, -1], [-0.62, -0.6, 0.12], b); for (const [n, x, z] of [['gripR', 0, 1.5], ['tipR', 0, 1.6], ['thumbR', -0.2, 0]]) { E.set(x, 0, z); B[n].quaternion.slerp(Q.setFromEuler(E), b); } };
+MOODS.silencio.after = (h, t) => { const b = smooth((t - 0.45) / 0.4); if (b <= 0) return; h.toHead('R', [-0.012, -0.085, 0.158], [0.02, 1, 0.02], [0.1, 0, -1], [-0.62, -0.6, 0.12], b); h.dedos('R', 0, 1, 1, -0.2, b); };
 MOODS.giro = (t) => { // corre, salta girando e cai de peito aberto
   const a = clamp((t - 0.55) / 0.62), ar = Math.sin(a * Math.PI), pre = smooth((t - 0.32) / 0.2) * (1 - smooth((t - 0.55) / 0.1)), cai = smooth((t - 1.12) / 0.12), am = cai * Math.exp(-Math.max(0, t - 1.2) * 5);
   const base = { hy: 0.94 - pre * 0.2 - am * 0.1, spine: [pre * 0.35 - cai * 0.16, 0, 0], chest: [-cai * 0.14, 0, 0], head: [-0.05 - cai * 0.22, 0, 0], ...arms([-2.5 * ar * (1 - cai) + 0.42 * cai, 0, 0.25 + 0.45 * cai], [-2.5 * ar * (1 - cai) + 0.42 * cai, 0, -0.25 - 0.45 * cai], [-0.5 * (1 - cai), 0, 0], [-0.5 * (1 - cai), 0, 0]), thighL: [-pre * 0.75 - ar * 0.25 - am * 0.5, 0, 0.1 + 0.25 * cai], thighR: [-pre * 0.75 - ar * 0.1 - am * 0.5, 0, -0.1 - 0.25 * cai], shinL: [pre * 1.4 + ar * 0.9 + am * 0.9, 0, 0], shinR: [pre * 1.4 + ar * 0.7 + am * 0.9, 0, 0] };

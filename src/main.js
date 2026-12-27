@@ -34,7 +34,7 @@ async function boot() {
   await step(20); try { await Promise.all(['900 40px Saira', '800 40px Saira', '700 16px Saira'].map((f) => document.fonts.load(f))); } catch { /* usa a fonte reserva */ }
   await step(45); const ui = new UI(); let game;
   try { game = new Game($('#c'), ui); } catch (err) { console.error(err); $('#load').innerHTML = '<p>Este navegador não abriu o modo 3D (WebGL).<br>Ative a aceleração de hardware ou tente em outro navegador.</p>'; return; }
-  await step(85); ui.attach(game); ui.contactBall(); game.frame(0.016); await step(100); $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 700); ui.nuvemInicia();
+  await step(85); ui.attach(game); ui.contactBall(); game.aquece(); game.frame(0.016); await step(100); $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 700); ui.nuvemInicia();
   let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); const dt = Math.max(0.001, (t - last) / 1000); last = t; game.frame(Math.min(dt, 0.5)); ui.tick(t); }; requestAnimationFrame(loop);
   addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
   for (const n of ['touchmove', 'gesturestart']) document.addEventListener(n, (ev) => { if (!ev.target.closest?.('.pb,.tabs,.box')) ev.preventDefault(); }, { passive: false });

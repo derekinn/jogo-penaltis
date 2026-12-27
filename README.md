@@ -33,6 +33,8 @@ Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mj
 
 O vestiário tem dez abas. As opções ficam em `SHOP` (`src/data.js`), e o que o jogador veste, em `equip` (`src/store.js`).
 
+Cada aba tem um quadro em `QUADRO` (`src/game.js`): a altura que precisa caber, o centro e a distância da câmera. `livre()` mede o pedaço da tela que o painel não cobre, e a peça escolhida aparece inteira ali. Na aba Em campo, `mostraAcao` repete a postura, a corrida ou a comemoração, com a câmera andando junto. O botão no canto tira o painel da frente.
+
 - **Rosto e corpo:** `src/body.js` esculpe tudo a partir de tabelas: `FACES`, `NOSES`, `LIPS`, `BROWS` e `BUILDS` (porte). A altura é a escala do boneco, não o comprimento dos ossos.
 - **Uniforme:** gola, manga e cor da manga. Toda lista de cores termina com a paleta livre do aparelho (`paletas()` em `src/ui.js`).
 - **Escudo do clube:** desenhado em `src/escudo.js`. Aparece na camisa, no placar e, quando o clube tem nome, numa placa do estádio (`World.placa`).
@@ -84,7 +86,6 @@ Testes: `node test/evolucao.mjs regras|telas|jogo [390x780]`. `ATR=80 node test/
 - Partida: `roteiro` sorteia os 90 minutos com a semente da temporada. O relógio corre sozinho e para nos lances da pessoa: pênalti, falta, cara a cara e chute de fora (`cena`). Com a bola rolando há 7 ou 8 segundos (`PRESSA`) e dá para tocar para um companheiro (`passe`).
 - Confiança do técnico abaixo de `TITULAR` deixa o atacante no banco. `exige` e `exigeSel` dizem o geral que cada clube e cada seleção cobram.
 - O progresso fica em `store.s.carr` (uns 3 KB no fim da carreira). A partida é salva a cada lance (`jogo.r`) e o resto sai da semente. `limpa` confere tudo o que vem do aparelho ou da nuvem.
-
 - Repetir: a partida sem vitória pode ser refeita na tela do resultado (`carreira.repete`, com outro roteiro e sem pagar as moedas duas vezes), e o treino abaixo de A pode ser refeito até o jogo, valendo a melhor nota.
 
 Testes: `node test/carreira.mjs telas|vida|jogo|treino|fim|repete [390x780] [b|g]` no navegador. `node test/carreira-taxa.mjs vida [carreiras] [b|g]` simula carreiras inteiras e `lances` mede a dificuldade de cada tipo de lance: rode ao mexer nos números.
@@ -174,6 +175,15 @@ Tocar no jogador do menu abre o jogo de embaixadinhas: um toque na tela é um to
 ## Compartilhar o replay
 
 O botão aparece durante o replay e nas telas de fim, com o melhor gol da partida (`ses.golaco`). O replay passa de novo enquanto `src/video.js` copia cada quadro para uma tela de 720x1280 (ou 1280x720), escreve a legenda e junta o som do jogo; o arquivo sai em MP4 quando o navegador sabe gravar, senão em WebM, e onde não há gravação de vídeo vira uma foto. Nada sobe para servidor. As telas estão em `src/video-tela.js`. `node test/video.mjs replay|botao|fim|foto [390x780]` testa e deixa o arquivo em `shots/`.
+
+Gravando, o jogo inteiro anda a 30 quadros por segundo em passos iguais (`Gravador.passo`), e cada quadro desenhado entra uma vez no vídeo. `node test/video.mjs ritmo` confere o ritmo.
+
+## Desempenho
+
+- A torcida tem três moldes, conforme a distância (`person` em `src/world.js`). Eram a maior parte dos triângulos da cena.
+- `adapt` (`src/game.js`) baixa a nitidez em passos pequenos quando o jogo sai dos 60 quadros por segundo e devolve quando sobra folga. Se o aparelho está preso em 30 (pouca energia), a nitidez volta e não muda mais.
+- `resize` só troca o tamanho dos alvos; montar os passes de novo recompila os shaders e trava um quadro. `aquece` compila o que está escondido antes de o jogo começar.
+- `node test/fps.mjs` confere o peso por quadro e simula aparelhos folgados, no limite, quentes e em pouca energia. Quadros por segundo de verdade só medindo no celular.
 
 ## Aplicativo
 

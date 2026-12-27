@@ -14,7 +14,7 @@ export const telaVideo = {
   },
   // o replay chegou ao fim: fecha o arquivo e mostra
   async vdFim() {
-    const vd = this.vd, g = this.g; if (!vd || vd.fecha) return; vd.fecha = true; this.vdRep('Preparando o vídeo…'); const f = await g.grava.fecha().catch(() => null); if (this.vd !== vd) return; g.grava = null;
+    const vd = this.vd, g = this.g; if (!vd || vd.fecha) return; vd.fecha = true; this.vdRep('Preparando o vídeo…'); const f = await g.grava.fecha().catch(() => null); if (this.vd !== vd) return; g.paraGravar();
     if (f) { vd.f = f; vd.url = URL.createObjectURL(f); } this.vdMostra(f);
   },
   vdMostra(f) {
@@ -25,7 +25,7 @@ export const telaVideo = {
   async vdManda() { const f = this.vd?.f; if (!f) return; try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError' && $('#vdErro')) $('#vdErro').textContent = 'O aparelho não abriu o compartilhamento. Toque de novo.'; } },
   vdFecha() { const vd = this.vd; if (!vd) return; if (vd.url) { $('.vd video')?.pause(); URL.revokeObjectURL(vd.url); } this.vd = null; $('#modal').hidden = true; this.mBack = null; this.vdVolta(vd); },
   // desiste da gravação. No replay normal ele continua passando; no fim de jogo, volta o resultado
-  vdCancela() { const vd = this.vd; if (!vd || vd.f || !$('#modal').hidden) return; this.g.grava?.cancela(); this.g.grava = null; this.vd = null; if (vd.volta || this.g.rep?.parado) this.vdVolta(vd); else this.vdRep(); },
+  vdCancela() { const vd = this.vd; if (!vd || vd.f || !$('#modal').hidden) return; this.g.grava?.cancela(); this.g.paraGravar(); this.vd = null; if (vd.volta || this.g.rep?.parado) this.vdVolta(vd); else this.vdRep(); },
   vdVolta(vd) {
     this.vdRep(); const g = this.g, v = vd.volta; if (!v) return g.endReplay(); g.voltaFim(); $('#hud').hidden = true; $('#wallet').hidden = v.din; if (g.ses?.kind === 'amigo') return this.amEspera();
     const m = $('#modal'); m.className = v.cls; m.innerHTML = v.html; m.hidden = false; this.mBack = v.back; $('[data-act=vdMelhor]', m)?.focus({ preventScroll: true }); if (g.ses?.kind === 'dia') this.tuDepois();

@@ -44,10 +44,13 @@ const PEN = { x: 0, z: 11 };
 
 // cada time tem o canto dele, sempre o mesmo
 const hinoDe = (t) => [...(t.id === 'eu' ? t.name || 'eu' : t.id)].reduce((a, c) => a + c.charCodeAt(0), 0);
+// Enquadramento do vestiário: altura que tem de caber (m), centro, largura e distância da câmera
+const QUADRO = { body: [2.12, 0.96, 1.5, 6.4], acao: [2.15, 0.98, 1.5, 6.4], head: [0.52, 1.635, 0.5, 2.1], crest: [0.68, 1.33, 0.66, 2.3], arms: [1, 1.2, 1.35, 3.4], boots: [0.66, 0.24, 0.9, 3], ball: [0.4, 0.85, 0.4, 1.7], keeper: [2.2, 1.02, 1.7, 6.4] };
+const DURA = { protesto: 5.5, silencio: 5, medita: 4.5, nana: 4, samba: 4, mortal: 2.3, giro: 3, peixinho: 3 }, PERTO = { protesto: 1, silencio: 1 };
 export class Game {
   constructor(canvas, ui) {
     this.canvas = canvas; this.ui = ui; this.ses = null; this.phase = 'menu'; this.t = 0; this.clock = 0; this.scale = 1; this.paused = false; this.shot = 'colocado'; this.contact = { x: 0, y: 0 }; this.spinY = 0;
-    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false /* a suavização é feita no alvo do composer; aqui seria paga duas vezes */, powerPreference: 'high-performance' })); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(32, 1, 0.1, 1500); this.cs = { p: V(3, 1.6, 15), l: V(0, 1, 8), f: 34 }; this.ct = { p: V(3, 1.6, 15), l: V(0, 1, 8), f: 34, k: 4 }; this.shake = 0;
     this.world = new World(this.scene, r); this.fx = new FX(this.scene);
     this.keeper = new Keeper(); this.bp = { x: 0, y: R, z: 11 }; this.ball = makeBall(this.bp); this.bq = new THREE.Quaternion(); this.men = []; this.wall = [];
@@ -56,18 +59,31 @@ export class Game {
     this.dress(); this.applyEnv(); this.resize(); this.input(); addEventListener('resize', () => this.resize()); new ResizeObserver(() => { if (this.canvas.clientWidth !== this.w || this.canvas.clientHeight !== this.h) this.resize(); }).observe(this.canvas);
   }
   // ───── qualidade gráfica ─────
+  // compila de uma vez o que ainda está escondido (mira, rastro, papel picado…), senão cada estreia trava um quadro no meio do jogo
+  aquece() { if (!this.comp) return; this.r.setRenderTarget(this.comp.renderTarget1); this.r.compile(this.scene, this.cam); this.r.setRenderTarget(null); }
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
   gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.eu?.h.dress(this.myLook(this.hosp || undefined), this.myKit(this.hosp || undefined)); } this.gfx(); this.applyEnv(); this.resize(); }
   adapt(dt) { // reduz resolução e detalhes se o aparelho não acompanhar
-    if (store.s.set.quality !== 'auto' || document.hidden || this.grava) return; const f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 70) return; const fps = f.n / f.t; f.n = f.t = 0;
-    if (fps < 42 && this.pr > 0.6) { this.pr = Math.max(0.6, this.pr * 0.82); this.resize(); } else if (fps < 34 && this.tier !== 'low') { this.next = this.tier === 'high' ? 'med' : 'low'; } else if (fps > 57 && this.pr < 1 && !this.up) { this.up = true; this.pr = Math.min(1, this.pr * 1.12); this.resize(); }
+    if (store.s.set.quality !== 'auto' || document.hidden || this.grava) return; const f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 45) return; const fps = f.n / f.t; f.n = f.t = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma mudança não conta
+    const antes = f.antes; f.antes = 0; if (f.teto) { if (fps > 40) f.teto = 0; else return; }
+    // desce em passos pequenos assim que sai dos 60. Se baixar três vezes não rendeu nada, o limite não é o desenho (modo de pouca energia do iPhone trava em 30): devolve a nitidez e para de mexer
+    if (antes) { f.nada = fps < antes * 1.06 ? (f.nada || 0) + 1 : 0; if (f.nada >= 3 && fps > 26 && fps < 34) { f.teto = 1; f.nada = 0; this.pr = 1; this.next = null; f.pula = 1; this.resize(); return; } }
+    if (fps < 53 && this.pr > 0.66) { this.pr = Math.max(0.62, this.pr * (fps < 40 ? 0.82 : 0.9)); f.antes = fps; f.bom = 0; f.pula = 1; this.resize(); }
+    else if (fps < 40 && this.tier !== 'low') this.next = this.tier === 'high' ? 'med' : 'low';
+    else if (fps > 57 && this.pr < 1 && (f.bom = (f.bom || 0) + 1) > 12 * 2 ** (f.subiu || 0)) { f.subiu = (f.subiu || 0) + 1; f.bom = 0; f.pula = 1; this.pr = Math.min(1, this.pr * 1.1); this.resize(); }   // sobe devagar, e cada tentativa espera o dobro da anterior
     if (this.next && (this.phase === 'aim' || this.phase === 'menu') && !this.g) { const n = this.next; this.next = null; this.setTier(n); }
   }
   resize() {
-    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, pr = Math.min(devicePixelRatio || 1, this.q.pr) * this.pr; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fx.pts.material.uniforms.h.value = h * pr;
-    this.comp?.dispose?.(); this.comp = null;
-    if (this.q.bloom) { const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: this.tier === 'high' ? 4 : 2 }); const c = (this.comp = new EffectComposer(this.r, rt)); c.setPixelRatio(pr); c.setSize(w, h); c.addPass(new RenderPass(this.scene, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.25, 0.5, 0.95); c.addPass(this.bloom); c.addPass(new OutputPass()); this.setBloom(); }
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, base = Math.min(devicePixelRatio || 1, this.q.pr) * this.pr, pr = this.grava ? this.grava.nitidez(w, h, base) : base; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fx.pts.material.uniforms.h.value = h * pr;
+    // muda só o tamanho enquanto a qualidade é a mesma: montar os passes de novo recompila os shaders e trava o quadro
+    if (this.comp && this.compT === this.tier) { this.comp.setPixelRatio(pr); this.comp.setSize(w, h); }
+    else {
+      this.compT = this.tier; for (const p of this.comp?.passes || []) p.dispose?.(); this.comp?.dispose(); this.bloom = null; const alto = this.tier === 'high';
+      const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: alto ? 4 : 2 }))); c.setPixelRatio(pr); c.setSize(w, h); c.addPass(new RenderPass(this.scene, this.cam));
+      if (this.q.bloom) { const b = (this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); if (!alto) { const f = b.setSize; b.setSize = function (x, y) { f.call(this, x / 2, y / 2); }; } c.addPass(b); }   // no celular o brilho é calculado num quarto do tamanho
+      c.addPass(new OutputPass()); this.setBloom();
+    }
     if (this.phase === 'aim') this.aimCam(true); this.ui.resized?.();
   }
   setBloom() { if (this.bloom) { this.bloom.strength = this.world.night ? 0.34 : 0.12; this.bloom.threshold = this.world.night ? 0.9 : 1.05; } }
@@ -151,7 +167,7 @@ export class Game {
     if (s.kind === 'desafio') { const c = s.ch; s.level = Math.max(0, c.lv); s.keeperOn = c.lv >= 0; s.keeper = c.k || 'tiao'; s.env = c.env; s.left = c.tries; s.got = 0; s.windV = c.wind || 0; s.tempo = c.tempo; s.tipos = []; }
     if (s.kind === 'sobre') { s.lives = VIDAS_S; s.stage = 1; s.van = {}; s.tipos = []; s.ch = null; }
     this.fx.clearTargets();
-    sfx.hino = hinoDe(this.time()); this.trocaMeu(s.team, s.fora); this.setTeam(s.team || TEAMS[s.kind === 'desafio' ? CHALLENGES.indexOf(s.ch) % 6 : 2]); this.applyEnv(); if (s.lance) this.ui.lcChute(s.lance); this.setup(); sfx.whistle(1);
+    sfx.hino = hinoDe(this.time()); this.trocaMeu(s.team, s.fora); this.setTeam(s.team || TEAMS[s.kind === 'desafio' ? CHALLENGES.indexOf(s.ch) % 6 : 2]); this.applyEnv(); if (s.lance) this.ui.lcChute(s.lance); this.setup(); this.aquece(); sfx.whistle(1);
   }
   quit() { this.jgLimpa(); this.festaFim(); this.ses = null; this.trocaMeu(null); this.phase = 'menu'; this.paused = false; this.scale = 1; sfx.drums = sfx.tenso = false; this.world.animo = 0.08; this.ui.narra(''); this.fx.hideAim(); this.fx.setLock(null); this.fx.clearTargets(); this.fx.clear(); this.lock = null; this.g = null; this.rep = null; this.warnOff(); this.bal = null; this.fx.setBar(false); this.setWall([]); this.applyEnv(); this.show(); this.menu('home'); }
   restart() { const s = this.ses; if (!s) return; if (s.lance) { this.rep = null; return this.start(sessaoLance(s.lance)); } if (s.tr) { this.rep = null; return this.start(sessaoTreino()); } if (s.cr) { this.rep = null; return this.start(sessaoJogo()); } const { kind, team, keeper, level, ch, cfg, targets, windV, keeperOn, cup, env } = s; this.rep = null; this.fx.clearTargets(); this.start({ kind, team, keeper, level, ch: kind === 'sobre' ? null : ch, cfg, targets, windV, keeperOn, cup, env }); }
@@ -270,6 +286,11 @@ export class Game {
   golCam(cut) { const W = this.w > this.h, x = this.keeper.hip.x, a = [V(x + 0.6 + (W ? 1.3 : 0), W ? 1.3 : 1, 5.4), V(x + (W ? 1.3 : 0), W ? 0.95 : 0.42, 0.2), W ? 40 : 46]; cut ? this.cut(...a, 2.4) : this.move(...a, 2.4); }
   // Cenas do menu e do vestiário
   menu(kind) { this.menuCam = kind; if (kind !== 'home') this.spinV = 0; this.show(); }
+  // Área da tela que o painel deixa livre
+  livre() {
+    const p = document.getElementById('panel'); if (!this.ui.panelOpen || !p || p.hidden) return null; const st = document.getElementById('wallet')?.offsetTop || 12; if (this.ui.amp) return { x: 0, y: st, w: this.w, h: this.h - st - 84 };
+    return this.w > this.h * 1.05 ? { x: p.offsetWidth, y: this.w - p.offsetWidth < 420 ? 48 : 8, w: this.w - p.offsetWidth, h: this.h - (this.w - p.offsetWidth < 420 ? 56 : 16) } : { x: 0, y: st - 4, w: this.w, h: p.offsetTop - st };
+  }
   menuPose(dt) {
     const c = this.clock, asp = this.w / this.h, wide = asp > 1.05, pw = this.ui.panelOpen && wide ? (document.getElementById('panel')?.offsetWidth || 0) / this.w : 0, off = this.ui.panelOpen ? clamp(pw / 0.42, 1, 1.75) : 0.8; let p, l, f = 34; const T = this.menuCam || 'home', yaw = 0.25 + this.spinY, H = this.eu?.h.scale || 1;
     // desloca o enquadramento para a área livre ao lado (ou acima) do painel
@@ -279,7 +300,14 @@ export class Game {
     else if (T === 'body') [p, l, f] = place(4.4, 1.1 * H + (H - 1) * 0.35, 32, H + (H - 1) * 0.35); else if (T === 'head') [p, l, f] = place(1.55, 1.66 * H, 28, 1.6 * H); else if (T === 'crest') [p, l, f] = place(1.7, 1.36 * H, 27, 1.31 * H); else if (T === 'arms') [p, l, f] = place(2.6, 1.42 * H, 27, 1.33 * H); else if (T === 'boots') [p, l, f] = place(2.4, 0.75, 28, 0.28); else if (T === 'ball') [p, l, f] = place(1.5, 0.95, 28, 0.85); else if (T === 'keeper') [p, l, f] = place(4.4, 1.1, 34, 1.0);
     else if (T === 'cfg') { const b = this.bp, D = this.dist, ux = b.x / D, uz = b.z / D, h = 6.5 + D * 0.12, bk = 14; f = wide ? 44 : 74; p = V(b.x + ux * bk, h, b.z + uz * bk); l = V(b.x * 0.42, 0.4, b.z * 0.42); }
     else { const a = c * 0.05; p = V(Math.sin(a) * 9 + 7, 4.4, 36); l = V(wide ? -9 : 0, wide ? 5 : 1.5, -6); f = wide ? 50 : 62; }
-    this.move(p, l, f, 3.2); return yaw;
+    // com painel, a peça escolhida cabe inteira na área livre: o centro da câmera vai para o meio dela
+    const L = QUADRO[T] && this.livre(); this.alvoV = null; if (T !== 'acao' && this.segue) this.segue = null;
+    if (L && L.w > 60 && L.h > 60) {
+      let [S, cy, W, d] = QUADRO[T]; if (T !== 'ball' && T !== 'keeper') cy *= H; const m = this.demoT, o = T === 'acao' && this.segue;
+      if (T === 'acao' && m) { const tp = m.top || 1.95 * H; S = tp + 0.2; cy = tp / 2; W = m.larg || W; if (PERTO[m.id] && m.t > 1.1) { S = 1.05; cy = 1.5 * H; W = 1.1; } }
+      const alto = Math.max(S * this.h / L.h, W * this.h / L.w); this.alvoV = [this.w / 2 - L.x - L.w / 2, this.h / 2 - L.y - L.h / 2]; f = 2 * Math.atan(alto / 2 / d) * 180 / Math.PI; p = V(0, cy + d * 0.07, 14 + d); l = V(0, cy, 14); if (o) { p.add(o); l.add(o); }
+    }
+    this.move(p, l, f, L ? 5 : 3.2); return yaw;
   }
 
   // Mostra a cobrança do editor no campo
@@ -290,7 +318,16 @@ export class Game {
   pickCfg(x, y) { const c = this.cfgv; let best = 60, hit = null; c.wall.forEach((m, i) => { const p = this.proj({ x: m.x, y: 0.9, z: m.z }), d = Math.hypot(p.x - x, (p.y - y) * 0.6); if (d < best) { best = d; hit = i; } }); const b = this.proj(this.bp); if (Math.hypot(b.x - x, b.y - y) < Math.min(best, 50)) hit = 'b'; return hit; }
   noJogador(x, y) { const { o, d } = this.ray(x, y), t = (14 - o.z) / d.z, px = o.x + d.x * t, py = o.y + d.y * t; return t > 0 && Math.abs(px) < 0.6 && py > -0.1 && py < 2.05; }
   floor(x, y) { const { o, d } = this.ray(x, y); if (d.y > -0.01) return null; const t = -o.y / d.y; return { x: o.x + d.x * t, z: o.z + d.z * t }; }
-  demo(id) { this.demoT = { id, t: 0 }; } demoCorre() { this.demoT = { corre: true, t: 0 }; }
+  demo(tipo, id) { const d = this.demoT, fica = d?.tipo === tipo; this.demoT = { tipo, id, t: 0, top: fica ? d.top : 0, larg: fica ? d.larg : 0 }; }
+  // Vestiário, aba Em campo: repete sem parar a postura, a corrida ou a comemoração, e a câmera anda junto com o jogador
+  mostraAcao(dt, yaw) {
+    const d = (this.demoT ||= { tipo: 'stance', t: 0 }), me = this.me, H = me.h.scale, corre = d.tipo === 'corrida'; d.t += dt * (corre ? 0.8 : 1); me.group.visible = true; this.bm.visible = d.tipo !== 'celeb';
+    if (d.tipo === 'celeb') { if (d.t > (DURA[d.id] || 3.2)) d.t = 0; me.reset({ x: 0, z: 14 }, 'R', Math.PI - yaw); me.update(this.clock, 0.9 + d.t, d); }
+    else { const a = Math.PI - (corre ? 0.95 : 0.5) - yaw, kt = corre ? d.t - 0.7 - RUN : -9, v = Math.max(0, kt) * 9; if (kt > 1) d.t = 0; me.reset({ x: 0, y: R, z: 14 }, store.s.equip.foot, a); me.update(this.clock, corre ? kt : null, null); this.bm.position.set(Math.sin(a) * v, R + v * 0.12, 14 - Math.cos(a) * v); if (v) { Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 14); this.bm.quaternion.premultiply(Q1); } }
+    const g = me.group.position, B = me.h.bones, y = (n) => B[n].matrixWorld.elements[13], x = (n) => Math.abs(B[n].matrixWorld.elements[12] - g.x); me.group.updateMatrixWorld(true);
+    d.top = Math.max(d.top || 1.95 * H, y('head') + 0.27 * H, y('handL') + 0.2, y('handR') + 0.2); d.larg = Math.max(d.larg || 1.5, 2 * x('handL') + 0.5, 2 * x('handR') + 0.5);
+    const o = (this.segue ||= V(0, 0, 0)), dx = g.x - o.x, dz = g.z - 14 - o.z; o.x += dx; o.z += dz; for (const c of [this.cs, this.ct]) for (const q of [c.p, c.l]) { q.x += dx; q.z += dz; }
+  }
 
   // ───── entrada ─────
   input() {
@@ -499,7 +536,8 @@ export class Game {
     if (!auto && (gol || this.meta)) { const m = gol || this.meta; if (m.jg) { this.jgFx(); this.jg = m.jg; this.jgVeste(m.jg); this.me = m.jg.o.k; this.me.yaw = m.yaw; } else this.me.reset(m.bp, this.pe, m.yaw); this.wall = m.wall; this.setWall(m.wall); this.setOppKeeper(m.k); }
     this.festaMostra(false); this.ui.narra(''); this.fx.clear(); this.fx.setLock(null); this.mood = null; this.kmood = null; this.cur = null; this.go('replay'); this.show(); this.scale = 1; this.ui.phase('replay');
   }
-  gravar() { const r = this.rep; const g = r.rec.find((x) => x.s)?.t; Object.assign(r, { t: r.cab ? -0.9 : -0.32, cam: 0, som: 0, chase: false, end: g == null ? r.end : Math.min(r.end, g + 0.6) }); this.cur = null; this.grava = new Gravador(this.canvas, r.info || { titulo: 'Replay', linha: store.s.equip.name || 'Na gaveta' }); }
+  gravar() { const r = this.rep; const g = r.rec.find((x) => x.s)?.t; Object.assign(r, { t: r.cab ? -0.9 : -0.32, cam: 0, som: 0, chase: false, end: g == null ? r.end : Math.min(r.end, g + 0.6) }); this.cur = null; this.grava = new Gravador(this.canvas, r.info || { titulo: 'Replay', linha: store.s.equip.name || 'Na gaveta' }); this.resize(); }
+  paraGravar() { this.grava = null; this.resize(); }
   // volta à tela de fim depois do vídeo do melhor gol
   voltaFim() { const f = this.rep?.fim; this.rep = null; this.fx.clear(); this.go('over'); this.show(); this.me.group.visible = true; this.kt = f?.kt ?? 1; this.mood = f?.mood || { id: 'triste', t: 0 }; if (this.fest) { this.setWall([]); this.ball = makeBall({ x: 1.15, y: 0.3 + R, z: 13.8 }); this.festaMostra(true); this.show(); } }
   endReplay() { const r = this.rep; if (!r) return; if (this.ui.vd) return this.ui.vdCancela(); this.rep = null; this.fx.clear(); if (r.auto) { this.go('result'); this.t = 9; this.after(true); } else this.ui.wipe(() => this.setup()); }
@@ -518,17 +556,14 @@ export class Game {
     this.ft += dt; this.kt += dt; this.acc += dt; const b = this.ball, K = this.keeper; let n = 0; while (this.acc >= DT * 2 && n++ < 60) { this.acc -= DT * 2; const h = DT * 2; if (!def || K.state !== 'none') K.update(h, b); const live = this.ses.willJump && (!def || !!this.ses.cob); this.jt = (this.jt || 0); for (const m of this.wall) { const t = this.ft - this.acc - m.delay; m.y = (live || m.marca) && !m.para && t > 0 ? Math.max(0, 3.05 * t - 4.9 * t * t) : 0; } step(b, DT, this.W); step(b, DT, this.W); if (b.held) { const H = K.hl, G = K.hr; b.p.x = (H.x + G.x) / 2; b.p.y = Math.max(R, (H.y + G.y) / 2); b.p.z = (H.z + G.z) / 2 + 0.08; } } this.spin(dt);
   }
   frame(raw) {
+    if (this.grava) { raw = this.grava.passo(raw); if (!raw) return; }   // gravando, o jogo anda no ritmo do vídeo
     const real = Math.min(raw, 0.05); this.adapt(raw); if (this.paused) { this.render(real); return; } if (this.slow > 0) { this.slow -= real; if (this.slow <= 0 && this.scale < 1) this.scaleT = 1; } if (this.scaleT) { this.scale = damp(this.scale, 1, 5, real); if (this.scale > 0.97) { this.scale = 1; this.scaleT = 0; } }
     const dt = real * this.scale; this.clock += dt; this.t += dt; const ph = this.phase;
     if (this.telaoLater > 0) { this.telaoLater -= real; if (this.telaoLater <= 0) this.telao(); } if (this.mood) this.mood.t += dt; if (this.kmood) this.kmood.t += dt; let live = false;
     if (ph === 'menu') {
       const yaw = this.menuPose(real), T = this.menuCam; if (T === 'keeper') { const K = this.keeper; if (!this.mk || this.mkId !== store.s.equip.keeper) { this.mk = new Keeper(); this.mk.reset({ mode: 'pen', ball: PEN }); this.mkId = store.s.equip.keeper; } this.mk.home = 0; this.mk.z = 14; this.mk.hip.z = 14; this.mk.update(dt || 0.001, null); this.myK.update(this.mk, this.clock, null); const g = this.myK.group; g.position.set(14 * -Math.sin(yaw - 0.25), 0, 14 - 14 * Math.cos(yaw - 0.25)); g.rotation.y = yaw - 0.25; this.me.group.visible = false; this.bm.visible = false; }
       else if (T === 'cfg') { this.keeper.update(dt || 0.001, null); this.kt = null; this.mood = this.kmood = null; this.drawActors(dt, null); this.bm.position.set(this.bp.x, R, this.bp.z); }
-      else if (this.demoT?.corre && T === 'body') { // postura e corrida, para ver antes de escolher
-        const d = this.demoT, a = Math.PI - 0.75 - yaw; d.t += dt; this.armYaw = null; this.me.group.visible = true; this.bm.visible = d.t < 2.5; this.me.reset({ x: 0, y: R, z: 14 }, store.s.equip.foot, a); const kt = d.t - 1.7 - RUN; this.me.update(this.clock, kt, null); const g = this.me.group.position; g.x *= 0.62; g.z = 14 + (g.z - 14) * 0.62;
-        const v = Math.max(0, kt) * 7; this.bm.position.set(Math.sin(a) * v, R, 14 - Math.cos(a) * v); if (kt > 0.75) this.demoT = null;
-      }
-      else if (this.demoT && T === 'body') { const d = this.demoT; d.t += dt; this.me.reset({ x: 0.3 * Math.sin(yaw + Math.PI) + 0, z: 14 - 0.35 }, 'R', Math.PI - yaw); this.me.update(this.clock, 0.9 + d.t, d); this.bm.visible = false; const g = this.me.group.position; g.x *= 0.25; g.z = 14 + (g.z - 14) * 0.25; if (d.t > 2.6) this.demoT = null; }
+      else if (T === 'acao') { this.armYaw = null; this.mostraAcao(dt, yaw); }
       else if (T === 'emba' && this.em) {
         const e = this.em; this.demoT = null; this.armYaw = null; this.me.group.visible = this.bm.visible = true; for (let i = 0; i < 4; i++) { const o = e.anda(real / 4); if (o) this.ui.emEvento(o, e); }
         const k = clamp(e.tt / e.T), de = e.lado ? -1 : 1, lado = lerp(de, -de, smooth(k)), b = this.me.embaixa(0, 14, yaw, lado, e.y, e.up[1], e.up[0], lado * 0.05); this.bm.position.set(b.x, b.y, b.z); if (!e.parado && e.y > CHAO) { Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); }
@@ -537,7 +572,7 @@ export class Game {
       else if (T === 'crest' || T === 'head') { this.demoT = this.armYaw = null; this.me.group.visible = true; this.bm.visible = false; this.me.posa(this.clock, 0, 14, yaw - (T === 'head' ? 0.02 : 0.3)); }
       else if (T === 'arms') { this.demoT = null; this.me.group.visible = true; this.bm.visible = false; this.armYaw = damp(this.armYaw ?? yaw, { captain: -1 }[store.s.equip.extra] ?? (store.s.equip.extra.includes('captain') ? -0.6 : -0.1), 6, dt); this.me.showArms(this.clock, 0, 14, this.armYaw + this.spinY); }
       else { this.armYaw = null; this.me.group.visible = T !== 'ball'; this.bm.visible = true; const b = T === 'boots' ? this.me.juggle(this.clock * 0.6, 0, 14, yaw) : this.me.juggle(this.clock, 0, 14, yaw); if (T === 'ball') { this.bm.position.set(0, 0.85, 14); Q1.setFromEuler(E1.set(0.35, this.clock * 0.7 + this.spinY, 0)); this.bm.quaternion.copy(Q1); } else { this.bm.position.set(b.x, b.y, b.z); Q1.setFromAxisAngle(A1.set(1, 0.2, 0).normalize(), -dt * 6); this.bm.quaternion.premultiply(Q1); } }
-      if (T !== 'cfg') this.world.focus({ x: 0, z: 13 });
+      if (T !== 'cfg') this.world.focus({ x: this.segue?.x || 0, z: 13 + (this.segue?.z || 0) });
     }
     if (ph === 'aim' || ph === 'sim') {
       if (ph === 'aim' && this.ses.tempo > 0 && !this.ui.busy) this.relogio(real);
@@ -578,9 +613,9 @@ export class Game {
   render(dt) {
     const lc = this.phase !== 'over' && this.phase !== 'menu' && !(this.intro > 0) && this.ses?.lance; this.fx.showGuia(lc ? guia(lc).pts : null, this.cam);
     const s = this.cs, t = this.ct, k = 1 - Math.exp(-t.k * dt); s.p.lerp(t.p, k); s.l.lerp(t.l, k); s.f = lerp(s.f, t.f, k); this.cam.position.copy(s.p); this.cam.position.y = Math.max(0.18, this.cam.position.y); if (this.shake > 0.001) { this.shake *= Math.exp(-7 * dt); this.cam.position.x += rand(-1, 1) * this.shake; this.cam.position.y += rand(-1, 1) * this.shake; }
-    const cfg = this.phase === 'menu' && this.menuCam === 'cfg', W = this.w > this.h * 1.05; this.vx = damp(this.vx || 0, cfg && W ? -Math.min(560, this.w * 0.6) / 2 : 0, 6, dt); this.vy = damp(this.vy || 0, !W && this.phase === 'menu' && this.ui.panelOpen && ['cfg', 'stadium'].includes(this.menuCam) ? this.h * 0.32 : 0, 6, dt);
+    const cfg = this.phase === 'menu' && this.menuCam === 'cfg', W = this.w > this.h * 1.05; const av = this.phase === 'menu' && this.alvoV; this.vx = damp(this.vx || 0, av ? av[0] : cfg && W ? -Math.min(560, this.w * 0.6) / 2 : 0, 6, dt); this.vy = damp(this.vy || 0, av ? av[1] : !W && this.phase === 'menu' && this.ui.panelOpen && ['cfg', 'stadium'].includes(this.menuCam) ? this.h * 0.32 : 0, 6, dt);
     if (Math.abs(this.vx) + Math.abs(this.vy) > 0.5) this.cam.setViewOffset(this.w, this.h, this.vx, this.vy, this.w, this.h); else if (this.cam.view?.enabled) { this.vx = this.vy = 0; this.cam.clearViewOffset(); }
-    this.cam.fov = s.f; this.cam.lookAt(s.l); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); for (const o of [this.me, this.eu, this.myK, this.opK, this.opp, ...this.men, ...(this.par || [])]) if (o && o.group.visible) o.h.contact(); this.comp ? this.comp.render() : this.r.render(this.scene, this.cam);
+    this.cam.fov = s.f; this.cam.lookAt(s.l); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); for (const o of [this.me, this.eu, this.myK, this.opK, this.opp, ...this.men, ...(this.par || [])]) if (o && o.group.visible) o.h.contact(); this.comp?.render();
     if (this.grava) { const p = this.cur?.b, z = p ? p.z : 99, b = !this.grava.bateu && z < 0.5; if (b) this.grava.bateu = true; this.grava.quadro(b); }
   }
 }

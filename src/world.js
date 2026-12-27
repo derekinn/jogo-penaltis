@@ -7,7 +7,7 @@ import { netTex, boardTex, glowTex, screenTex, drawScreen, mix } from './tex.js'
 import { clamp, lerp, mulberry, damp } from './util.js';
 
 export const QUALITY = {
-  low: { crowd: 0.3, blades: 0, shadow: 1024, pr: 1, bloom: false, rain: 900 },
+  low: { crowd: 0.45, blades: 0, shadow: 1024, pr: 1, bloom: false, rain: 900 },
   med: { crowd: 0.62, blades: 9000, shadow: 1536, pr: 1.4, bloom: true, rain: 2200 },
   high: { crowd: 1, blades: 26000, shadow: 2048, pr: 2, bloom: true, rain: 3800 },
 };
@@ -273,11 +273,12 @@ export class World {
     S.add(new THREE.Mesh(pg, m)); m.addEventListener('dispose', () => t.dispose());
   }
   buildCrowd(S, seats, cfg, q, colors, r) {
-    // torcedor com corpo, ombros, cabeça e braços arredondados; hi = setor atrás do gol, visto de perto
+    // Torcedor em três moldes: 2 = primeiras filas atrás do gol, vistas de perto; 1 = resto do fundo; 0 = lados e fundo oposto, onde cada um ocupa poucos pixels.
+    // São milhares por quadro: era a parte mais pesada do desenho no celular
     const person = (hi) => {
-      const parts = [], n = hi ? 8 : 5, prim = (geo, kind, x, y, z, sx, sy, sz) => { geo.scale(sx, sy, sz); geo.translate(x, y, z); geo.deleteAttribute('uv'); geo.setAttribute('aK', new THREE.Float32BufferAttribute(Array(geo.attributes.position.count).fill(kind), 1)); parts.push(geo); };
-      prim(new THREE.CylinderGeometry(0.165, 0.19, 0.46, n, hi ? 2 : 1, true), 0, 0, 0.55, 0, 1, 1, 0.62); prim(new THREE.SphereGeometry(0.205, n, 2, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0.765, 0, 1, 0.72, 0.6);
-      prim(new THREE.SphereGeometry(0.112, hi ? 8 : 6, hi ? 6 : 4), 1, 0, 1.04, 0.005, 0.95, 1.2, 1.02); for (const s of [-1, 1]) prim(new THREE.CylinderGeometry(0.047, 0.036, 0.44, hi ? 5 : 3, 1, true), s < 0 ? 2 : 3, s * 0.232, 0.69, 0.015, 1, 1, 1);
+      const parts = [], n = [4, 5, 8][hi], prim = (geo, kind, x, y, z, sx, sy, sz) => { geo.scale(sx, sy, sz); geo.translate(x, y, z); geo.deleteAttribute('uv'); geo.setAttribute('aK', new THREE.Float32BufferAttribute(Array(geo.attributes.position.count).fill(kind), 1)); parts.push(geo); };
+      prim(new THREE.CylinderGeometry(0.165, 0.19, 0.46, n, hi > 1 ? 2 : 1, true), 0, 0, 0.55, 0, 1, 1, 0.62); if (hi) prim(new THREE.SphereGeometry(0.205, n, hi, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0, 0.765, 0, 1, 0.72, 0.6); else prim(new THREE.ConeGeometry(0.19, 0.15, 4, 1, true), 0, 0, 0.85, 0, 1, 1, 0.6);
+      prim(hi ? new THREE.SphereGeometry(0.112, hi > 1 ? 8 : 5, hi > 1 ? 6 : 3) : new THREE.SphereGeometry(0.12, 4, 3), 1, 0, 1.04, 0.005, 0.95, 1.2, 1.02); for (const s of [-1, 1]) prim(hi > 1 || (hi && q.crowd === 1) ? new THREE.CylinderGeometry(0.047, 0.036, 0.44, hi > 1 ? 5 : 4, 1, true) : new THREE.PlaneGeometry(0.085, 0.44), s < 0 ? 2 : 3, s * 0.232, 0.69, 0.015, 1, 1, 1);
       return mergeGeometries(parts);
     };
     const M = [], C = [], Sd = [], c = new THREE.Color(), pal = [colors.a, colors.b, colors.a, colors.c || '#f2f2ee', colors.b, colors.a, '#f2f2ee', '#c9ced6', '#e8402f', '#ffd21f', '#28303f', '#1c86d1', '#dfe4ea', '#7a4a24', '#0f8a56'];
@@ -304,9 +305,9 @@ export class World {
           transformed.y+=on*abs(sin(ph*.5))*.22;transformed.x+=sin(uT*1.1+aS*30.)*.015*transformed.y+on*sin(ph*.25)*.05;`);
     };
     // um bloco por setor: a câmera descarta os que estão fora de vista
-    const sec = {}; M.forEach((m, i) => { const x = m.elements[12], z = m.elements[14]; (sec[z < 6 ? (x < -14 ? 'fe' : x > 14 ? 'fd' : 'f') : z > 100 ? 'o' : (x < 0 ? 'e' : 'd') + (z > 52)] ||= []).push(i); });
+    const sec = {}, perto = cfg.front + cfg.rise * 5, meio = cfg.front + cfg.rise * 15; M.forEach((m, i) => { const x = m.elements[12], z = m.elements[14]; (sec[z < 6 ? (x < -14 ? 'fe' : x > 14 ? 'fd' : 'f') + (m.elements[13] < perto ? 2 : m.elements[13] < meio ? 1 : 0) : z > 100 ? 'o' + (x > 0) : (x < 0 ? 'e' : 'd') + (z / 25 | 0)] ||= []).push(i); });
     for (const [k, L] of Object.entries(sec)) {
-      const g = person(k[0] === 'f' && q.crowd > 0.5), im = new THREE.InstancedMesh(g, mat, L.length), col = new Float32Array(L.length * 3); g.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from(L, (i) => Sd[i]), 1));
+      const g = person(k[0] !== 'f' ? 0 : Math.min(+k.at(-1), q.crowd > 0.5 ? 2 : 1)), im = new THREE.InstancedMesh(g, mat, L.length), col = new Float32Array(L.length * 3); g.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from(L, (i) => Sd[i]), 1));
       L.forEach((i, j) => { im.setMatrixAt(j, M[i]); col.set([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]], j * 3); }); im.instanceColor = new THREE.InstancedBufferAttribute(col, 3); im.computeBoundingSphere(); im.boundingSphere.radius += 1; S.add(im);
     }
     this.crowdN = M.length;

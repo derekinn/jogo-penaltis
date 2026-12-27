@@ -11,9 +11,8 @@ export const BONES = [ // nome, pai, posição absoluta na pose de repouso
   ['armR', 'chest', -0.205, 1.44, 0], ['foreR', 'armR', -0.205, 1.155, 0], ['handR', 'foreR', -0.205, 0.9, 0],
   ['thighL', 'hips', 0.098, 0.93, 0], ['shinL', 'thighL', 0.098, 0.5, 0], ['footL', 'shinL', 0.098, 0.085, 0],
   ['thighR', 'hips', -0.098, 0.93, 0], ['shinR', 'thighR', -0.098, 0.5, 0], ['footR', 'shinR', -0.098, 0.085, 0],
-  // dedos: três que fecham (raiz e ponta) e polegar
-  ['gripL', 'handL', 0.202, 0.808, 0], ['tipL', 'gripL', 0.198, 0.781, 0], ['thumbL', 'handL', 0.2, 0.882, 0.026],
-  ['gripR', 'handR', -0.202, 0.808, 0], ['tipR', 'gripR', -0.198, 0.781, 0], ['thumbR', 'handR', -0.2, 0.882, 0.026],
+  // dedos, cada um com raiz e ponta: indicador, médio, e anelar com mínimo (grip). O polegar tem um osso só
+  ...['L', 'R'].flatMap((s) => { const g = s === 'L' ? 1 : -1; return [...[['ind', 'itip'], ['mid', 'mtip'], ['grip', 'tip']].flatMap(([a, b]) => [[a + s, 'hand' + s, g * 0.202, 0.808, 0], [b + s, a + s, g * 0.198, 0.779, 0]]), ['thumb' + s, 'hand' + s, g * 0.2, 0.882, 0.026]]; }),
 ];
 export const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 const PI = Math.PI, gs = (x, s) => Math.exp(-(x * x) / (s * s)), COL = new THREE.Color();
@@ -220,6 +219,14 @@ function locks(lod, color, L, { n, rad, twist = 0, drop, face, spread = 0.008, f
 }
 
 let DETAIL = 1; export const setDetail = (k) => { DETAIL = k; }; // fração dos fios de cabelo, conforme a qualidade
+// Pálpebra de cima com os cílios. De perto ela é uma peça à parte, que gira em volta do olho e fecha
+const OLHO = [0.0315, 0.0135, 0.0705];
+const palpebra = (lid, s, ex, ey, ez, lod) => [part(new THREE.SphereGeometry(0.0152, lod ? 12 : 20, lod ? 6 : 10, 0, PI * 2, 0, 1.12), lid, ex, ey + 0.0005, ez - 0.0002, 1.06, 1, 1, 0.12, 0, s * -0.1), ...(lod ? [] : [part(new THREE.TorusGeometry(0.0149, 0.0009, 5, 14, PI * 0.72), '#120a08', ex, ey + 0.0003, ez, 1.05, 1, 1, PI / 2 - 0.36, 0, PI * 0.14, ROUGH.hair)])];
+export const LID = [0, CY + OLHO[1], OLHO[2]];
+export function lidGeo(L, cheia) { // cheia: a pele que cobre os cantos do olho, só com ele fechado
+  const ac = lista(L.acc); if (ac.includes('lucha') || ac.includes('cego')) return null; const lid = mix(L.skinC, '#2a0f08', 0.16);
+  return mergeGeometries([-1, 1].flatMap((s) => (cheia ? [part(ball(0.0147, 18, 14), lid, s * OLHO[0], 0, 0, 1.05, 1, 1)] : palpebra(lid, s, s * OLHO[0], 0, 0))).map((g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'aR'].includes(k)) g.deleteAttribute(k); return g; }));
+}
 export function headGeo(L, lod = 0) {
   FC = FACES[L.face] || FACES.oval; NS = NOSES[L.nose] || NOSES.medio; LP = LIPS[L.mouth] || LIPS.medio; BR = BROWS[L.brow] || BROWS.normal;
   const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), ac = lista(L.acc), lucha = ac.includes('lucha'), hr = lucha ? 'none' : ac.includes('cap') && ['afro', 'mohawk', 'triangle', 'cachos'].includes(L.hair) ? 'buzz' : L.hair, bd = L.beard;
@@ -247,8 +254,7 @@ export function headGeo(L, lod = 0) {
       G.push(part(ball(0.0135, sg(18), sg(14)), '#f1ede6', ex, ey, ez, 1, 1, 1, 0, 0, 0, ROUGH.eye));
       G.push(part(new THREE.SphereGeometry(0.0139, sg(16), 6, 0, PI * 2, 0, 0.47), iris, ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye), part(new THREE.SphereGeometry(0.0142, sg(12), 4, 0, PI * 2, 0, 0.22), '#050304', ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye));
       if (!lod) G.push(part(ball(0.0016, 6, 5), '#ffffff', ex + 0.0032, ey + 0.0042, ez + 0.0129, 1, 1, 0.5, 0, 0, 0, ROUGH.eye));
-      if (!lucha) G.push(part(new THREE.SphereGeometry(0.0152, sg(18), sg(8), 0, PI * 2, 0, 1.12), lid, ex, ey + 0.0005, ez - 0.0002, 1.06, 1, 1, 0.12, 0, s * -0.1), part(new THREE.SphereGeometry(0.0149, sg(18), sg(8), 0, PI * 2, 0, 1.02), lid, ex, ey - 0.0002, ez - 0.0008, 1.06, 1, 1, PI - 0.1, 0, s * 0.06));
-      if (!lod && !lucha) G.push(part(new THREE.TorusGeometry(0.0149, 0.0009, 5, 14, PI * 0.72), '#120a08', ex, ey + 0.0003, ez, 1.05, 1, 1, PI / 2 - 0.36, 0, PI * 0.14, ROUGH.hair).rotateY(0));
+      if (!lucha) G.push(part(new THREE.SphereGeometry(0.0149, sg(18), sg(8), 0, PI * 2, 0, 1.02), lid, ex, ey - 0.0002, ez - 0.0008, 1.06, 1, 1, PI - 0.1, 0, s * 0.06)); if (!lucha && lod) G.push(...palpebra(lid, s, ex, ey, ez, lod));
     }
     // orelha: concha, borda e lóbulo (o cabelo longo e o black cobrem)
     if (hr === 'long' || hr === 'afro' || lucha) continue;
@@ -360,11 +366,24 @@ const fitOf = (look) => {
   const tor = (y) => { if (y <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (y < K[i][0]) return lerp(K[i - 1][1], K[i][1], smooth((y - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return B.nk; };
   return (r, axis) => {
     if (axis === 'z') return r; const q = r.slice(), n = r[5], y = r[1]; let k;
-    if (/^(arm|fore|hand|grip|tip|thumb)/.test(n) || (n === 'chest' && Math.abs(r[0]) > 0.1)) { const w = smooth((y - 0.9) / 0.13); k = lerp(1, B.arm, w); q[0] += Math.sign(r[0]) * B.dx * smooth((y - 0.93) / 0.25); }
+    if (/^(arm|fore|hand|ind|itip|mid|mtip|grip|tip|thumb)/.test(n) || (n === 'chest' && Math.abs(r[0]) > 0.1)) { const w = smooth((y - 0.9) / 0.13); k = lerp(1, B.arm, w); q[0] += Math.sign(r[0]) * B.dx * smooth((y - 0.93) / 0.25); }
     else if (/^(thigh|shin|foot)/.test(n) || (n === 'hips' && Math.abs(r[0]) > 0.05)) k = lerp(lerp(1, B.leg, smooth((y - 0.1) / 0.14)), Math.min(B.leg, B.hp - 0.02), smooth((y - 0.72) / 0.12)); // perto da barra da camisa, nunca mais largo que ela
     else { k = tor(y); q[2] += B.bz * gs(y - 1.07, 0.13); }
     q[3] *= k; q[4] *= k; return q;
   };
+};
+// Braço com a mão numa peça só, da manga até os nós dos dedos: a película da tatuagem usa a mesma forma.
+// Anéis em repouso, com o polegar para a frente (+z) e a palma para o corpo. out: 1 no lado de fora
+const PUNHO = 11, bracoR = (s) => { const g = s === 'L' ? 1 : -1, ax = g * 0.205, A = 'arm' + s, F = 'fore' + s, H = 'hand' + s; return [[ax, 1.31, 0, 0.049, 0.054, A], [ax, 1.27, 0.0005, 0.0475, 0.053, A], [ax, 1.225, 0.001, 0.0435, 0.049, A], [ax, 1.19, 0, 0.0398, 0.0438, A, 0.92, F], [ax, 1.155, -0.0005, 0.039, 0.0398, A, 0.5, F], [ax + g * 0.001, 1.12, 0, 0.0422, 0.0412, F, 0.92, A], [ax + g * 0.001, 1.085, 0.0005, 0.0422, 0.041, F], [ax, 1.04, 0.0005, 0.0378, 0.038, F], [ax, 0.985, 0, 0.0305, 0.0325, F], [ax, 0.94, 0, 0.0245, 0.0288, F], [ax, 0.922, 0, 0.0226, 0.0278, F, 0.75, H], [ax, 0.905, 0, 0.0208, 0.0275, F, 0.4, H], [ax, 0.888, 0.001, 0.0205, 0.0305, H], [ax - g * 0.001, 0.866, 0.0025, 0.0196, 0.0368, H], [ax - g * 0.002, 0.838, 0.004, 0.0176, 0.0412, H], [ax - g * 0.003, 0.816, 0.004, 0.0146, 0.0402, H], [ax - g * 0.004, 0.802, 0.004, 0.0102, 0.037, H], [ax - g * 0.004, 0.794, 0.004, 0.005, 0.03, H]]; };
+const NOS = [0.0335, 0.0137, -0.0061, -0.0259].map((z) => (z - 0.001) / 0.041), pos = (x) => (x > 0 ? x : 0);
+const bracoDef = (g) => (a, y) => {
+  const f = Math.sin(a), o = g * Math.cos(a), F = pos(f), B = pos(-f), O = pos(o), I = pos(-o); let m = 1;
+  if (y > 0.93) m += 0.105 * gs(y - 1.252, 0.042) * F * F + 0.085 * gs(y - 1.275, 0.05) * B * (0.6 + 0.6 * O) - 0.045 * gs(y - 1.24, 0.055) * gs(f + 0.05, 0.28)   // bíceps, tríceps e o sulco entre os dois
+    - 0.075 * gs(y - 1.16, 0.013) * F * F + 0.115 * gs(y - 1.15, 0.0145) * Math.pow(B, 5) - 0.04 * gs(y - 1.15, 0.018) * gs(f + 0.55, 0.16)   // dobra e ponta do cotovelo
+    + 0.13 * gs(y - 1.103, 0.036) * pos(O * 0.75 + F * 0.6 - 0.25) + 0.085 * gs(y - 1.082, 0.042) * I - 0.035 * gs(y - 1.09, 0.045) * gs(f - 0.15, 0.2) * I - 0.03 * gs(y - 1.02, 0.05) * gs(f + 0.35, 0.22) * O;   // músculos do antebraço
+  if (y < 0.96) m += 0.11 * gs(y - 0.917, 0.0085) * gs(f + 0.75, 0.3) * O + 0.05 * gs(y - 0.925, 0.02) * I * gs(f, 0.2);   // osso do punho e tendões
+  if (y < 0.905) { let n = 0; for (const q of NOS) n += gs(f - q, 0.13); m += O * n * (0.12 * gs(y - 0.817, 0.011) + 0.04 * gs(y - 0.846, 0.02)) + I * (0.3 * gs(y - 0.866, 0.017) * gs(f - 0.62, 0.35) + 0.2 * gs(y - 0.852, 0.024) * gs(f + 0.7, 0.35) - 0.16 * gs(y - 0.84, 0.018) * gs(f + 0.05, 0.35)); }   // nós, base do polegar e côncavo da palma
+  return m;
 };
 const fold = (a, y, k = 1) => 1 + k * (0.011 * Math.sin(a * 5 + y * 46) * Math.sin(y * 31 + a * 2) + 0.007 * Math.sin(a * 11 - y * 70));
 export function shirtGeo(kit, lod, look) {
@@ -385,12 +404,13 @@ export function bodyGeo(look, kit, lod) {
     M.loft([[ax - g * 0.07, 1.482, -0.006, 0.02, 0.03, 'chest', 0.85, A], [ax - g * 0.045, 1.479, -0.005, 0.043, 0.05, 'chest', 0.6, A], [ax - g * 0.022, 1.463, -0.003, 0.058, 0.062, A, 0.7, 'chest'], [ax - g * 0.007, 1.43, 0, 0.0645, 0.0685, A, 0.9, 'chest'], [ax, 1.38, 0, 0.0645, 0.0695, A], ...(comp ? [[ax, 1.31, 0, 0.0632, 0.0678, A], [ax, 1.235, 0, 0.0592, 0.063, A, 0.94, F], [ax, 1.155, 0, 0.0555, 0.0575, A, 0.5, F], [ax, 1.08, 0, 0.0525, 0.0545, F], [ax, 1.0, 0, 0.0465, 0.049, F], [ax, 0.945, 0, 0.0405, 0.0435, F], [ax, 0.932, 0, 0.0365, 0.0405, F]] : [[ax + g * 0.001, 1.31, 0, 0.067, 0.0705, A], [ax + g * 0.002, 1.235, 0, 0.0715, 0.0745, A]])], slv, { seg: 26, sm: comp ? 4 : 3, capB: true, dark: comp ? 1 : 0.18, rough: ROUGH.cloth, def: (a, y) => (comp ? fold(a, y, y > 1.3 ? 0.5 : 1.3) * (1 + 0.016 * Math.sin(y * 105 + a) * (gs(y - 1.155, 0.05) + gs(y - 0.97, 0.05))) : fold(a, y, lerp(1.9, 0.2, clamp((y - 1.24) / 0.2)))), tint: (a, y) => 1 - 0.28 * clamp(-out(a)) * gs(y - 1.36, 0.08) });
     if (!comp) M.loft([[ax + g * 0.002, 1.25, 0, 0.0722, 0.0755, A], [ax + g * 0.002, 1.2335, 0, 0.0735, 0.0765, A], [ax + g * 0.002, 1.2325, 0, 0.07, 0.073, A]], trim, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: (a, y) => fold(a, y, 1.9) });
     // braço: bíceps, tríceps, cotovelo e antebraço
-    const armC = long && !comp ? slv : sk, lg = long && !comp ? 1.17 : 1, armDef = long && !comp ? (a, y) => fold(a, y, 1.6) : (a, y) => 1 + 0.07 * gs(y - 1.255, 0.05) * clamp(Math.sin(a)) + 0.06 * gs(y - 1.285, 0.05) * clamp(-Math.sin(a)) + 0.07 * gs(y - 1.075, 0.04) * clamp(out(a)) - 0.05 * gs(y - 1.155, 0.02) * clamp(Math.sin(a)) + 0.05 * gs(y - 1.155, 0.016) * clamp(-Math.sin(a) * 1.5 - 0.5);
+    const R = bracoR(s), aDef = bracoDef(g), palma = 1 + 0.75 * clamp(0.62 - lum(sk)), pele = (a, y) => (1 - 0.32 * smooth((y - 1.215) / 0.05) - 0.1 * gs(y - 1.15, 0.018) * pos(-Math.sin(a)) - 0.07 * gs(y - 1.16, 0.006) * pos(Math.sin(a)) - 0.1 * gs(y - 0.812, 0.007) * pos(out(a))) * lerp(1, palma, smooth(-out(a) * 2 - 0.2) * smooth((0.905 - y) / 0.03));
+    if (long && !comp) M.loft(R.slice(0, PUNHO + 1).map((r) => { r = r.slice(); r[3] *= 1.13; r[4] *= 1.13; return r; }), slv, { seg: 24, sm: 3, def: (a, y) => (aDef(a, y) * 0.6 + 0.4) * fold(a, y, 1.3), rough: ROUGH.cloth });
     if (comp) { // manga comprida do uniforme: solta no braço e com punho
       const cf = { seg: 24, rough: ROUGH.cloth };
       M.loft([[ax, 0.942, 0, 0.0365, 0.0405, F], [ax, 0.94, 0, 0.039, 0.0425, F], [ax, 0.914, 0, 0.036, 0.0405, F, 0.7, H], [ax, 0.912, 0, 0.031, 0.036, F, 0.7, H]], trim, { ...cf, sm: 2 });
     }
-    M.loft([[ax, 1.31, 0, 0.049, 0.053, A], [ax, 1.25, 0, 0.0455, 0.0505, A], [ax, 1.19, 0, 0.0405, 0.044, A, 0.92, F], [ax, 1.155, 0, 0.0385, 0.0405, A, 0.5, F], [ax, 1.115, 0, 0.041, 0.0425, F, 0.92, A], [ax, 1.065, 0, 0.0405, 0.0415, F], [ax, 1.0, 0, 0.0335, 0.0345, F], [ax, 0.945, 0, 0.0262, 0.0288, F], [ax, 0.912, 0, 0.0228, 0.0278, F, 0.5, H], [ax, 0.895, 0.001, 0.0195, 0.0255, H]].map((r) => { r[3] *= lg; r[4] *= lg; return r; }), armC, { seg: 20, sm: 3, def: armDef, rough: long && !comp ? ROUGH.cloth : ROUGH.skin, tint: long && !comp ? undefined : (a, y) => 1 - 0.32 * smooth((y - 1.215) / 0.05) });
+    M.loft(R.slice(long ? PUNHO - 2 : 0, kit.gloves ? PUNHO + 1 : undefined), sk, { seg: 26, sm: 4, def: aDef, tint: pele });
     if (ex.includes('wrist')) M.loft([[ax, 0.985, 0, 0.034, 0.0355, F], [ax, 0.975, 0, 0.0368, 0.0382, F], [ax, 0.938, 0, 0.034, 0.0362, F], [ax, 0.928, 0, 0.03, 0.032, F]].map((r) => { const f = comp ? 0.0125 : long ? 0.006 : 0; r[3] += f; r[4] += f; return r; }) /* por cima da manga, se houver */, look.armC || look.accC || '#ffffff', { seg: 18, sm: lod ? 2 : 5, rough: 0.95, def: (a, y) => 1 + 0.008 * Math.sin(y * 1400), tint: (a, y) => (Math.abs(y - 0.957) < 0.005 ? 0.45 : 1) });
     if (ex.includes('captain') && s === 'L') { // braçadeira em cor que contrasta com a manga, com o C
       const a = rgb(slv), y = rgb('#ffd21f'), near = Math.hypot(a[0] - y[0], a[1] - y[1], a[2] - y[2]) < 0.45, bc = near ? '#c8202b' : '#ffd21f', ink = near ? '#ffffff' : '#14161c', d = (a, y) => fold(a, y, 0.5);
@@ -406,14 +426,23 @@ export function bodyGeo(look, kit, lod) {
       M.loft([[ax - g * 0.034, 0.89, 0.01, 0.016, 0.018, H], [ax - g * 0.064, 0.852, 0.02, 0.0175, 0.019, H], [ax - g * 0.08, 0.812, 0.027, 0.0165, 0.0175, H], [ax - g * 0.086, 0.782, 0.031, 0.01, 0.0115, H]], gl.a, ga);
       M.loft([[ax, 0.875, z - 0.0135, 0.036, 0.024, H], [ax, 0.815, z - 0.0125, 0.04, 0.024, H]], gl.b, { ...ga, seg: 16, ex: 3 });
     } else {
-      M.loft([[ax, 0.935, 0, 0.018, 0.022, F, 0.8, H], [ax, 0.905, 0.001, 0.0212, 0.0272, F, 0.4, H], [ax, 0.888, 0.002, 0.0208, 0.0315, H], [ax - g * 0.001, 0.868, 0.003, 0.0195, 0.0375, H], [ax - g * 0.002, 0.835, 0.004, 0.0175, 0.0415, H], [ax - g * 0.003, 0.814, 0.004, 0.0142, 0.0395, H], [ax - g * 0.004, 0.801, 0.004, 0.0098, 0.0365, H], [ax - g * 0.004, 0.794, 0.004, 0.005, 0.03, H]], sk, { seg: 16, sm: 3 });
+      const dd = (a) => lerp(1, palma, smooth(-out(a) * 2 - 0.2)), unha = mix(sk, '#ffd8cc', 0.5);
       if (lod) M.loft([[ax - g * 0.004, 0.81, 0.004, 0.0125, 0.037, H], [ax - g * 0.009, 0.77, 0.005, 0.0115, 0.034, H], [ax - g * 0.022, 0.735, 0.006, 0.0085, 0.026, H]], sk, { seg: 12, sm: 2 });
-      else for (let i = 0; i < 4; i++) { const fz = 0.0335 - i * 0.0198, l = [0.074, 0.083, 0.077, 0.061][i], y = 0.812 - (i === 3 ? 0.004 : 0), c = 0.9 + i * 0.12, r = i === 3 ? 0.0079 : 0.0089, Gp = i ? 'grip' + s : H, Tp = i ? 'tip' + s : H; M.loft([[ax - g * 0.003, y + 0.02, fz * 0.9, r * 0.85, r * 0.9, H], [ax - g * 0.004, y - l * 0.1, fz * 0.97, r * 0.98, r, Gp, 0.75, H], [ax - g * (0.005 + 0.002 * c), y - l * 0.36, fz * 1.02, r * 1.03, r * 1.04, Gp, 0.55, Tp], [ax - g * (0.006 + 0.012 * c), y - l * 0.7, fz * 1.03, r * 0.94, r * 0.95, Tp], [ax - g * (0.006 + 0.022 * c), y - l * 0.92, fz * 1.02, r * 0.78, r * 0.8, Tp], [ax - g * (0.006 + 0.026 * c), y - l * 0.99, fz * 1.02, r * 0.4, r * 0.42, Tp]], sk, { seg: 9, sm: 2, tint: (a, q, t) => 1 + 0.06 * smooth((t - 0.8) / 0.1) }); }
-      M.loft([[ax - g * 0.004, 0.888, 0.022, 0.0125, 0.0145, H], [ax - g * 0.012, 0.856, 0.044, 0.0122, 0.0132, 'thumb' + s], [ax - g * 0.02, 0.827, 0.055, 0.0103, 0.0108, 'thumb' + s], [ax - g * 0.0265, 0.804, 0.0585, 0.0085, 0.009, 'thumb' + s], [ax - g * 0.029, 0.796, 0.059, 0.0045, 0.005, 'thumb' + s]], sk, { seg: 10, sm: 2 });
+      else for (let i = 0; i < 4; i++) { // falanges com as juntas marcadas e unha
+        const fz = 0.0335 - i * 0.0198, l = [0.079, 0.089, 0.083, 0.066][i], y = 0.812 - (i === 3 ? 0.004 : 0), c = 0.9 + i * 0.12, r = i === 3 ? 0.0082 : 0.0092, Gp = ['ind', 'mid', 'grip', 'grip'][i] + s, Tp = ['itip', 'mtip', 'tip', 'tip'][i] + s, cx = (t) => ax - g * (0.004 + 0.026 * c * Math.pow(pos(t), 2.2)), zz = (t) => fz * (1 + 0.03 * Math.min(1, t * 2));
+        M.loft([[-0.3, 0.75, H], [-0.12, 0.98, H], [0.03, 1.04, H, 0.45, Gp], [0.16, 1.03, Gp], [0.3, 0.95, Gp], [0.43, 1.07, Gp, 0.5, Tp], [0.57, 0.94, Tp], [0.7, 0.98, Tp], [0.84, 0.92, Tp], [0.94, 0.74, Tp], [1, 0.36, Tp]].map(([t, k, ...b]) => [cx(t), y - l * t, zz(t), r * k * 0.98, r * k, ...b]), sk, { seg: 10, sm: 2, tint: (a, q, t) => dd(a) * (1 - 0.09 * pos(out(a)) * (gs(t - 0.44, 0.05) + gs(t - 0.68, 0.04))) });
+        const t = 0.87, th = Math.atan(0.026 * c * 2.2 * Math.pow(t, 1.2) / l); M.rigid(new THREE.SphereGeometry(1, 8, 6), unha, Tp, cx(t) + g * r * 0.8 * Math.cos(th), y - l * t - r * 0.8 * Math.sin(th), zz(t), 0.0022, 0.0068, r * 0.66, 0, 0, -g * th, 0.32);
+      }
+      M.loft([[ax - g * 0.003, 0.894, 0.018, 0.012, 0.0145, H], [ax - g * 0.009, 0.872, 0.035, 0.0138, 0.0142, H, 0.4, 'thumb' + s], [ax - g * 0.0145, 0.85, 0.0475, 0.0117, 0.012, 'thumb' + s], [ax - g * 0.0195, 0.83, 0.0545, 0.0112, 0.0114, 'thumb' + s], [ax - g * 0.0245, 0.812, 0.0585, 0.0104, 0.0108, 'thumb' + s], [ax - g * 0.028, 0.798, 0.06, 0.0078, 0.0084, 'thumb' + s], [ax - g * 0.0295, 0.79, 0.0605, 0.0036, 0.004, 'thumb' + s]], sk, { seg: 12, sm: 2, tint: dd });
+      if (!lod) M.rigid(new THREE.SphereGeometry(1, 8, 6), unha, 'thumb' + s, ax - g * 0.0225, 0.8035, 0.0672, 0.0062, 0.0074, 0.0022, 0.2, g * 0.25, -g * 0.2, 0.32);
     }
     // perna: quadríceps, joelho e início da panturrilha
     const bk = (a) => clamp(-Math.sin(a)), fr = (a) => clamp(Math.sin(a));
-    M.loft([[lx, 0.78, 0, 0.083, 0.088, T], [lx, 0.7, 0.002, 0.0765, 0.082, T], [lx, 0.62, 0.004, 0.0665, 0.0725, T], [lx, 0.555, 0.005, 0.057, 0.0625, T, 0.93, N], [lx, 0.505, 0.006, 0.0525, 0.0575, T, 0.5, N], [lx, 0.46, 0.002, 0.05, 0.0535, N, 0.93, T], [lx, 0.4, -0.006, 0.054, 0.0575, N]], sk, { seg: 24, sm: 4, def: (a, y) => 1 + 0.06 * gs(y - 0.6, 0.035) * gs(out(a) + 0.55, 0.3) * fr(a) + 0.04 * gs(y - 0.625, 0.04) * gs(out(a) - 0.6, 0.3) * fr(a) + 0.075 * gs(y - 0.505, 0.022) * gs(Math.cos(a), 0.5) * fr(a) - 0.045 * gs(y - 0.545, 0.016) * gs(Math.cos(a), 0.6) * fr(a) - 0.04 * gs(y - 0.463, 0.014) * fr(a) - 0.06 * gs(y - 0.51, 0.03) * bk(a) * gs(Math.cos(a), 0.45), tint: (a, y) => 1 - 0.36 * smooth((y - 0.645) / 0.06) - 0.1 * gs(y - 0.512, 0.03) * bk(a) + 0.03 * gs(y - 0.505, 0.02) * fr(a) });
+    M.loft([[lx, 0.78, 0, 0.083, 0.088, T], [lx, 0.7, 0.002, 0.077, 0.083, T], [lx, 0.64, 0.004, 0.069, 0.0755, T], [lx, 0.59, 0.005, 0.0608, 0.0672, T], [lx, 0.55, 0.0055, 0.0542, 0.0602, T, 0.92, N], [lx, 0.505, 0.0055, 0.0515, 0.0575, T, 0.5, N], [lx, 0.465, 0.002, 0.0478, 0.0522, N, 0.93, T], [lx, 0.43, -0.003, 0.05, 0.0535, N], [lx, 0.395, -0.007, 0.0535, 0.057, N]], sk, { seg: 28, sm: 4, def: (a, y) => { const c = Math.cos(a), o = out(a), f = fr(a), b = bk(a); return 1
+      + 0.115 * gs(y - 0.583, 0.028) * gs(o + 0.6, 0.34) * f + 0.075 * gs(y - 0.625, 0.04) * gs(o - 0.62, 0.34) * f - 0.045 * gs(y - 0.6, 0.03) * gs(c, 0.2) * f   // vasto de dentro, de fora e o vale no meio
+      + 0.115 * gs(y - 0.512, 0.0185) * gs(c, 0.42) * f - 0.055 * gs(y - 0.548, 0.012) * gs(c, 0.55) * f - 0.05 * gs(y - 0.5, 0.02) * gs(Math.abs(c) - 0.66, 0.17) * f + 0.06 * gs(y - 0.464, 0.011) * gs(c, 0.26) * f   // patela e tendão
+      + 0.075 * gs(y - 0.525, 0.032) * gs(Math.abs(c) - 0.62, 0.18) * b - 0.09 * gs(y - 0.505, 0.028) * gs(c, 0.34) * b; },   // tendões e vão atrás do joelho
+    tint: (a, y) => 1 - 0.36 * smooth((y - 0.645) / 0.06) - 0.13 * gs(y - 0.51, 0.02) * gs(Math.cos(a), 0.3) * bk(a) - 0.09 * gs(y - 0.51, 0.02) * gs(Math.cos(a), 0.45) * fr(a) - 0.07 * gs(y - 0.546, 0.008) * gs(Math.cos(a), 0.5) * fr(a) });
     // calção com caimento, barra e faixa lateral
     const sh = kit.shorts, side = kit.sockB && kit.sockB !== sh ? kit.sockB : mix(sh, '#ffffff', 0.55), shDef = (a, y) => fold(a, y, lerp(2.6, 0.7, clamp((y - 0.64) / 0.25))) * (1 + 0.024 * Math.sin(a * 5 + g) * clamp((0.76 - y) / 0.12));
     const shR = [[lx * 0.9, 0.95, 0, 0.072, 0.098, 'hips'], [lx * 0.96, 0.9, 0, 0.087, 0.107, 'hips', 0.45, T], [lx * 1.01, 0.838, 0, 0.1005, 0.1155, T, 0.85, 'hips'], [lx * 1.04, 0.74, 0.001, 0.1025, 0.1125, T], [lx * 1.07, 0.632, 0.003, 0.1065, 0.114, T]];
@@ -422,9 +451,11 @@ export function bodyGeo(look, kit, lod) {
     if (!lod) { const st = []; for (const r of shR.slice(1).map(fitR)) st.push([r[0] + g * (r[3] - 0.0035), r[1] - (r[1] < 0.64 ? -0.004 : 0), r[2], 0.0062, 0.017, ...r.slice(5)]); M.loft(st, side, { raw: true, seg: 12, sm: 4, ex: 3, rough: 0.72, def: (a, y) => 1 + 0.02 * Math.sin(y * 60) }); }
     // meião canelado com caneleira e dobra
     const so = kit.socks, sb = kit.sockB || mix(so, '#ffffff', 0.6), rib = (a) => 1 + (lod ? 0 : 0.006 * Math.sin(a * 16));
-    M.loft([[lx, 0.442, -0.002, 0.0555, 0.0585, N], [lx, 0.395, -0.009, 0.0592, 0.0635, N], [lx, 0.335, -0.0125, 0.0588, 0.064, N], [lx, 0.265, -0.0095, 0.0515, 0.0555, N], [lx, 0.19, -0.004, 0.0425, 0.0465, N], [lx, 0.135, -0.003, 0.0365, 0.0415, N, 0.85, O], [lx, 0.112, -0.004, 0.035, 0.0415, N, 0.5, O], [lx, 0.085, -0.004, 0.031, 0.038, O]], so, { seg: 32, sm: 4, rough: ROUGH.sock, def: (a, y) => rib(a) * (1 + 0.07 * gs(y - 0.355, 0.055) * bk(a) * gs(Math.abs(Math.cos(a)) - 0.45, 0.35) + 0.035 * gs(y - 0.27, 0.075) * gs(Math.cos(a), 0.6) * fr(a) + 0.03 * gs(y - 0.105, 0.012) * gs(Math.abs(Math.cos(a)) - 1, 0.3) + 0.012 * Math.sin(y * 190) * clamp((0.2 - y) / 0.08)), tint: (a, y) => 1 - 0.18 * clamp((0.15 - y) / 0.06) });
-    M.loft([[lx, 0.45, -0.001, 0.0535, 0.0565, N], [lx, 0.4475, -0.001, 0.0592, 0.0622, N], [lx, 0.424, -0.005, 0.0605, 0.0645, N], [lx, 0.402, -0.008, 0.0612, 0.0655, N], [lx, 0.399, -0.008, 0.0585, 0.063, N]], sb, { seg: 32, sm: 2, rough: ROUGH.sock, def: rib });
-    if (!lod) M.loft([[lx, 0.388, -0.0095, 0.06, 0.0645, N], [lx, 0.376, -0.0105, 0.0602, 0.0648, N]], sb, { seg: 32, rough: ROUGH.sock, def: (a, y) => rib(a) * (1.004 + 0.07 * gs(y - 0.355, 0.055) * bk(a) * gs(Math.abs(Math.cos(a)) - 0.45, 0.35)), capA: false, capB: false });
+    // batata com as duas cabeças do músculo (a de dentro desce mais), canela com caneleira e tornozelo fino
+    const batata = (a, y) => 0.13 * gs(y - 0.362 + (out(a) < 0 ? 0.012 : 0), 0.046) * bk(a) * gs(Math.abs(Math.cos(a)) - 0.5, 0.34) - 0.03 * gs(y - 0.35, 0.05) * bk(a) * gs(Math.cos(a), 0.16) + 0.035 * gs(y - 0.29, 0.07) * gs(Math.cos(a), 0.6) * fr(a);
+    M.loft([[lx, 0.442, -0.0015, 0.0528, 0.0558, N], [lx, 0.4, -0.0085, 0.0565, 0.0605, N], [lx, 0.35, -0.0135, 0.0578, 0.0635, N], [lx, 0.295, -0.0125, 0.0535, 0.0588, N], [lx, 0.235, -0.0085, 0.045, 0.0492, N], [lx, 0.18, -0.005, 0.0378, 0.0428, N], [lx, 0.135, -0.0035, 0.0342, 0.0402, N, 0.85, O], [lx, 0.112, -0.004, 0.0342, 0.0412, N, 0.5, O], [lx, 0.085, -0.004, 0.031, 0.038, O]], so, { seg: 32, sm: 4, rough: ROUGH.sock, def: (a, y) => rib(a) * (1 + batata(a, y) + 0.05 * gs(y - 0.107, 0.012) * gs(Math.abs(Math.cos(a)) - 1, 0.3) + 0.012 * Math.sin(y * 190) * clamp((0.2 - y) / 0.08)), tint: (a, y) => 1 - 0.18 * clamp((0.15 - y) / 0.06) - 0.07 * gs(y - 0.3, 0.06) * bk(a) * gs(Math.cos(a), 0.2) });
+    M.loft([[lx, 0.45, -0.001, 0.0508, 0.0538, N], [lx, 0.4475, -0.001, 0.0568, 0.0598, N], [lx, 0.424, -0.0045, 0.0584, 0.0622, N], [lx, 0.402, -0.008, 0.0596, 0.0642, N], [lx, 0.399, -0.008, 0.0565, 0.061, N]], sb, { seg: 32, sm: 2, rough: ROUGH.sock, def: (a, y) => rib(a) * (1 + batata(a, y)) });
+    if (!lod) M.loft([[lx, 0.388, -0.0103, 0.0583, 0.0628, N], [lx, 0.376, -0.0115, 0.0587, 0.0635, N]], sb, { seg: 32, rough: ROUGH.sock, def: (a, y) => rib(a) * (1.004 + batata(a, y)), capA: false, capB: false });
     // chuteira: cabedal, boca, língua, cadarço, faixa, solado e travas
     const bt = kit.boots || { a: '#18181b', b: '#ffffff' }, lace = kit.lace || bt.b, bo = { axis: 'z', rough: ROUGH.boot }, bx = (z) => lx + g * 0.006 * smooth((z - 0.02) / 0.1);
     M.loft([[lx, 0.052, -0.083, 0.014, 0.018, O], [lx, 0.056, -0.077, 0.0285, 0.0345, O], [lx, 0.0605, -0.055, 0.0365, 0.0455, O], [lx, 0.0615, -0.02, 0.0375, 0.0495, O], [bx(0.02), 0.057, 0.02, 0.0385, 0.0455, O], [bx(0.06), 0.049, 0.06, 0.0425, 0.0375, O], [bx(0.1), 0.0415, 0.1, 0.0455, 0.0305, O], [bx(0.14), 0.0365, 0.14, 0.0425, 0.0255, O], [bx(0.172), 0.0335, 0.172, 0.0325, 0.0205, O], [bx(0.19), 0.032, 0.19, 0.0175, 0.0135, O]], bt.a, { ...bo, seg: 22, ex: 2.35, sm: 3, tint: (a, z) => 1 - 0.3 * clamp(-Math.sin(a) - 0.3) });
@@ -450,8 +481,7 @@ function gola(M, kit, col, fit, lod) {
 // Tatuagem: película sobre o braço, com a arte em textura. lados: 'L', 'R' ou 'LR'
 export function tatGeo(look, lados) {
   const M = new Mesher(0); M.fit = fitOf(look);
-  for (const s of lados) { const g = s === 'L' ? 1 : -1, ax = g * 0.205, A = 'arm' + s, F = 'fore' + s, out = (a) => g * Math.cos(a), R = [[ax, 1.31, 0, 0.049, 0.053, A], [ax, 1.25, 0, 0.0455, 0.0505, A], [ax, 1.19, 0, 0.0405, 0.044, A, 0.92, F], [ax, 1.155, 0, 0.0385, 0.0405, A, 0.5, F], [ax, 1.115, 0, 0.041, 0.0425, F, 0.92, A], [ax, 1.065, 0, 0.0405, 0.0415, F], [ax, 1.0, 0, 0.0335, 0.0345, F], [ax, 0.945, 0, 0.0262, 0.0288, F], [ax, 0.912, 0, 0.0228, 0.0278, F, 0.5, 'hand' + s]];
-    M.loft(R.map((r) => { const q = r.slice(); q[3] += 0.0005; q[4] += 0.0005; return q; }), '#ffffff', { seg: 20, sm: 3, capA: false, capB: false, v: [0.912, 1.31], def: (a, y) => 1 + 0.07 * gs(y - 1.255, 0.05) * clamp(Math.sin(a)) + 0.06 * gs(y - 1.285, 0.05) * clamp(-Math.sin(a)) + 0.07 * gs(y - 1.075, 0.04) * clamp(out(a)) - 0.05 * gs(y - 1.155, 0.02) * clamp(Math.sin(a)) + 0.05 * gs(y - 1.155, 0.016) * clamp(-Math.sin(a) * 1.5 - 0.5) }); }
+  for (const s of lados) M.loft(bracoR(s).slice(0, PUNHO + 1).map((r) => { r[3] += 0.0005; r[4] += 0.0005; return r; }), '#ffffff', { seg: 26, sm: 4, capA: false, capB: false, v: [0.905, 1.31], def: bracoDef(s === 'L' ? 1 : -1) });
   return M.geo();
 }
 export function tatMat(map) { const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.5 }); m.onBeforeCompile = patchChar; return m; }
