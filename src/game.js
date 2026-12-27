@@ -2,9 +2,7 @@
 import { setDetail } from './body.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Cena, Brilho, Acabamento } from './saida.js';
 import { World, QUALITY } from './world.js';
 import { FX } from './fx.js';
 import { Kicker, KeeperRig, WallMan, RUN } from './human.js';
@@ -29,6 +27,7 @@ import { SHOTS, SHOT_IDS, Gesture, bowToSpin, quality, spread, buildShot, applyE
 import { meuTime, clubePor, SEL } from './clubes.js';
 import { parecem, reserva } from './reserva.js';
 import { doAmigo } from './visual.js';
+import { Mini } from './mini.js';
 import { temporada, ponto } from './temporada.js';
 import { copa } from './copa.js';
 import { carreira, cena, sessaoJogo, sessaoTreino, COMP, PRESSA } from './carreira.js';
@@ -65,28 +64,31 @@ export class Game {
   // ───── qualidade gráfica ─────
   // compila de uma vez o que ainda está escondido (mira, rastro, papel picado…), senão cada estreia trava um quadro no meio do jogo
   aquece() { if (!this.comp) return; this.r.setRenderTarget(this.comp.renderTarget1); this.r.compile(this.scene, this.cam); this.r.setRenderTarget(null); }
+  // as fotos do vestiário e da carta vão direto para a tela, com outros programas: prepara quando o menu está parado
+  aquece2() { if (this.phase !== 'menu' || !document.getElementById('panel').hidden) return; const sc = this.scene, n = sc.fog; sc.fog = null; this.r.setRenderTarget(null); this.r.compile(this.me.group, this.cam, sc); sc.fog = n; (this.ui.mini ||= new Mini(this)).aquece(); }
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
   gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.eu?.h.dress(this.myLook(this.hosp || undefined), this.myKit(this.hosp || undefined)); } this.gfx(); this.applyEnv(); this.resize(); }
   adapt(dt) { // reduz resolução e detalhes se o aparelho não acompanhar
-    if (store.s.set.quality !== 'auto' || document.hidden || this.grava) return; const f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 45) return; const fps = f.n / f.t; f.n = f.t = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma mudança não conta
+    // em "Alto" escolhido à mão o piso é bem mais alto e nenhum detalhe some: só a nitidez cede um pouco, e só enquanto o aparelho não segura 60
+    const Q = store.s.set.quality, alto = Q === 'high'; if ((Q !== 'auto' && !alto) || document.hidden || this.grava || this.paused || (this.jan && this.jan.v != null)) return; const piso = alto ? 0.8 : 0.62, f = this.fps; if (dt > 0.4) return; f.t += dt; if (++f.n < 45) return; const fps = f.n / f.t; f.n = f.t = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma mudança não conta
     const antes = f.antes; f.antes = 0; if (f.teto) { if (fps > 40) f.teto = 0; else return; }
     // desce em passos pequenos assim que sai dos 60. Se baixar três vezes não rendeu nada, o limite não é o desenho (modo de pouca energia do iPhone trava em 30): devolve a nitidez e para de mexer
     if (antes) { f.nada = fps < antes * 1.06 ? (f.nada || 0) + 1 : 0; if (f.nada >= 3 && fps > 26 && fps < 34) { f.teto = 1; f.nada = 0; this.pr = 1; this.next = null; f.pula = 1; this.resize(); return; } }
-    if (fps < 53 && this.pr > 0.66) { this.pr = Math.max(0.62, this.pr * (fps < 40 ? 0.82 : 0.9)); f.antes = fps; f.bom = 0; f.pula = 1; this.resize(); }
-    else if (fps < 40 && this.tier !== 'low') this.next = this.tier === 'high' ? 'med' : 'low';
+    if (fps < 53 && this.pr > piso + 0.04) { this.pr = Math.max(piso, this.pr * (fps < 40 ? 0.82 : 0.9)); f.antes = fps; f.bom = 0; f.pula = 1; this.resize(); }
+    else if (fps < 40 && !alto && this.tier !== 'low') this.next = this.tier === 'high' ? 'med' : 'low';
     else if (fps > 57 && this.pr < 1 && (f.bom = (f.bom || 0) + 1) > 12 * 2 ** (f.subiu || 0)) { f.subiu = (f.subiu || 0) + 1; f.bom = 0; f.pula = 1; this.pr = Math.min(1, this.pr * 1.1); this.resize(); }   // sobe devagar, e cada tentativa espera o dobro da anterior
     if (this.next && (this.phase === 'aim' || this.phase === 'menu') && !this.g) { const n = this.next; this.next = null; this.setTier(n); }
   }
   resize() {
-    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, base = Math.min(devicePixelRatio || 1, this.q.pr) * this.pr, pr = this.grava ? this.grava.nitidez(w, h, base) : base; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fx.pts.material.uniforms.h.value = h * pr;
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, base = Math.min(devicePixelRatio || 1, this.q.pr) * this.pr, pr = this.grava ? this.grava.nitidez(w, h, base) : base; this.w = w; this.h = h; this.pintou = 0; this.jan = null; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.fx.pts.material.uniforms.h.value = h * pr;
     // muda só o tamanho enquanto a qualidade é a mesma: montar os passes de novo recompila os shaders e trava o quadro
     if (this.comp && this.compT === this.tier) { this.comp.setPixelRatio(pr); this.comp.setSize(w, h); }
     else {
       this.compT = this.tier; for (const p of this.comp?.passes || []) p.dispose?.(); this.comp?.dispose(); this.bloom = null; const alto = this.tier === 'high';
-      const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: alto ? 4 : 2 }))); c.setPixelRatio(pr); c.setSize(w, h); c.addPass(new RenderPass(this.scene, this.cam));
-      if (this.q.bloom) { const b = (this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); if (!alto) { const f = b.setSize; b.setSize = function (x, y) { f.call(this, x / 2, y / 2); }; } c.addPass(b); }   // no celular o brilho é calculado num quarto do tamanho
-      c.addPass(new OutputPass()); this.setBloom();
+      const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: alto ? 4 : 2, resolveDepthBuffer: false }))); c.setPixelRatio(pr); c.setSize(w, h); c.addPass((this.cena = new Cena(this.scene, this.cam)));
+      if (this.q.bloom) { const b = (this.bloom = new Brilho(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); if (!alto) { const f = b.setSize; b.setSize = function (x, y) { f.call(this, x / 2, y / 2); }; } c.addPass(b); }   // no celular o brilho é calculado num quarto do tamanho
+      c.addPass(new Acabamento(this.bloom)); this.setBloom();
     }
     if (this.phase === 'aim') this.aimCam(true); this.ui.resized?.();
   }
@@ -129,7 +131,7 @@ export class Game {
     for (const o of sc.children) if (!o.isLight) o.visible = o === g; sc.background = new THREE.Color(cor); sc.fog = null; g.rotation.set(0, 0, 0); k.h.set({ hy: 0.95, armL: [0.05, 0, 0.28], armR: [0.05, 0, -0.28], foreL: [-0.35, 0, 0], foreR: [-0.35, 0, 0] }); g.updateMatrixWorld(true);
     const h = k.h.bones.head.matrixWorld.elements; cam.position.set(h[12] + 0.5, h[13] + 0.08, h[14] + 1.75); cam.lookAt(h[12], h[13] - 0.05, h[14]); cam.updateMatrixWorld(); this.r.render(sc, cam);
     const d = this.r.domElement, l = Math.min(d.width, d.height); c.getContext('2d').drawImage(d, (d.width - l) / 2, (d.height - l) / 2, l, l, 0, 0, T, T);
-    for (const [o, v] of vis) o.visible = v; sc.background = fundo; sc.fog = nevoa; g.rotation.copy(giro); this.render(0); const u = c.toDataURL('image/jpeg', 0.9); this.fotos[q] = [chave, u]; return u;
+    for (const [o, v] of vis) o.visible = v; sc.background = fundo; sc.fog = nevoa; g.rotation.copy(giro); this.pintou = 0; this.render(0); const u = c.toDataURL('image/jpeg', 0.9); this.fotos[q] = [chave, u]; return u;
   }
   // o craque do amigo aparece no lugar do meu enquanto o convite está aberto
   visita(e) { this.hosp = e; if (this.eu) this.dress(); this.spinY = 0; if (e) this.menu('body'); }
@@ -634,12 +636,23 @@ export class Game {
   get D() { const D = this.ses.cob?.D || entre(DEFEND, this.ses.nivDef ?? this.ses.level); if (!evoVale(this.ses)) return D; const e = evolucao.efeito('g', this.ses); return { ...D, pace: D.pace * e.pace, slow: D.slow * e.slow, noise: D.noise * e.noise }; }
   defGuess() { const D = this.D, b = this.ball; if (this.ft < D.see || b.p.z < 0.6 || b.touchT) return null; const e = arrival(b); if (!e) return null; const n = D.noise, u = clamp(e.tt / 0.5); return { x: e.x + Math.sin(this.sh.v.x * 90) * n * u, y: Math.max(0.12, e.y + Math.cos(this.sh.v.y * 70) * n * u), tt: e.tt }; }
   warnOff() { this.fx.warn.visible = false; }
+  // que parte da tela o painel do menu deixa à vista: null = toda, 0 = nenhuma, senão [x, y, largura, altura]. Só vale depois que o painel para de se mexer
+  janela() {
+    const p = document.getElementById('panel'); if (this.phase !== 'menu' || p.hidden || this.grava) return (this.jan = null); const c0 = p.className + p.hidden, t = performance.now(); if (this.jan?.c !== c0) this.jan = { t: 0, c: c0 }; const J = this.jan; if (t - J.t < 200) return J.v ?? null; J.t = t;
+    const q = !p.hidden && !this.ui.amp && p.getBoundingClientRect(), k = q ? [q.left, q.top, q.right, q.bottom].map(Math.round).join() : '', { w, h } = this, F = 40; if (!q || !q.width || k !== J.k) { J.k = k; return (J.v = null); }
+    const l = q.left <= 0, r = q.right >= w - 1, c = q.top <= 0, b = q.bottom >= h - 1, x = this.r.getPixelRatio(); return (J.v = l && r && c && b ? 0 : l && r && b && q.top < h - F * 2 ? [0, Math.floor((h - q.top - F) * x), Math.ceil(w * x), Math.ceil((q.top + F) * x)] : l && c && b && q.right < w - F * 2 ? [Math.floor((q.right - F) * x), 0, Math.ceil((w - q.right + F) * x), Math.ceil(h * x)] : null);
+  }
+  // o que ninguém vê não gasta bateria nem esquenta o aparelho: com o painel por cima de tudo ou o jogo pausado (cena parada), poucas vezes por segundo
+  pinta() {
+    if (!this.comp) return; const t = performance.now(), J = this.janela(); this.parou = this.paused && !this.grava ? this.parou || t : 0;
+    const folga = J === 0 ? 250 : this.parou && t - this.parou > 900 ? 100 : 0; if (folga && this.pintou && t - this.pintou < folga) return; this.pintou = t; this.cena.corte = J || null; this.comp.render();
+  }
   render(dt) {
     const lc = this.phase !== 'over' && this.phase !== 'menu' && !(this.intro > 0) && this.ses?.lance; this.fx.showGuia(lc ? guia(lc).pts : null, this.cam);
     const s = this.cs, t = this.ct, k = 1 - Math.exp(-t.k * dt); s.p.lerp(t.p, k); s.l.lerp(t.l, k); s.f = lerp(s.f, t.f, k); this.cam.position.copy(s.p); this.cam.position.y = Math.max(0.18, this.cam.position.y); if (this.shake > 0.001) { this.shake *= Math.exp(-7 * dt); this.cam.position.x += rand(-1, 1) * this.shake; this.cam.position.y += rand(-1, 1) * this.shake; }
     const cfg = this.phase === 'menu' && this.menuCam === 'cfg', W = this.w > this.h * 1.05; const av = this.phase === 'menu' && this.alvoV; this.vx = damp(this.vx || 0, av ? av[0] : cfg && W ? -Math.min(560, this.w * 0.6) / 2 : 0, 6, dt); this.vy = damp(this.vy || 0, av ? av[1] : !W && this.phase === 'menu' && this.ui.panelOpen && ['cfg', 'stadium'].includes(this.menuCam) ? this.h * 0.32 : 0, 6, dt);
     if (Math.abs(this.vx) + Math.abs(this.vy) > 0.5) this.cam.setViewOffset(this.w, this.h, this.vx, this.vy, this.w, this.h); else if (this.cam.view?.enabled) { this.vx = this.vy = 0; this.cam.clearViewOffset(); }
-    this.cam.fov = s.f; this.cam.lookAt(s.l); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); for (const o of [this.me, this.eu, this.myK, this.opK, this.opp, ...this.men, ...(this.par || [])]) if (o && o.group.visible) o.h.contact(); this.comp?.render();
+    this.cam.fov = s.f; this.cam.lookAt(s.l); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); for (const o of [this.me, this.eu, this.myK, this.opK, this.opp, ...this.men, ...(this.par || [])]) if (o && o.group.visible) o.h.contact(); this.pinta();
     if (this.grava) { const p = this.cur?.b, z = p ? p.z : 99, b = !this.grava.bateu && z < 0.5; if (b) this.grava.bateu = true; this.grava.quadro(b); }
   }
 }

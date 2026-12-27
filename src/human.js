@@ -14,6 +14,7 @@ export class Human {
   constructor(look, kit, scale = 1) {
     this.group = new THREE.Group(); this.base = this.scale = scale; this.bones = {};
     const list = BONES.map(([n, par, x, y, z]) => { const b = new THREE.Bone(); b.name = n; this.bones[n] = b; const q = par && BONES[BI[par]]; b.position.set(x - (q ? q[2] : 0), y - (q ? q[3] : 0), z - (q ? q[4] : 0)); if (par) this.bones[par].add(b); return b; });
+    this.bola = new THREE.Sphere(undefined, 1.9); this.bola.center = list[0].position;   // anda junto com o quadril: quem está fora da vista não é desenhado, sem recalcular a pele
     this.rest = BONES.map((b, i) => list[i].position.clone());
     this.root = new THREE.Group(); this.root.scale.setScalar(scale); this.root.add(list[0]); this.group.add(this.root);
     this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(list); this.list = list;
@@ -31,7 +32,7 @@ export class Human {
     for (const m of this.meshes || []) { m.removeFromParent(); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
     this.scale = this.base * (look.size || 1); this.root.scale.setScalar(this.scale);
     const lod = look.lod || 0, mats = charMats(shirtTex(kit, look));
-    const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.root.add(m); m.bind(this.skeleton, new THREE.Matrix4()); return m; };
+    const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = this.bola; this.root.add(m); m.bind(this.skeleton, new THREE.Matrix4()); return m; };
     const saved = this.list.map((b) => [b.position.clone(), b.quaternion.clone()]);
     this.list.forEach((b, i) => { b.position.copy(this.rest[i]); b.quaternion.identity(); });
     const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
@@ -42,7 +43,7 @@ export class Human {
     }
     this.list.forEach((b, i) => { b.position.copy(saved[i][0]); b.quaternion.copy(saved[i][1]); });
   }
-  dispose() { this.group.removeFromParent(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
+  dispose() { this.group.removeFromParent(); this.skeleton.dispose(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
   // Aplica pose: { osso: [x,y,z] }, hy = altura do quadril; w mistura com a pose atual
   set(p, w = 1) {
     this.olhos = 0; if (this.copo) this.copo.visible = false; const pu = p.punho || 0;   // punho: quanto as mãos estão fechadas

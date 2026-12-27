@@ -340,3 +340,5 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 @media(max-height:480px) and (min-aspect-ratio:21/20){#vvb{top:calc(var(--st) + 8px)}#vvF{top:calc(var(--st) + 54px)}#vivo{padding:10px 14px;gap:8px}#vivo .btn{min-height:42px}}
 #vvR:empty{display:none}#vvR p{margin:0}
 @media(max-width:359px){#corner:has(#bFala:not([hidden]),#bEdit:not([hidden])){flex-direction:column-reverse}}
+#fps{position:absolute;left:var(--sl);bottom:max(4px,calc(var(--sb) - 14px));z-index:60;background:#0b1445d9;color:#fff;border-radius:3px;padding:1px 7px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+#fps[hidden]{display:none}

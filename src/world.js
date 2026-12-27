@@ -140,7 +140,7 @@ export class World {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` }));
-    this.sky.renderOrder = -10; this.sky.frustumCulled = false; this.root.add(this.sky);
+    this.sky.renderOrder = 50; /* por último entre os sólidos: o céu é caro e só vale pintar onde nada tapa */ this.sky.frustumCulled = false; this.root.add(this.sky);
   }
   buildPitch() {
     this.gMat = new THREE.MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0.4 }); patchGround(this.gMat, this.U);
@@ -154,16 +154,16 @@ export class World {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.4 }), U = this.U, uT = this.uT; this.uC = { value: this.center };
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U, { uT, uC: this.uC });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying float vH;uniform float uT;uniform vec3 uC;attribute vec4 aB;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PITCH + 'varying vec3 vCor;varying float vH;uniform float uT;uniform vec3 uC;attribute vec4 aB;')   // a cor é uma só por folha: calculada no pé dela, e não em cada ponto da tela
         .replace('#include <begin_vertex>', `vec3 o=uC+vec3(aB.x,0.,aB.y);float hh=.02+.026*fract(aB.z*7.3)*fract(aB.w*5.1);float an=aB.z*6.283;vec3 q=vec3(position.x*cos(an),position.y*hh,position.x*sin(an));
-          float bend=position.y*position.y;q.xz+=bend*(vec2(cos(aB.w*6.28),sin(aB.w*6.28))*.012+vec2(sin(uT*2.+o.x*2.+o.z),cos(uT*1.6+o.z*2.))*.004);vWP=o;vH=position.y;vec3 transformed=o+q;`)
+          float bend=position.y*position.y;q.xz+=bend*(vec2(cos(aB.w*6.28),sin(aB.w*6.28))*.012+vec2(sin(uT*2.+o.x*2.+o.z),cos(uT*1.6+o.z*2.))*.004);vWP=o;vCor=pitch(o.xz,.012)*mix(vec3(.88,.95,.8),vec3(1.16,1.06,.82),h21(floor(o.xz*160.)));vH=position.y;vec3 transformed=o+q;`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;\n' + PITCH).replace('#include <color_fragment>', 'float bt=h21(floor(vWP.xz*160.));diffuseColor.rgb=pitch(vWP.xz,.012)*(.5+.9*vH)*mix(vec3(.88,.95,.8),vec3(1.16,1.06,.82),bt);').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;varying vec3 vCor;').replace('#include <color_fragment>', 'diffuseColor.rgb=vCor*(.5+.9*vH);').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
     };
     const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.attributes = { ...g.attributes }; const a = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { const t = Math.pow(Math.random(), 0.75); a[i * 4] = (Math.random() * 2 - 1) * (1.3 + 3.2 * (1 - t) + 0.6); a[i * 4 + 1] = 5.2 - t * 8.2; a[i * 4 + 2] = Math.random(); a[i * 4 + 3] = Math.random(); }
     ig.setAttribute('aB', new THREE.InstancedBufferAttribute(a, 4)); ig.instanceCount = n;
-    this.blades = new THREE.Mesh(ig, m); this.blades.frustumCulled = false; this.blades.receiveShadow = true; this.root.add(this.blades);
+    this.blades = new THREE.Mesh(ig, m); ig.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6.8); this.gramaOnde(); this.blades.receiveShadow = true; this.root.add(this.blades);
   }
   buildGoal() {
     const G = (this.goal = new THREE.Group()), wm = new THREE.MeshStandardMaterial({ color: '#f7f8f6', roughness: 0.32, envMapIntensity: 0.8 }), gm = new THREE.MeshStandardMaterial({ color: '#cfd5da', roughness: 0.5, metalness: 0.3 });
@@ -397,9 +397,10 @@ export class World {
     this.rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.rainU, vertexShader: 'attribute float e;uniform float uT;uniform vec3 uP;varying float o;void main(){vec3 B=vec3(26.,13.,26.);vec3 p=position*B;p.y-=uT*(15.+6.*fract(position.x*31.));p.x-=uT*1.6;p=mod(p-uP,B)-B*.5+uP;p.y=max(p.y,0.);p.y+=e*.42;p.x+=e*.04;o=.12+.22*(1.-e);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float o;void main(){gl_FragColor=vec4(.82,.88,1.,o);}' })); this.rain.frustumCulled = false; this.scene.add(this.rain);
   }
   setShadow(size) { const s = this.sun.shadow; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; s.bias = -0.0009; s.normalBias = 0.034; s.radius = size > 1100 ? 1.8 : 1.3; }
+  gramaOnde() { this.blades?.geometry.boundingSphere.center.set(this.center.x, 0, this.center.z + 1.1); }
   // Centraliza sombra e grama detalhada na região da jogada
   focus(ball) {
-    this.center.set(ball.x, 0, ball.z); const c = this.sun.shadow.camera, mid = ball.z * 0.5, ext = Math.max(9, ball.z * 0.62 + 3.5), T = this.sun.target.position.set(ball.x * 0.4, 0, mid);
+    this.center.set(ball.x, 0, ball.z); this.gramaOnde(); const c = this.sun.shadow.camera, mid = ball.z * 0.5, ext = Math.max(9, ball.z * 0.62 + 3.5), T = this.sun.target.position.set(ball.x * 0.4, 0, mid);
     this.sun.position.copy(T).addScaledVector(this.sunDir, 60); c.left = -ext; c.right = ext; c.top = ext; c.bottom = -ext; c.near = 10; c.far = 130; c.updateProjectionMatrix(); this.sun.target.updateMatrixWorld();
   }
   excite(v) { this.exT = Math.max(this.exT, v); if (v > 0.6) this.flash = 1; }

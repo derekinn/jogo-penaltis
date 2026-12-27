@@ -21,15 +21,21 @@ export class Mini {
   chave(cat, id) { const L = this.olhar(cat, id); return cat + CAMPOS.map((k) => L[k]).join('|'); }
   // já tem foto? devolve; senão devolve vazio e ela aparece quando ficar pronta
   de(cat, id) { return this.fotos.get(this.chave(cat, id)) || ''; }
+  // por tempo, não por quadro: em 120 Hz o ritmo é o mesmo, e depois de uma foto demorada o jogo respira antes da próxima
   passo() {
-    if (++this.n % 3) return; const pb = document.querySelector('.pb'); if (!pb) return; const R = pb.getBoundingClientRect(); if (!R.height) return;
+    const t0 = performance.now(); if (t0 < (this.prox || 0)) return; this.prox = t0 + 50; const pb = document.querySelector('.pb'); if (!pb) return; const R = pb.getBoundingClientRect(); if (!R.height) return;
     for (const m of pb.querySelectorAll('img[data-mini]')) {
       const [cat, id] = m.dataset.mini.split(':'), q = m.getBoundingClientRect(); if (q.bottom < R.top - 60 || q.top > R.bottom + 60 || q.right < 0) continue; const k = this.chave(cat, id); if (m.dataset.k === k) continue;
-      const tem = this.fotos.get(k), u = tem || this.tira(cat, id); if (!tem) { if (this.fotos.size > 260) this.fotos.delete(this.fotos.keys().next().value); this.fotos.set(k, u); } m.src = u; m.dataset.k = k; m.classList.add('ok'); if (!tem) return;
+      const tem = this.fotos.get(k), u = tem || this.tira(cat, id); if (!tem) { if (this.fotos.size > 260) this.fotos.delete(this.fotos.keys().next().value); this.fotos.set(k, u); } m.src = u; m.dataset.k = k; m.classList.add('ok'); if (!tem) { const t = performance.now(); this.prox = t + Math.min(160, Math.max(50, (t - t0) * 5)); return; }
     }
   }
+  estudio() {
+    if (!this.sc) { this.sc = new THREE.Scene(); this.mat = charMats(null).head; const s = new THREE.DirectionalLight('#fff4e0', 2.6), b = new THREE.DirectionalLight('#cfe0ff', 1.3); s.position.set(1.2, 1.6, 2.2); b.position.set(-2, 1, -0.6); this.sc.add(new THREE.HemisphereLight('#eaf2ff', '#8a94a6', 1.9), s, b); this.cam = new THREE.PerspectiveCamera(16, 1, 0.1, 10); this.cv = document.createElement('canvas'); this.vp = new THREE.Vector4(); this.sci = new THREE.Vector4(); this.cor = new THREE.Color(); }
+  }
+  // monta o desenho da miniatura com antecedência, para a primeira não travar a abertura do vestiário
+  aquece() { this.estudio(); const g = this.g, geo = headGeo(this.olhar('nose', 'none'), 2), m = new THREE.Mesh(geo, this.mat); this.sc.environment = g.scene.environment; this.sc.add(m); g.r.setRenderTarget(null); g.r.compile(this.sc, this.cam); this.sc.remove(m); geo.dispose(); }
   tira(cat, id) {
-    const g = this.g, r = g.r, C = r.domElement, T = Math.min(200, C.width, C.height); if (!this.sc) { this.sc = new THREE.Scene(); this.mat = charMats(null).head; const s = new THREE.DirectionalLight('#fff4e0', 2.6), b = new THREE.DirectionalLight('#cfe0ff', 1.3); s.position.set(1.2, 1.6, 2.2); b.position.set(-2, 1, -0.6); this.sc.add(new THREE.HemisphereLight('#eaf2ff', '#8a94a6', 1.9), s, b); this.cam = new THREE.PerspectiveCamera(16, 1, 0.1, 10); this.cv = document.createElement('canvas'); this.vp = new THREE.Vector4(); this.sci = new THREE.Vector4(); this.cor = new THREE.Color(); }
+    this.estudio(); const g = this.g, r = g.r, C = r.domElement, T = Math.min(200, C.width, C.height); g.pintou = 0;
     const geo = headGeo(this.olhar(cat, id), 0), m = new THREE.Mesh(geo, this.mat), [gi, cy, S, cx = 0] = VISTA[cat]; m.rotation.y = cat === 'hair' ? ATRAS[id] ?? gi : gi; this.sc.add(m); this.sc.environment = g.scene.environment;
     const d = S / 2 / Math.tan(Math.PI * 8 / 180); this.cam.position.set(cx, cy + d * 0.09, d); this.cam.lookAt(cx, cy, 0); this.cam.updateMatrixWorld();
     const pr = r.getPixelRatio(), luz = r.toneMappingExposure, corte = r.getScissorTest(), rt = r.getRenderTarget(), a0 = r.getClearAlpha(); r.getViewport(this.vp); r.getScissor(this.sci); r.getClearColor(this.cor);
