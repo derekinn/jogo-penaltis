@@ -100,7 +100,7 @@ Testes: `node test/carreira.mjs telas|vida|jogo|treino|fim|repete [390x780] [b|g
 
 ## Missões da semana
 
-Tocar numa missão abre o modo em que ela conta (`misJoga` em `src/ui.js`); a explicação de cada uma está em `COMO`, em `src/data.js`. Missão nova precisa entrar nos dois.
+Tocar numa missão abre o modo em que ela conta (`src/atalhos.js`); a explicação de cada uma está em `COMO`, em `src/data.js`. Missão nova precisa entrar nos dois. Conquistas e prêmios levam o mesmo botão, pelo campo `vai` em `src/data.js`.
 
 Três missões por semana, uma de cada grupo (bater, defender, disputar), sorteadas pela segunda-feira e iguais para todo mundo. As três prontas liberam um item que não se compra (`DA_SEMANA` em `src/data.js`); quem já tem todos recebe 1.500 moedas. Se a semana virar com o prêmio esperando, ele é entregue sozinho.
 
