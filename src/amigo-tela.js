@@ -2,6 +2,7 @@
 import { amigo, gols, compara, goleiroDe, N } from './amigo.js';
 import { nuvem } from './nuvem.js';
 import { turma } from './turma.js';
+import { gente } from './gente.js';
 import { store } from './store.js';
 import { doAmigo } from './visual.js';
 import { escudoImg } from './temporada-tela.js';
@@ -23,13 +24,13 @@ const recusa = (e) => (e.message === 'nao_achei' ? 'Este desafio não existe mai
 
 export const telaAmigo = {
   amInicia() {
-    if (!nuvem.ligada) return; amigo.mudou = () => { if (this.g?.ses) return; if (this.stack[this.stack.length - 1] === 'amigo') { if (this.sel.aba !== 'turma' && document.activeElement?.id !== 'amNome' && $('#modal').hidden) this.amScreen(); } else this.amAvisa(); };
+    if (!nuvem.ligada) return; amigo.mudou = () => { if (this.g?.ses) return; if (this.stack[this.stack.length - 1] === 'amigo') { if (this.sel.aba === 'desafio' && document.activeElement?.id !== 'amNome' && $('#modal').hidden) this.amScreen(); } else this.amAvisa(); };
     const ve = () => { const c = amigo.doLink(); if (!c) return; history.replaceState(null, '', location.pathname + location.search + (location.hash.startsWith('#debug') ? '#debug' : '')); if (this.g.ses) { this.linkD = c; this.toasts([{ kind: 'info', t: 'O desafio abre quando você sair deste jogo' }]); } else this.amAbre(c); };
     addEventListener('hashchange', ve); amigo.iniciar(); ve();
   },
-  amSelo() { const n = amigo.novos(); return n ? `<em>${n}</em>` : ''; },
+  amSelo() { const n = amigo.novos() + gente.novos(); return n ? `<em>${n}</em>` : ''; },
   amAvisa() {
-    const n = amigo.novos(), b = $('#nav [data-v=amigo]'); if (b) b.innerHTML = 'Amigos' + this.amSelo(); if (!n || n === this.amDito || this.stack.length || !$('#modal').hidden) return; this.amDito = n;
+    const n = amigo.novos(), b = !this.stack.length && $('#nav [data-v=amigo]'); if (b) b.innerHTML = 'Amigos' + this.amSelo(); if (!n || n === this.amDito || this.stack.length || !$('#modal').hidden) return; this.amDito = n;
     const d = amigo.lista.find((x) => x.total === 1 && n === 1 && !amigo.d.meus.find((m) => m.c === x.codigo)?.visto), r = d?.respostas[0]; this.toasts([{ kind: 'info', t: r ? `${quem(r)} respondeu ao seu desafio: fez ${de5(r.lances)}` : n === 1 ? 'Seu desafio tem uma resposta nova' : `Seus desafios têm ${n} respostas novas` }]);
   },
 
@@ -37,22 +38,24 @@ export const telaAmigo = {
   amScreen() {
     this.g.menu('stadium'); const s = (this.sel.am ||= { modo: 'pen', nivel: 1 });
     if (!nuvem.ligada) return this.panel('Amigos', '<p>O desafio por link funciona em <strong>golnagaveta.vercel.app</strong>.</p>');
-    this.sel.aba ||= turma.lista.length && !amigo.novos() ? 'turma' : 'desafio'; if (this.sel.aba === 'turma') return this.tuScreen();
+    this.sel.aba ||= gente.novos() ? 'gente' : amigo.novos() ? 'desafio' : gente.d.apelido || !turma.lista.length ? 'gente' : 'turma'; if (this.sel.aba === 'turma') return this.tuScreen(); if (this.sel.aba === 'gente') return this.geScreen();
+    const L = gente.amigos(), P = s.para && gente.amigo(s.para); if (s.para && !P) s.para = '';
     const m = amigo.d.meio, novo = (d) => { const v = amigo.d.meus.find((x) => x.c === d.codigo); return v && d.total > v.visto; };
-    this.panel('Amigos', `${this.seg('amAba', 'desafio', [['turma', 'Turma'], ['desafio', 'Desafiar']])}${m ? `<div class="am"><h3>Desafio de ${quem(m.d, 'um amigo')}</h3><p class="sub">Você parou na cobrança ${m.lances.length + 1} de ${N}.</p><button class="btn blue" data-act="amSegue">Continuar</button></div>` : ''}
-      <p style="margin:0">Bata ${N} cobranças e mande o link. Quem abrir bate as mesmas${s.modo === 'trave' ? '' : ', contra o mesmo goleiro'}, e o jogo diz quem ganhou.</p>${campoNome()}
+    this.panel('Amigos', `${this.amAbas('desafio')}${m ? `<div class="am"><h3>Desafio de ${quem(m.d, 'um amigo')}</h3><p class="sub">Você parou na cobrança ${m.lances.length + 1} de ${N}.</p><button class="btn blue" data-act="amSegue">Continuar</button></div>` : ''}
+      ${L.length ? `<div><h3>Para quem</h3><div class="pq"><button data-act="amPara" data-v="" aria-pressed="${!P}">Mandar link</button>${L.map((x) => `<button data-act="amPara" data-v="${x.apelido}" aria-pressed="${x === P}"><i style="background:${cor(x.cor)}"></i>${esc(x.nome)}</button>`).join('')}</div></div>` : ''}<p style="margin:0">${P ? `Bata ${N} cobranças. Elas chegam para ${esc(P.nome)} dentro do jogo, para bater as mesmas` : `Bata ${N} cobranças e mande o link. Quem abrir bate as mesmas`}${s.modo === 'trave' ? '' : ', contra o mesmo goleiro'}, e o jogo diz quem ganhou.</p>${campoNome()}
       <div><h3>Cobranças</h3>${this.seg('amModo', s.modo, [['pen', 'Pênaltis'], ['falta', 'Faltas'], ['trave', 'Travessão']])}${s.modo === 'trave' ? '<p class="sub" style="margin:8px 0 0">Sem goleiro. Vale acertar o travessão, e gol não conta. A mira sobe e desce: solte na hora certa.</p>' : ''}</div>
       ${s.modo === 'trave' ? '' : `<div><h3>Goleiro</h3>${this.seg('amNivel', s.nivel, LEVELS.map((l) => [l.id, l.name]))}<p class="sub" style="margin:8px 0 0">${keeperById(goleiroDe(s.nivel)).name} no gol.</p></div>`}
       ${amigo.d.pend.some((i) => i.f === 'criar') ? '<p class="sub" role="status" style="margin:0">Um desafio seu ainda não subiu. Ele aparece aqui quando a internet voltar.</p>' : ''}
-      ${amigo.d.meus.length ? `<div><h3>Seus desafios</h3>${amigo.lista.length ? amigo.lista.map((d) => `<div class="am ${novo(d) ? 'novo' : ''}"><h4>${contra(d)}</h4>${d.total ? placar(d) : `<p class="sub">Você fez ${de5(d.lances)}. Ninguém respondeu ainda.</p>`}<div class="two"><button class="btn blue" data-act="amManda" data-v="${d.codigo}">Mandar link</button><button class="btn alt" data-act="amApaga" data-v="${d.codigo}">Apagar</button></div></div>`).join('') : `<p class="sub" role="status">${amigo.falhou ? 'Não deu para buscar as respostas agora.' : 'Buscando as respostas…'}</p>`}</div>` : ''}
+      ${amigo.d.meus.length ? `<div><h3>Seus desafios</h3>${amigo.lista.length ? amigo.lista.map((d) => `<div class="am ${novo(d) ? 'novo' : ''}"><h4>${contra(d)}${amigo.d.meus.find((x) => x.c === d.codigo)?.para ? `. Para ${esc(amigo.d.meus.find((x) => x.c === d.codigo).para)}` : ''}</h4>${d.total ? placar(d) : `<p class="sub">Você fez ${de5(d.lances)}. Ninguém respondeu ainda.</p>`}<div class="two"><button class="btn blue" data-act="amManda" data-v="${d.codigo}">Mandar link</button><button class="btn alt" data-act="amApaga" data-v="${d.codigo}">Apagar</button></div></div>`).join('') : `<p class="sub" role="status">${amigo.falhou ? 'Não deu para buscar as respostas agora.' : 'Buscando as respostas…'}</p>`}</div>` : ''}
       <p class="sub" style="margin:0">Quem tiver o link vê os nomes, os resultados e o seu craque. O desafio vale por 60 dias.</p>`, { foot: `<button class="btn" data-act="amBate">Bater as ${N} cobranças</button>` });
     this.amLiga(); if (amigo.lista.length) { amigo.vistos(); this.amDito = 0; } if (Date.now() - (amigo.ult || 0) > 15000) amigo.novas();
   },
+  amAbas(v) { return this.seg('amAba', v, [['gente', 'Amigos'], ['turma', 'Turmas'], ['desafio', 'Desafiar']]); }, amPara(v) { this.amNomeia(); this.sel.am.para = v; this.amScreen(); },
   amLiga() { const i = $('#amNome'); if (i) i.onchange = () => this.amNomeia(); },
   amNomeia() { const i = $('#amNome'), n = i?.value.trim() || NOMEPADRAO; if (i && n !== store.s.equip.name) { store.s.equip.name = n; store.save(); this.g.dress(); } },
   amModo(v) { this.amNomeia(); this.sel.am.modo = v; this.amScreen(); }, amNivel(v) { this.amNomeia(); this.sel.am.nivel = +v; this.amScreen(); },
-  amBate() { this.amNomeia(); this.amJoga({ ...this.sel.am }); },
-  amJoga(a) { this.play({ kind: 'amigo', am: { modo: a.modo, nivel: a.modo === 'trave' ? 1 : a.nivel, semente: a.d ? a.d.semente : (Math.random() * 2147483647) | 0, d: a.d || null } }); },
+  amBate() { this.amNomeia(); this.amJoga({ ...this.sel.am, nomePara: gente.amigo(this.sel.am.para)?.nome }); },
+  amJoga(a) { this.play({ kind: 'amigo', am: { modo: a.modo, nivel: a.modo === 'trave' ? 1 : a.nivel, semente: a.d ? a.d.semente : (Math.random() * 2147483647) | 0, d: a.d || null, para: a.para, nomePara: a.nomePara } }); },
   amSegue() { const m = amigo.d.meio; if (m) this.amJoga({ ...m.d, d: m.d }); },
   amApaga(c) { this.modal('<h2>Apagar o desafio?</h2><p>O link para de funcionar e as respostas somem para todos.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter</button><button class="btn alt" data-act="amApagaSim" data-v="' + esc(c) + '">Apagar</button></div>', () => this.closeModal()); },
   async amApagaSim(c, b) { b.disabled = true; try { await amigo.apagar(c); this.closeModal(); this.amScreen(); } catch (e) { if (b.isConnected) { b.disabled = false; b.textContent = 'Não deu. Tentar de novo'; } } },
@@ -79,7 +82,7 @@ export const telaAmigo = {
   },
   amPlacar(d, g, h) { const e = !d.meu && doAmigo(d.visual); return e ? `<div class="vs p"><img src="${escudoImg(this.g.time(), 132)}" alt=""><b>${g} a ${h}</b><img src="${escudoImg(this.g.time(e), 132)}" alt=""></div>` : `<div class="res"><b>${g} a ${h}</b><span>contra ${quem(d, 'seu amigo')}</span></div>`; },
   amFeito(s, d, erro) {
-    this.amD = d; this.modal(`<h2>Você fez ${de5(s.eu)}</h2><div class="res">${bolas(s.eu)}<span>${fmt(s.points)} pontos</span></div>${this.amGanho || ''}<p role="status">${d ? 'Agora mande o link. Quem responder aparece em Amigos, no menu.' : erro || 'Criando o link…'}</p><div class="acts">${d ? `<button class="btn" data-act="amManda" data-v="${d.codigo}">Mandar para um amigo</button><button class="btn blue" data-act="amCopia" data-v="${d.codigo}">Copiar link</button>` : erro ? '<button class="btn" data-act="amReenvia">Tentar de novo</button>' : ''}${this.vdBotao()}<button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), true);
+    const P = s.am.para && esc(s.am.nomePara || ''), foi = P && d?.foi; this.amD = d; this.modal(`<h2>Você fez ${de5(s.eu)}</h2><div class="res">${bolas(s.eu)}<span>${fmt(s.points)} pontos</span></div>${this.amGanho || ''}<p role="status">${foi ? `O desafio já chegou para ${P}. A resposta aparece em Amigos, no menu.` : d ? `${P ? `Não deu para mandar direto para ${P}. ` : ''}Agora mande o link. Quem responder aparece em Amigos, no menu.` : erro || (P ? `Mandando para ${P}…` : 'Criando o link…')}</p><div class="acts">${d ? `<button class="btn ${foi ? 'alt' : ''}" data-act="amManda" data-v="${d.codigo}">${foi ? 'Mandar também por link' : 'Mandar para um amigo'}</button>${foi ? '' : `<button class="btn blue" data-act="amCopia" data-v="${d.codigo}">Copiar link</button>`}` : erro ? '<button class="btn" data-act="amReenvia">Tentar de novo</button>' : ''}${this.vdBotao()}<button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), true);
   },
   amOver(g, ganho) { this.amGanho = ganho; this.amS = g.ses; this.amEspera(); },
   async amEspera() {
@@ -90,7 +93,7 @@ export const telaAmigo = {
   },
   amReenvia() { const s = this.amS; s.envio = amigo.envia(s.item); this.amEspera(); },
   amSai() { if (this.g.ses) this.quit(); else this.closeModal(); },
-  amVolta() { const d = this.amD; this.amJoga({ modo: d.modo, nivel: d.nivel }); },
+  amVolta() { const d = this.amD, a = gente.amigo(amigo.de[d.codigo]); this.amJoga({ modo: d.modo, nivel: d.nivel, ...(a && { para: a.apelido, nomePara: a.nome }) }); },
 
   // ───── mandar ─────
   amManda(c, b) { const d = amigo.lista.find((x) => x.codigo === c) || this.amD; return this.compartilha(`Fiz ${de5(d.lances)} ${MODO[d.modo][0]} do Na gaveta. Duvido você fazer mais!`, amigo.link(c), b); },

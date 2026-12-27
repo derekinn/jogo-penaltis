@@ -17,7 +17,9 @@ O Vercel monta o jogo a partir de `vercel.json`. Todo commit na branch `main` at
 
 ## Progresso na nuvem
 
-O jogo salva no aparelho (`localStorage`) e envia uma cópia ao Supabase, projeto `na-gaveta`. Cada progresso tem um código, sem conta nem e-mail. O código do jogo está em `src/nuvem.js` e o do banco em `supabase/migrations/`. A chave em `src/nuvem.js` é a pública: só alcança as funções `progresso_*`.
+O jogo salva no aparelho (`localStorage`) e envia uma cópia ao Supabase, projeto `na-gaveta`. O código do jogo está em `src/nuvem.js` e o do banco em `supabase/migrations/`. A chave em `src/nuvem.js` é a pública: só alcança as funções abertas do banco (`progresso_*`, `conta_*`, `amizade_*`, `desafio_*` e `turma_*`), nunca as tabelas.
+
+Para abrir o progresso em outro aparelho é preciso criar uma conta em Ajustes, com apelido e senha, sem e-mail. O banco guarda a senha com bcrypt, e cada aparelho que entra ganha uma chave própria. Trocar a senha tira os outros aparelhos da conta. Não há recuperação de senha esquecida: só dá para trocar num aparelho que ainda está na conta. Depois de 10 senhas erradas, a conta fica 15 minutos sem aceitar tentativas. O código interno do progresso não aparece mais no jogo; quem anotou um antes das contas ainda entra por "Tenho um código antigo". As telas estão em `src/conta-tela.js`.
 
 Só o site e o arquivo aberto direto do computador usam a nuvem. No plano gratuito, o Supabase pausa projetos com pouco uso por uma semana. Nesse caso o jogo segue salvando no aparelho, e o projeto volta pelo painel do Supabase.
 
@@ -25,7 +27,7 @@ Só o site e o arquivo aberto direto do computador usam a nuvem. No plano gratui
 
 Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mjs pen`.
 
-`node test/nuvem.mjs codigo|dois|rede|apagar` testa a nuvem com um servidor de mentira; com `real` no fim, usa o Supabase e apaga o que criou.
+`node test/nuvem.mjs codigo|dois|rede|ruim|apagar` testa a nuvem com um servidor de mentira; com `real` no fim, usa o Supabase e apaga o que criou.
 
 ## Personalização
 
@@ -149,6 +151,12 @@ Quem desafia bate cinco cobranças e manda um link (`/#d=CÓDIGO`). Quem abre ba
 
 O link leva também a aparência do craque de quem desafiou (`src/visual.js`): ele aparece no convite, defende o gol e dá o uniforme da barreira. O banco só aceita um objeto pequeno e sem nada aninhado, e o jogo confere campo a campo ao receber.
 
+## Amigos
+
+Com um apelido (a senha é opcional aqui) dá para buscar, pedir amizade, comparar recordes, ver o craque do amigo e mandar um desafio direto, sem link. O convite é `/#a=APELIDO`. Quem é bloqueado não fica sabendo. O limite é de 100 amigos e 50 pedidos esperando resposta. As regras do cliente estão em `src/gente.js`, as telas em `src/gente-tela.js`. Os amigos ficam presos à conta; as turmas, ao aparelho.
+
+`node test/conta-banco.mjs` testa as regras no Supabase e apaga o que criou. Para testar sem tocar nele, `bash test/banco-local.sh PASTA` sobe um Postgres descartável com todas as migrações (e `bash test/banco-local.sh PASTA desliga` encerra); com `PG=PASTA` na frente, o mesmo teste usa esse banco, e `PG=PASTA node test/gente.mjs conta|escolhe|troca|solto|amigos|desafio|volta|link|telas [390x780]` joga pelo navegador.
+
 ## Ranking da turma
 
 Uma turma junta até 50 aparelhos por link (`/#t=CÓDIGO`) ou código digitado; cada aparelho entra em até três. A tabela mostra o desafio do dia, a soma da semana (de segunda a domingo) e os recordes de travessão, sobrevivência, goleiro, jogadas de falta e embaixadinhas. Para somar um recorde, acrescente a chave em `RECS` (`src/turma.js`), uma coluna em `private.jogador` e um parâmetro opcional em `turma_sobe`. As regras do cliente estão em `src/turma.js`, as telas em `src/turma-tela.js`. Cada atualização manda os últimos oito dias, então resultado feito sem internet sobe na vez seguinte. Como no desafio entre amigos, o resultado é calculado no aparelho.
@@ -165,7 +173,7 @@ O botão aparece durante o replay e nas telas de fim, com o melhor gol da partid
 
 ## Aplicativo
 
-`node build.mjs site` gera `dist/` com ícones, imagem do link e `sw.js`, que guarda o jogo para abrir sem internet. Os ícones e a imagem saem de `node arte/gera.mjs`. No iPhone, o aplicativo da tela inicial tem memória separada do Safari, então a instalação leva o código do progresso no endereço.
+`node build.mjs site` gera `dist/` com ícones, imagem do link e `sw.js`, que guarda o jogo para abrir sem internet. Os ícones e a imagem saem de `node arte/gera.mjs`. No iPhone, o aplicativo da tela inicial tem memória separada do Safari, então a instalação leva a chave do progresso no endereço.
 
 No iOS 26, o aplicativo nasce mais baixo que a tela e o sistema embaça a barra de status e uns 40 px abaixo dela. `src/tela.js` devolve a altura e desce o placar; `node test/tela.mjs 393x793|393x852|852x393` confere, e `IPHONE=1` liga as margens do iPhone em qualquer outro roteiro.
 

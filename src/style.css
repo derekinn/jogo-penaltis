@@ -55,7 +55,7 @@ nav button em{font-style:normal;font-size:15px;font-weight:700;background:var(--
 .row{display:flex;align-items:center;gap:14px;min-height:46px}.row>label,.row>span{flex:1;font-weight:650}.row input[type=range]{flex:1.4;height:44px;accent-color:var(--cob);cursor:pointer;touch-action:pan-y}.row output{min-width:58px;text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
 .sw{width:58px;height:32px;border-radius:16px;background:#c0c8c4;position:relative;transition:background .18s;flex:none}.sw::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .18s}.sw[aria-checked=true]{background:var(--cob)}.sw[aria-checked=true]::after{transform:translateX(26px)}
 .step{display:flex;align-items:center;gap:4px}.step button{width:46px;height:44px;border-radius:4px;background:#e3e8e3;font-size:24px;font-weight:700;line-height:1}.step b{min-width:34px;text-align:center;font-size:21px;font-variant-numeric:tabular-nums}
-input[type=text],input[type=number]{height:46px;border:2px solid var(--line);border-radius:4px;padding:0 12px;font-weight:650;font-size:17px;background:#fff;width:100%;user-select:text;-webkit-user-select:text}
+input[type=text],input[type=number],input[type=password]{height:46px;border:2px solid var(--line);border-radius:4px;padding:0 12px;font-weight:650;font-size:17px;background:#fff;width:100%;user-select:text;-webkit-user-select:text}
 
 .nuv{display:grid;gap:9px}.nuv h3,.nuv p.sub{margin:0}.nuv p:empty,.erro:empty{display:none}.nuv .two{gap:8px}.nuv .two .btn{padding:0 10px}
 output.cod{background:var(--ink);color:var(--can);border-radius:4px;padding:11px 10px;text-align:center;font-weight:800;font-size:clamp(24px,7.4vw,31px);font-stretch:84%;line-height:1.1;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text;white-space:nowrap}strong.cod{white-space:nowrap}
@@ -303,3 +303,13 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 @media(max-aspect-ratio:21/20) and (max-height:720px){.slab,.mcol{height:66%}nav button{min-height:39px}}
 @media(max-height:480px) and (min-aspect-ratio:21/20){nav button{min-height:40px}}
 @media(max-width:359px){.tabs{padding-right:4px}.tabs button{padding:0 6px;font-size:15.5px}.crh img{display:none}.teams.g span{font-stretch:66%}.sb.cr .escp{display:none}}
+
+/* conta e amigos */
+.ar{display:flex;align-items:center;background:#fff;border:2px solid var(--line);border-radius:4px;height:48px;min-width:0}.ar:focus-within{border-color:var(--cob)}.ar i{font-style:normal;font-weight:750;font-size:19px;color:var(--mut);padding:0 0 1px 12px}.ar input[type]{border:0;height:100%;background:none;min-width:0;flex:1;outline:0}.ar i+input{padding-left:3px}.ar button{align-self:stretch;padding:0 13px;font-weight:700;font-size:15px;color:var(--cob)}
+.bu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.bu .btn{padding:0 18px}#geR:empty{display:none}
+.lk{justify-self:start;min-height:40px;font-weight:700;font-size:16px;color:var(--cob);text-decoration:underline;text-underline-offset:3px}
+.pq{display:flex;flex-wrap:wrap;gap:6px}.pq button{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 14px 0 0;border-radius:4px;background:#fff;font-weight:700;overflow:hidden;max-width:100%}.pq button:first-child{padding-left:14px}.pq i{align-self:stretch;width:8px}.pq button[aria-pressed=true]{background:var(--cob);color:#fff}
+.rk.ge li{min-height:48px}.rk.ge b small{display:block;line-height:1.15;overflow:hidden;text-overflow:ellipsis}.rk.ge li>span{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--mut)}.rk.ge .sim{background:var(--can);color:var(--ink)}.rk.ge button:disabled{opacity:.5}
+.rk li[data-act]{cursor:pointer}.rk.tu b button{padding:0;font:inherit;color:inherit;text-align:left;width:100%;min-height:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.am.novo>.btn{box-shadow:none}
+.cmp{width:100%;border-collapse:collapse;font-weight:600;table-layout:fixed}.cmp th,.cmp td{padding:6px 4px;border-bottom:1.5px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmp th:first-child,.cmp td:first-child{text-align:left;width:50%;font-weight:550;padding-left:0}.cmp thead th{font-weight:750}.cmp td.g{font-weight:850;color:var(--cob)}
+.visita .acts>:only-child{grid-column:1/-1}.box>.two .btn{padding:0 8px;font-size:17px}

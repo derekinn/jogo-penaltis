@@ -1,0 +1,8 @@
+// Fala com o banco nos testes: PG=pasta usa o Postgres local (test/banco-local.sh); sem PG, o Supabase de verdade, com a chave pública.
+import { readFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
+const src = readFileSync(new URL('../src/nuvem.js', import.meta.url), 'utf8'), U = /https:\/\/[a-z]+\.supabase\.co/.exec(src)[0], K = /sb_publishable_[\w-]+/.exec(src)[0];
+export const LOCAL = process.env.PG || '', aspas = (v) => (v == null ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : Array.isArray(v) && typeof v[0] === 'string' ? `array[${v.map(aspas)}]` : `'${(typeof v === 'object' ? JSON.stringify(v) : v).replaceAll("'", "''")}'` + (typeof v === 'object' ? '::jsonb' : ''));
+// no banco local, como dono: para preparar e conferir
+export const sql = (q) => execFileSync('psql', ['-h', LOCAL, '-p', '54399', '-U', 'postgres', '-d', 'jogo', '-qAt', '-v', 'ON_ERROR_STOP=1'], { input: q, stdio: ['pipe', 'pipe', 'pipe'] }).toString().trim();
+export const rpc = (f, b) => { if (LOCAL) return JSON.parse(sql(`set role anon; select public.${f}(${Object.entries(b).map(([k, v]) => `${k} => ${aspas(v)}`).join(', ')})`)); const o = req('POST', '/rest/v1/rpc/' + f, b); return o.j; };
+export const req = (m, p, b) => { const o = execFileSync('curl', ['-s', '-w', '\n%{http_code}', '-X', m, U + p, '-H', 'apikey: ' + K, '-H', 'content-type: application/json', ...(b ? ['-d', JSON.stringify(b)] : [])]).toString(), i = o.lastIndexOf('\n'); let j; try { j = JSON.parse(o.slice(0, i)); } catch { j = o.slice(0, i); } return { s: +o.slice(i + 1), j }; };

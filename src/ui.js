@@ -18,6 +18,9 @@ import { telaVideo } from './video-tela.js';
 import { telaEmba } from './emba-tela.js';
 import { telaTurma } from './turma-tela.js';
 import { turma } from './turma.js';
+import { gente } from './gente.js';
+import { telaGente } from './gente-tela.js';
+import { telaConta } from './conta-tela.js';
 import { telaDesafios } from './desafios-tela.js';
 import { telaTravessao } from './travessao-tela.js';
 import { telaGoleiro } from './goleiro-tela.js';
@@ -252,7 +255,7 @@ export class UI {
       <div><h3>Replay automático</h3>${this.seg('setReplay', s.replay, [['always', 'Sempre'], ['best', 'Só golaços'], ['never', 'Nunca']])}</div>
       <div><h3>Gráficos</h3>${this.seg('setQ', s.quality, [['auto', 'Automático'], ['low', 'Leve'], ['med', 'Médio'], ['high', 'Alto']])}</div>
       <div class="row"><span>Tremor de câmera</span>${this.sw('tShake', s.shake)}</div><div class="row"><span>Narração em texto</span>${this.sw('tNarra', s.narra)}</div>${vibra.existe ? `<div class="row"><span>Vibração</span>${this.sw('tVib', s.vib)}</div>${ehIOS ? '<p class="sub" style="margin:0">Do iOS 26.5 em diante, o iPhone não deixa sites vibrarem.</p>' : ''}` : ''}
-      ${this.g.ses ? '' : this.nuvemBloco()}
+      ${this.g.ses ? '' : this.contaBloco()}
       ${instala.da() && !this.g.ses ? '<button class="btn blue" data-act="instalar">Colocar na tela inicial</button>' : ''}
       <div class="opt"><button class="btn blue" data-act="help">Como jogar</button>${document.documentElement.requestFullscreen && !instala.app ? '<button class="btn alt" data-act="full">Tela cheia</button>' : ''}${this.g.ses ? '' : '<button class="btn alt" data-act="wipeSave">Apagar progresso</button>'}</div>${store.ok ? '' : '<p class="sub">Este navegador não deixou salvar. O progresso vale só até fechar a página.</p>'}`);
     for (const k of ['master', 'sfx', 'crowd', 'music']) { const i = $('#v_' + k); i.oninput = () => { s[k] = +i.value; i.nextElementSibling.textContent = Math.round(s[k] * 100) + '%'; setVol({ [k]: s[k] }); store.save(); }; if (k !== 'music') i.onchange = () => sfx.kick(0.5); }
@@ -263,26 +266,27 @@ export class UI {
   setAssist(v) { store.s.set.assist = v; store.save(); this.setScreen(); } setReplay(v) { store.s.set.replay = v; store.save(); this.setScreen(); } setQ(v) { store.s.set.quality = v; store.save(); this.g.setTier(this.g.pickTier()); this.setScreen(); }
   full() { const d = document, e = d.documentElement; try { (d.fullscreenElement ? d.exitFullscreen() : e.requestFullscreen()).catch(() => this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }])); } catch { this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }]); } }
   wipeSave() {
-    const c = nuvem.d.codigo;
-    this.modal(c ? `<h2>Apagar progresso?</h2><p>Moedas, itens, recordes e desafios deste aparelho voltam ao zero.</p><p>Na nuvem, o progresso de <strong class="cod">${c}</strong> continua guardado e você pode voltar a ele com o código. Se apagar da nuvem também, não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="wipeYes">Apagar só deste aparelho</button><button class="btn alt" data-act="wipeYes" data-v="nuvem">Apagar daqui e da nuvem</button></div>`
+    const c = nuvem.d.codigo, { apelido: a, senha } = gente.d;
+    this.modal(c && senha ? `<h2>Apagar progresso?</h2><p>Se sair da conta, este aparelho volta ao zero e o progresso continua guardado em <strong>@${a}</strong>.</p><p>Se apagar a conta, o progresso, o apelido e os amigos somem de todos os aparelhos. Não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="ctSai">Só sair da conta</button><button class="btn alt" data-act="wipeYes" data-v="nuvem">Apagar a conta e tudo</button></div>`
+      : c ? `<h2>Apagar tudo?</h2><p>Moedas, itens, recordes e desafios voltam ao zero, aqui e na nuvem.${a ? ` O apelido <strong>@${a}</strong> e os amigos também somem.` : ''} Não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="wipeYes" data-v="nuvem">Apagar tudo</button></div>`
       : `<h2>Apagar tudo?</h2><p>Moedas, itens, recordes e desafios voltam ao zero. Não dá para desfazer.</p><div class="acts"><button class="btn blue" data-act="closeModal">Manter progresso</button><button class="btn alt" data-act="wipeYes">Apagar progresso</button></div>`, () => this.closeModal());
   }
-  wipeYes(v) { if (v === 'nuvem') { amigo.esquece(); turma.esquece(); } nuvem.soltar(v === 'nuvem'); store.reset(); this.closeModal(); this.recarregar(); setVol(store.s.set); music.set(store.s.set.musicOn); this.setScreen(); }
+  wipeYes(v) { if (v === 'nuvem') { amigo.esquece(); turma.esquece(); } this.zera(v === 'nuvem'); }
   // o progresso inteiro mudou: refaz personagem, estádio e o que estiver na tela
   recarregar() { this.trying = null; this.cfg = null; this.g.dress(); this.g.applyEnv(); this.contactBall(); this.wallet(); }
 
   // ───── progresso na nuvem ─────
   nuvemInicia() {
-    nuvem.livre = () => !this.trying && !this.g?.em; nuvem.mudou = () => { this.nuvemPinta(); this.nuvemCasa(); };
+    nuvem.livre = () => !this.trying && !this.g?.em; nuvem.mudou = () => { gente.confere(); this.nuvemPinta(); this.nuvemCasa(); };
     nuvem.trocou = (veio) => { if (veio && this.g.ses) this.refaz = true; else if (veio) { this.recarregar(); if ($('#modal').hidden) this.stack.length ? this.render() : this.home(); } else this.nuvemCasa(); };
     let c = nuvem.doLink(); if (/gol=/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + (location.hash.startsWith('#debug') ? '#debug' : ''));
     nuvem.iniciar(); if (instala.app && nuvem.ligada) { if (c && c === nuvem.d.link) c = ''; else if (c) { nuvem.d.link = c; nuvem.guardar(); } }   // o ícone do iPhone abre sempre com o mesmo código: vale só na primeira vez
     instala.mudou = () => { if (this.stack[this.stack.length - 1] === 'settings') this.setScreen(); if ($('#inst') && instala.app) this.instFecha(); }; if (!c) this.primeiraVez();
-    if (c && nuvem.ligada && c !== nuvem.d.codigo) this.codigoAbre(c); else if (c && nuvem.ligada) this.toasts([{ kind: 'info', t: 'Este aparelho já usa esse código' }]);
-    this.amInicia(); this.tuInicia(); this.diaInicia();
+    if (c && nuvem.ligada && c !== nuvem.d.codigo) this.codigoAbre(c); else if (c && nuvem.ligada) this.toasts([{ kind: 'info', t: 'Este aparelho já usa esse progresso' }]);
+    this.geInicia(); this.amInicia(); this.tuInicia(); this.diaInicia();
   }
   // ───── tela inicial ─────
-  // No iPhone o aplicativo tem memória própria, separada do Safari: o progresso vai junto pelo código no endereço.
+  // No iPhone o aplicativo tem memória própria, separada do Safari: o progresso vai junto por uma chave no endereço.
   async instalar() {
     store.s.set.inst = true; store.save(); const S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4l4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', fim = '<button class="btn alt" data-act="instFecha">Agora não</button>';
     const topo = `<div id="inst" class="inst"><img src="/icone-192.png" alt="" width="72" height="72"><div><h2>Na tela inicial</h2><p>Abre em tela cheia e joga até sem internet.</p></div></div>`, monta = (corpo, bot) => this.modal(`${topo}${corpo}<div class="acts">${bot}${fim}</div>`, () => this.instFecha());
@@ -292,44 +296,33 @@ export class UI {
     const diz = (h) => { const p = $('#instP'); if (p) p.innerHTML = h; return !!p; }; if (!nuvem.ligada || !store.temProgresso()) return;
     if (!nuvem.d.codigo) { diz('Preparando o seu progresso. Espere um instante antes de adicionar.'); await nuvem.sincronizar(); } if (!$('#inst')) return;
     if (!nuvem.d.codigo) return diz('Não deu para enviar o progresso agora. Tente de novo com internet, ou o aplicativo começa do zero.');
-    history.replaceState(null, '', '#gol=' + nuvem.d.codigo.replace(/^GOL-|-/g, '')); diz(`Seu progresso vai junto. Se o aplicativo abrir do zero, use o código <strong class="cod">${nuvem.d.codigo}</strong>.`);
+    history.replaceState(null, '', '#gol=' + nuvem.d.codigo.replace(/^GOL-|-/g, '')); diz(`Seu progresso vai junto. Se o aplicativo abrir do zero, ${gente.d.senha ? `entre com <strong>@${gente.d.apelido}</strong> e a sua senha` : 'crie uma conta aqui, em Ajustes, e entre com ela lá'}.`);
   }
   async instPede() { const e = instala.pedido; if (!e) return; instala.pedido = null; e.prompt(); try { await e.userChoice; } catch { /* fechou */ } this.instFecha(); }
   instFecha() { if (/gol=/i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); this.closeModal(); if (this.stack[this.stack.length - 1] === 'settings') this.setScreen(); }
   primeiraVez() {
     if (!instala.app || !ehIOS || !nuvem.ligada || store.s.set.inst || store.temProgresso()) return; store.s.set.inst = true; store.save();
-    this.modal('<h2>Já jogava no Safari?</h2><p>O aplicativo guarda o progresso separado. Digite o código que aparece em Ajustes, no Safari, para continuar de onde parou.</p><div class="acts"><button class="btn" data-act="codigoTenho">Tenho um código</button><button class="btn alt" data-act="closeModal">Começar do zero</button></div>', () => this.closeModal());
+    this.modal('<h2>Já jogava no Safari?</h2><p>O aplicativo guarda o progresso separado. Crie uma conta em Ajustes, no Safari, e entre com ela aqui para continuar de onde parou.</p><div class="acts"><button class="btn" data-act="ctEntra">Entrar</button><button class="btn alt" data-act="closeModal">Começar do zero</button></div>', () => this.closeModal());
   }
   // no menu e sem nada aberto: hora de avisar do código novo ou perguntar qual progresso fica
   nuvemCasa() {
     if (this.g?.ses || !$('#modal').hidden || (this.stack.length && this.stack[0] !== 'settings')) return;
     if (this.refaz) { this.refaz = false; this.recarregar(); }
-    if (this.linkD) return this.amAbre(this.linkD); if (this.linkT) return this.tuAbre(this.linkT);
+    if (this.linkD) return this.amAbre(this.linkD); if (this.linkT) return this.tuAbre(this.linkT); if (this.linkA) return this.geConvite(this.linkA);
     if (nuvem.conflito && this.adiou !== nuvem.conflito) return this.escolha(nuvem.conflito, false);
     if (!this.stack.length && !store.s.set.inst && store.s.st.kicks >= 5 && instala.da() && matchMedia('(pointer:coarse)').matches) return this.instalar();
     if (nuvem.aviso && !this.stack.length) { const t = nuvem.aviso; nuvem.aviso = ''; this.toasts([{ kind: 'info', t }]); }
   }
   nuvemFrase() {
     const h = new Date(nuvem.hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    return { indo: 'Enviando para a nuvem…', ok: `Salvo na nuvem às ${h}.`, offline: 'Sem internet. O progresso está salvo neste aparelho e sobe quando a conexão voltar.', falha: 'A nuvem não respondeu. O progresso está salvo neste aparelho e o jogo tenta de novo sozinho.', conflito: 'Há dois progressos diferentes. Escolha qual fica.' }[nuvem.estado] || '';
-  }
-  nuvemBloco() {
-    if (!nuvem.ligada) return '<div><h3>Progresso</h3><p class="sub" style="margin:0">Salvo só neste aparelho. O código para continuar em outro funciona em golnagaveta.vercel.app.</p></div>';
-    const c = nuvem.d.codigo;
-    return `<div class="nuv"><h3>Progresso</h3>${c ? `<p class="sub">Digite este código em outro aparelho para continuar de onde parou. Quem tiver o código abre o seu progresso.</p><output class="cod" id="cod">${c}</output><div class="two"><button class="btn blue" data-act="codigoCopia">Copiar código</button><button class="btn alt" data-act="codigoManda">Enviar link</button></div>` : `<p class="sub">${store.temProgresso() ? 'Seu código aparece aqui assim que o progresso subir para a nuvem.' : 'Bata a primeira cobrança e o jogo cria um código para você continuar em outro aparelho.'}</p>`}
-      <p class="sub" id="nuvem" role="status">${this.nuvemFrase()}</p>${this.g.ses ? '</div>' : `${nuvem.conflito ? '<button class="btn" data-act="nuvemEscolhe">Escolher qual fica</button>' : ''}<button class="btn alt" data-act="codigoTenho">Tenho um código</button></div>`}`;
+    return { indo: 'Enviando para a nuvem…', ok: `Salvo na nuvem às ${h}.`, offline: 'Sem internet. O progresso está salvo neste aparelho e sobe quando a conexão voltar.', falha: 'A nuvem não respondeu. O progresso está salvo neste aparelho e o jogo tenta de novo sozinho.', conflito: 'Há dois progressos diferentes. Escolha qual fica.', saiu: 'A conta pede a senha de novo. O progresso está salvo neste aparelho.' }[nuvem.estado] || '';
   }
   // atualiza só o bloco, para não atrapalhar quem está mexendo nos volumes
-  nuvemPinta() { const n = $('.nuv'); if (!n) return; const t = document.createElement('div'); t.innerHTML = this.nuvemBloco(); if (n.innerHTML === t.firstElementChild.innerHTML) return; const a = n.contains(document.activeElement) && document.activeElement.dataset.act; n.replaceWith(t.firstElementChild); if (a) $(`.nuv [data-act=${a}]`)?.focus({ preventScroll: true }); }
+  nuvemPinta() { const n = $('.nuv'); if (!n) return; const t = document.createElement('div'); t.innerHTML = this.contaBloco(); if (n.innerHTML === t.firstElementChild.innerHTML) return; const a = n.contains(document.activeElement) && document.activeElement.dataset.act; n.replaceWith(t.firstElementChild); if (a) $(`.nuv [data-act=${a}]`)?.focus({ preventScroll: true }); }
   nuvemEscolhe() { if (nuvem.conflito) this.escolha(nuvem.conflito, false); }
-  async codigoCopia(_, b) { const t = nuvem.d.codigo; try { await navigator.clipboard.writeText(t); } catch { const r = document.createRange(); r.selectNodeContents($('#cod')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); if (!document.execCommand('copy')) { b.textContent = 'Código selecionado'; return; } s.removeAllRanges(); } b.textContent = 'Copiado'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copiar código'; }, 1800); }
-  async codigoManda(_, b) {
-    const url = nuvem.link(); if (navigator.share) { try { await navigator.share({ title: 'Meu progresso no Na gaveta', text: `Meu código no Na gaveta: ${nuvem.d.codigo}`, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); b.textContent = 'Link copiado'; setTimeout(() => { if (b.isConnected) b.textContent = 'Enviar link'; }, 1800); } catch { this.modal(`<h2>Seu link</h2><p>Abra este endereço no outro aparelho.</p><input type="text" readonly value="${esc(url)}" aria-label="Link do progresso"><button class="btn" data-act="closeModal">Fechar</button>`, () => this.closeModal()); $('.box input').select(); }
-  }
   codigoTenho(v) {
     v ||= '';
-    this.modal(`<h2>Tenho um código</h2><p>Ele aparece em Ajustes no aparelho onde você já joga.</p><form id="fcod" class="opt"><input type="text" id="icod" value="${esc(v)}" placeholder="GOL-" aria-label="Código do progresso" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><p class="erro" id="ecod" role="alert"></p><button class="btn" type="submit">Buscar progresso</button></form><div class="acts"><button class="btn alt" data-act="closeModal">Cancelar</button></div>`, () => this.closeModal());
+    this.modal(`<h2>Código antigo</h2><p>Antes das contas, Ajustes mostrava um código que começa com GOL. Se você anotou o seu, ele ainda abre o progresso.</p><form id="fcod" class="opt"><input type="text" id="icod" value="${esc(v)}" placeholder="GOL-" aria-label="Código do progresso" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><p class="erro" id="ecod" role="alert"></p><button class="btn" type="submit">Buscar progresso</button></form><div class="acts"><button class="btn alt" data-act="closeModal">Cancelar</button></div>`, () => this.closeModal());
     $('#icod').focus(); $('#fcod').onsubmit = (e) => { e.preventDefault(); const c = nuvem.arrumar($('#icod').value); if (!c) $('#ecod').textContent = 'O código tem 10 letras e números, como em GOL-7K2MQ-X9QPB. Confira se falta algum.'; else if (c === nuvem.d.codigo) $('#ecod').textContent = 'Este aparelho já usa esse código.'; else this.codigoAbre(c); };
   }
   async codigoAbre(c) {
@@ -342,17 +335,18 @@ export class UI {
   }
   escolha(r, digitado) {
     this.escolhaDe = r; const l = (s) => `<dl><div><dt>Nível</dt><dd>${store.level(s.xp).l}</dd></div><div><dt>Moedas</dt><dd>${fmt(s.coins)}</dd></div><div><dt>Gols</dt><dd>${fmt(s.st.goals)}</dd></div><div><dt>Cobranças</dt><dd>${fmt(s.st.kicks)}</dd></div></dl>`;
-    this.modal(`<h2>Qual progresso fica?</h2><p>${digitado ? 'Este aparelho já tem um progresso diferente do que está nesse código.' : 'Você jogou em outro aparelho com o mesmo código, e aqui também.'} O que você não escolher será substituído.</p><div class="two qual"><div><h3>Neste aparelho</h3>${l(store.s)}<button class="btn alt" data-act="ficaDaqui">Ficar com este</button></div><div><h3>${digitado ? 'No código' : 'Na nuvem'}</h3>${l(r.dados)}<button class="btn alt" data-act="ficaNuvem">Ficar com este</button></div></div><div class="acts"><button class="btn blue" data-act="escolhaFecha">${digitado ? 'Cancelar' : 'Decidir depois'}</button></div>`, () => this.escolhaFecha()); $('.box').style.width = 'min(520px,100%)'; $('[data-act=escolhaFecha]').focus({ preventScroll: true });
+    this.modal(`<h2>Qual progresso fica?</h2><p>${digitado ? `Este aparelho já tem um progresso diferente do que está ${r.apelido ? `em @${r.apelido}` : 'nesse código'}.` : 'Você jogou em outro aparelho e aqui também.'} O que você não escolher será substituído.${digitado && gente.d.apelido && !gente.d.senha && gente.d.apelido !== r.apelido ? ` O apelido @${gente.d.apelido} e os amigos dele deixam de existir.` : ''}</p><div class="two qual"><div><h3>Neste aparelho</h3>${l(store.s)}<button class="btn alt" data-act="ficaDaqui">Ficar com este</button></div><div><h3>${r.apelido ? 'Na conta' : digitado ? 'No código' : 'Na nuvem'}</h3>${l(r.dados)}<button class="btn alt" data-act="ficaNuvem">Ficar com este</button></div></div><div class="acts"><button class="btn blue" data-act="escolhaFecha">${digitado ? 'Cancelar' : 'Decidir depois'}</button></div>`, () => this.escolhaFecha()); $('.box').style.width = 'min(520px,100%)'; $('[data-act=escolhaFecha]').focus({ preventScroll: true });
   }
-  escolhaFecha() { this.escolhaDe = null; this.adiou = nuvem.conflito; this.closeModal(); }
+  escolhaFecha() { if (this.escolhaDe?.apelido) gente.larga(this.escolhaDe.codigo); this.escolhaDe = null; this.adiou = nuvem.conflito; this.closeModal(); }
   ficaNuvem() { this.escolhido(this.escolhaDe, true); } ficaDaqui() { this.escolhido(this.escolhaDe, false); }
-  escolhido(r, nuv) { this.escolhaDe = null; const ses = this.g.ses; this.closeModal(); if (nuv) nuvem.receber(r.codigo, r.rev, r.dados); else nuvem.manter(r); this.toasts([{ kind: 'info', t: nuv ? 'Progresso recuperado' : 'Ficou o progresso deste aparelho' }]); if (!ses) this.stack.length ? this.render() : this.home(); }
+  escolhido(r, nuv) { this.escolhaDe = null; const ses = this.g.ses, era = nuvem.d.codigo; this.closeModal(); if (r.codigo !== era && era && gente.d.apelido && !gente.d.senha) gente.solta(era);   // apelido sem senha não teria como ser aberto de novo
+    if (nuv) nuvem.receber(r.codigo, r.rev, r.dados); else nuvem.manter(r); if (r.apelido) gente.assume(r); else gente.confere(); this.toasts([{ kind: 'info', t: r.apelido ? `Você entrou como @${r.apelido}` : nuv ? 'Progresso recuperado' : 'Ficou o progresso deste aparelho' }]); if (!ses) this.stack.length ? this.render() : this.home(); }
   help() { const f = (d, x) => `<svg viewBox="0 0 84 62"><path d="M14 24V8h56v16" fill="none" stroke="#fff" stroke-width="3"/>${x || ''}<path d="${d}" fill="none" stroke="#ffd21f" stroke-width="3.500" stroke-linecap="round"/><circle cx="42" cy="54" r="5" fill="#fff"/></svg>`; this.modal(`<h2>Como jogar</h2><div class="how"><div>${f('M42 48L60 15')}<p><strong>Arraste a bola até o gol</strong>A direção do arrasto é a direção do chute. Quanto mais longe, mais força e mais altura.</p></div><div>${f('M42 48C76 40 74 22 40 15')}<p><strong>Desenhe um arco para dar curva</strong>A bola segue o desenho. Traço limpo aumenta a precisão.</p></div><div>${f('M42 48V34', '<circle cx="61" cy="15" r="5" fill="none" stroke="#fff" stroke-width="2.500"/>')}<p><strong>Toque no gol para marcar um canto</strong>A mira trava ali e o arrasto passa a controlar só força e curva.</p></div><div><svg viewBox="0 0 84 62"><circle cx="42" cy="31" r="21" fill="#fff"/><circle cx="42" cy="42" r="6" fill="#e23b2e"/></svg><p><strong>Escolha onde bater na bola</strong>Embaixo ela sobe mais. Em cima, sai forte e rasante. De lado, ganha efeito.</p></div><div><svg viewBox="0 0 84 62"><path d="M14 24V8h56v16" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 40c8 12 40 12 48 0M18 40l-2 9M18 40l9 1M66 40l2 9M66 40l-9 1" fill="none" stroke="#ffd21f" stroke-width="3.500" stroke-linecap="round"/></svg><p><strong>Arraste o campo para girar a câmera</strong>Para cima e para baixo muda a altura. Dois dedos, ou a roda do mouse, aproximam. A bola e o gol nunca saem da tela.</p></div><div><svg viewBox="0 0 84 62"><path d="M14 56V12h56v44" fill="none" stroke="#fff" stroke-width="3"/><circle cx="58" cy="24" r="8" fill="none" stroke="#e23b2e" stroke-width="4"/></svg><p><strong>Na defesa, toque onde quer voar</strong>Espere o chute e toque no círculo vermelho. Ou arrisque: marque um canto antes e o goleiro pula nele na hora do chute.</p></div></div><p class="kb">No teclado: 1 a 6 trocam o chute, W A S D movem o contato, as setas giram a câmera, C volta a câmera ao normal, R mostra o replay, Esc pausa.</p><button class="btn" data-act="closeModal">Entendi</button>`, () => this.closeModal()); $('.box').style.width = 'min(560px,100%)'; }
 
   // ───── modais ─────
   modal(html, back, side) { const m = $('#modal'); m.className = side ? 'side' : ''; m.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; this.mBack = back; $('button', m)?.focus({ preventScroll: true }); }
   modalAberto() { return !$('#modal').hidden; }
-  closeModal() { if (this.vis) { this.visFim(); this.home(); } $('#modal').hidden = true; this.mBack = null; if (this.g.paused && !this.ajP) this.pauseMenu(); }
+  closeModal() { if (this.vis && this.visVolta) { this.visVolta = false; this.visFim(); $('#modal').hidden = true; this.mBack = null; return this.render(); } if (this.vis) { this.visFim(); this.home(); } $('#modal').hidden = true; this.mBack = null; if (this.g.paused && !this.ajP) this.pauseMenu(); }
   // ajustes no meio do jogo: o jogo fica parado e voltar leva à pausa
   ajustesP() { $('#modal').hidden = true; this.mBack = null; this.ajP = true; $('#hud').hidden = true; this.setScreen(); $('#wallet').hidden = true; $('#panel button')?.focus({ preventScroll: true }); }
   ajFecha() { this.ajP = false; $('#panel').hidden = $('#wallet').hidden = true; this.panelOpen = false; $('#hud').hidden = false; this.hud(this.g); this.pauseMenu(); }
@@ -447,4 +441,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaEvolucao, telaCarreira);
+Object.assign(UI.prototype, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaEvolucao, telaCarreira);

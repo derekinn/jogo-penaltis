@@ -24,10 +24,11 @@ export const telaTurma = {
   tuLinhas(t, q) {
     const L = turma.tabela(t, q), tem = L.filter((m) => turma.nota(m, q) >= 0), sem = L.filter((m) => turma.nota(m, q) < 0);
     const val = (m) => q === 'dia' ? `${bolas(m.dia.l)}<span>${fmt(m.dia.p)} pts</span>` : q === 'sem' ? `<small>${m.sem.n === 1 ? '1 dia' : m.sem.n + ' dias'}</small><span>${m.sem.g} ${m.sem.g === 1 ? 'gol' : 'gols'}</span>` : `<small></small><span>${fmt(m[q])}${UNI[q] ? ' ' + UNI[q][m[q] === 1 ? 0 : 1] : ''}</span>`;
-    return `<ol class="rk tu">${[...tem, ...sem].map((m, i) => `<li class="${m.eu ? 'eu' : ''} ${i >= tem.length ? 'nada' : ''}"><em>${i < tem.length ? i + 1 : ''}</em><i style="background:${cor(m.cor)}"></i><b>${esc(m.nome)}${m.eu ? ' (você)' : ''}</b>${i < tem.length ? val(m) : `<small></small><span>${q === 'dia' ? 'não jogou' : 'nada ainda'}</span>`}</li>`).join('')}</ol>`;
+    const nome = (m) => (m.apelido && !m.eu ? `<b><button data-act="geVe" data-v="${m.apelido}">${esc(m.nome)}</button></b>` : `<b>${esc(m.nome)}${m.eu ? ' (você)' : ''}</b>`);
+    return `<ol class="rk tu">${[...tem, ...sem].map((m, i) => `<li class="${m.eu ? 'eu' : ''} ${i >= tem.length ? 'nada' : ''}"${m.apelido && !m.eu ? ` data-act="geVe" data-v="${m.apelido}"` : ''}><em>${i < tem.length ? i + 1 : ''}</em><i style="background:${cor(m.cor)}"></i>${nome(m)}${i < tem.length ? val(m) : `<small></small><span>${q === 'dia' ? 'não jogou' : 'nada ainda'}</span>`}</li>`).join('')}</ol>`;
   },
   tuScreen(vindo) {
-    this.g.menu('stadium'); const aba = this.seg('amAba', 'turma', [['turma', 'Turma'], ['desafio', 'Desafiar']]), rol = vindo ? $('.pb')?.scrollTop : 0;
+    this.g.menu('stadium'); const aba = this.amAbas('turma'), rol = vindo ? $('.pb')?.scrollTop : 0;
     if (!turma.lista.length) return this.tuNova(aba);
     const t = turma.lista.find((x) => x.codigo === this.sel.tu) || turma.lista[0], q = this.sel.tq || 'dia', f = dia.feito(), c = t.campeao, R = q === 'rec', lug = R ? 0 : turma.lugar(t, q); this.sel.tu = t.codigo;
     const topo = lug ? `Você está em ${lug}º de ${t.membros.length}.` : q === 'dia' ? 'Bata as cinco cobranças de hoje para entrar na tabela.' : 'A semana vai de segunda a domingo. Jogue o desafio do dia para somar.';
@@ -46,7 +47,7 @@ export const telaTurma = {
       ${voltar ? '<button class="btn alt" data-act="amAba" data-v="turma">Voltar para a minha turma</button>' : ''}<p class="sub" style="margin:0">Quem estiver na turma vê seu nome e seus resultados. Os resultados ficam guardados por 30 dias.</p>`); this.amLiga();
   },
   tuCampo() { return `<label class="opt"><h3>Seu nome</h3><input id="amNome" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" placeholder="Como seus amigos chamam você" value="${esc(store.s.equip.name === 'Craque' ? '' : store.s.equip.name)}"></label>`; },
-  tuOutra() { this.tuNova(this.seg('amAba', 'turma', [['turma', 'Turma'], ['desafio', 'Desafiar']]), true); $('.pb').scrollTop = 0; },
+  tuOutra() { this.tuNova(this.amAbas('turma'), true); $('.pb').scrollTop = 0; },
   tuVer(v) { this.sel.tu = v; this.tuScreen(); }, tuQual(v) { this.sel.tq = v; this.tuScreen(); }, tuRec(v) { this.sel.tr = v; this.tuScreen(); },
   tuDiz(id, t) { const e = $(id); if (e) { e.hidden = !t; e.textContent = t; } },
   async tuCria(_, b) {
@@ -57,7 +58,7 @@ export const telaTurma = {
 
   // ───── convite ─────
   tuChama(c) {
-    const t = turma.lista.find((x) => x.codigo === c); this.modal(`<h2>Chame os amigos</h2><p>Mande o link. Quem abrir entra em <strong>${esc(t.nome)}</strong>.</p><div class="res"><b class="cod">${turma.mostra(c)}</b><span>é o código da turma</span></div><p class="sub">Quem joga pelo ícone na tela de início do iPhone deve digitar o código em Amigos, na aba Turma.</p><div class="acts"><button class="btn" data-act="tuManda" data-v="${c}">Mandar convite</button><button class="btn blue" data-act="tuCopia" data-v="${c}">Copiar link</button><button class="btn alt" data-act="closeModal">Fechar</button></div>`, () => this.closeModal());
+    const t = turma.lista.find((x) => x.codigo === c); this.modal(`<h2>Chame os amigos</h2><p>Mande o link. Quem abrir entra em <strong>${esc(t.nome)}</strong>.</p><div class="res"><b class="cod">${turma.mostra(c)}</b><span>é o código da turma</span></div><p class="sub">Quem joga pelo ícone na tela de início do iPhone deve digitar o código em Amigos, na aba Turmas.</p><div class="acts"><button class="btn" data-act="tuManda" data-v="${c}">Mandar convite</button><button class="btn blue" data-act="tuCopia" data-v="${c}">Copiar link</button><button class="btn alt" data-act="closeModal">Fechar</button></div>`, () => this.closeModal());
   },
   tuManda(c, b) { const t = turma.lista.find((x) => x.codigo === c); return this.compartilha(`Entre na nossa turma do Na gaveta, ${t.nome}. Todo dia tem cinco cobranças iguais para todo mundo. Código: ${turma.mostra(c)}`, turma.link(c), b); },
   tuCopia(c, b) { return this.copia(turma.link(c), b); },
