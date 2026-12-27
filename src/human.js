@@ -24,7 +24,8 @@ export class Human {
   // olhos: 0 abertos, 1 fechados. Aberto, pisca de vez em quando
   pisca() { if (!this.lid) return; const t = performance.now() / 1000 + (this.fase ??= Math.random() * 9), q = t % 3.7, p = q < 0.16 ? Math.sin(q / 0.16 * Math.PI) : 0; const f = Math.max(p, smooth(this.olhos || 0)); this.lid.rotation.x = 0.92 * f; this.lidC.visible = f > 0.8; }
   // fecha os dedos de uma mão: indicador, médio e os dois últimos (0 esticado, 1 fechado); pol: giro do polegar
-  dedos(side, ind, mid, grip, pol, w) { const g = side === 'L' ? -1 : 1, B = this.bones; for (const [n, m, k] of [['ind', 'itip', ind], ['mid', 'mtip', mid], ['grip', 'tip', grip]]) { B[n + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.5 * k)), w); B[m + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.6 * k)), w); } B['thumb' + side].quaternion.slerp(Q.setFromEuler(E.set(pol, 0, 0)), w); }
+  // abre: afasta o polegar da palma
+  dedos(side, ind, mid, grip, pol, w, abre = 0) { const g = side === 'L' ? -1 : 1, B = this.bones; for (const [n, m, k] of [['ind', 'itip', ind], ['mid', 'mtip', mid], ['grip', 'tip', grip]]) { B[n + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.5 * k)), w); B[m + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.6 * k)), w); } B['thumb' + side].quaternion.slerp(Q.setFromEuler(E.set(pol, 0, -g * abre)), w); }
   dress(look, kit) {
     for (const m of this.meshes || []) { m.removeFromParent(); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
     this.scale = this.base * (look.size || 1); this.root.scale.setScalar(this.scale);
@@ -69,8 +70,11 @@ export class Human {
     up.updateWorldMatrix(false, true);
   }
   // Leva a mão a um ponto da cabeça. p: onde fica o punho; d: para onde apontam os dedos; n: para onde olha a palma; e: cotovelo (tudo no espaço da cabeça)
-  toHead(side, p, d, n, e, w) {
-    const hd = this.bones.head, hand = this.bones['hand' + side], g = side === 'L' ? 1 : -1; hd.updateWorldMatrix(true, false);
+  toHead(side, p, d, n, e, w) { this.leva(this.bones.head, side, p, d, n, e, w); }
+  // O mesmo no peito, com p e e em metros do corpo em pé (y a partir do chão)
+  toPeito(side, p, d, n, e, w) { const y = this.rest[BI.chest].y + this.rest[BI.spine].y + this.rest[BI.hips].y; this.leva(this.bones.chest, side, [p[0], p[1] - y, p[2]], d, n, [e[0], e[1] - y, e[2]], w); }
+  leva(hd, side, p, d, n, e, w) {
+    const hand = this.bones['hand' + side], g = side === 'L' ? 1 : -1; hd.updateWorldMatrix(true, false);
     this.ik('wrist', side, hd.localToWorld(V(...p)), hd.localToWorld(V(...e)), w);
     Y.set(...d).normalize().negate(); X.set(...n).multiplyScalar(-g); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); MX.makeBasis(X, Y, Z);
     hd.getWorldQuaternion(Q); Q.multiply(Q2.setFromRotationMatrix(MX)); hand.parent.getWorldQuaternion(Q2).invert(); hand.quaternion.slerp(Q2.multiply(Q), w); hand.updateWorldMatrix(false, true);
@@ -105,9 +109,17 @@ const KICK = (pw) => [
 const STANCE = {
   cintura: hipsPose, relaxada: (t) => ({ ...idlePose(t), head: [0.06, Math.sin(t * 0.5) * 0.08, 0] }),
   aberta: (t) => { const b = Math.sin(t * 1.5); return { hy: 0.885, spine: [0.02 + b * 0.012, 0, 0], chest: [-0.1 + b * 0.03, 0, 0], head: [0.1, 0, 0], armL: [0.02, 0, 0.42 + b * 0.02], armR: [0.02, 0, -0.42 - b * 0.02], foreL: [-0.18, 0, 0], foreR: [-0.18, 0, 0], thighL: [-0.02, 0, 0.36], thighR: [-0.02, 0, -0.36], shinL: [0.04, 0, 0], shinR: [0.04, 0, 0] }; },
+  cruzados: (t) => ({ ...idlePose(t), chest: [-0.05, 0, 0], head: [-0.04, Math.sin(t * 0.6) * 0.14, 0], thighL: [-0.03, 0, 0.15], thighR: [-0.03, 0, -0.15], shinL: [0.06, 0, 0], shinR: [0.06, 0, 0] }),
+  respira: (t) => { const b = 0.5 - 0.5 * Math.cos(t * 1.7); return { ...idlePose(t), hy: 0.94 + b * 0.008, spine: [0.1 - 0.12 * b, 0, 0], chest: [0.1 - 0.24 * b, 0, 0], head: [0.2 - 0.34 * b, 0, 0], armL: [0.05 - 0.25 * b, 0, 0.2 + 0.42 * b], armR: [0.05 - 0.25 * b, 0, -0.2 - 0.42 * b], foreL: [-0.5 - 0.3 * b, 0, 0], foreR: [-0.5 - 0.3 * b, 0, 0], thighL: [-0.05, 0, 0.17], thighR: [-0.05, 0, -0.17] }; },
+  aquece: (t) => { const c = (t % 5.2) / 5.2, w = (a, b) => smooth((c - a) / 0.06) * (1 - smooth((c - b) / 0.06)), L = w(0.02, 0.26), R = w(0.3, 0.54), G = w(0.58, 0.94), q = t * 5; return mixPose({ hy: 0.945, spine: [0.06, 0, 0], head: [0.05, 0, 0], armL: [-0.75 * L, 0, 0.2], armR: [-0.75 * R, 0, -0.2], foreL: [-0.5 - 0.9 * L, 0, 0], foreR: [-0.5 - 0.9 * R, 0, 0], thighL: [-0.05 - 1.75 * L, 0, 0.09], thighR: [-0.05 - 1.75 * R, 0, -0.09], shinL: [0.1 + 2 * L, 0, 0], shinR: [0.1 + 2 * R, 0, 0], footL: [0.3 * L, 0, 0], footR: [0.3 * R, 0, 0] }, { hy: 0.935, hips: [0, 0, 0], spine: [0.05, Math.sin(q) * 0.75, 0], chest: [0, Math.sin(q) * 0.3, 0], head: [0, -Math.sin(q) * 0.5, 0], ...arms([-1.2, 0, 1.1], [-1.2, 0, -1.1], [-1.7, 0, 0], [-1.7, 0, 0]), thighL: [-0.1, 0, 0.2], thighR: [-0.1, 0, -0.2], shinL: [0.18, 0, 0], shinR: [0.18, 0, 0] }, G); },
   quicando: (t) => { const a = Math.sin(t * 8.5), l = clamp(a), r = clamp(-a); return { hy: 0.925 + 0.02 * Math.abs(a), spine: [0.12, 0, 0], chest: [0.04, a * 0.06, 0], head: [0, -a * 0.04, 0], armL: [0.15 - r * 0.35, 0, 0.24], armR: [0.15 - l * 0.35, 0, -0.24], foreL: [-1.25, 0, 0], foreR: [-1.25, 0, 0], thighL: [-0.12 - l * 0.42, 0, 0.09], thighR: [-0.12 - r * 0.42, 0, -0.09], shinL: [0.24 + l * 0.75, 0, 0], shinR: [0.24 + r * 0.75, 0, 0] }; },
 };
-const CORRE = { normal: { f: 9.2, a: 1 }, curtos: { f: 17, a: 0.6 }, saltos: { f: 9.2, a: 0.95, up: 0.17 }, paradinha: { f: 9.2, a: 1, para: true } };
+const CORRE = { normal: { f: 9.2, a: 1 }, curtos: { f: 17, a: 0.6 }, saltos: { f: 9.2, a: 0.95, up: 0.17 }, paradinha: { f: 9.2, a: 1, para: true }, zigue: { f: 12, a: 0.9, zig: 0.34 }, giro: { f: 10, a: 0.85, gira: true } };
+// Ajuste fino da postura, depois da pose: braços cruzados com uma mão por baixo e outra por cima
+const DEPOIS = {
+  cruzados: (h) => { h.toPeito('L', [-0.045, 1.225, 0.205], [-1, 0.12, -0.35], [0, -0.1, -1], [0.42, 1.12, 0.12], 1); h.toPeito('R', [0.05, 1.27, 0.235], [1, 0.05, -0.42], [0, 0, -1], [-0.42, 1.14, 0.14], 1); h.dedos('L', 0.25, 0.3, 0.3, 0, 1); h.dedos('R', 0.25, 0.3, 0.3, 0, 1); },
+  respira: (h, t) => { h.olhos = 1; },
+};
 export const RUN = 0.62;    // duração da corrida até a bola
 // Cabeçada: t = 0 é o contato, no alto do salto
 const CAB_RUN = 0.95, TESTA = 1.66, PULO = (y) => Math.max(0.16, y - TESTA);
@@ -123,6 +135,8 @@ const CABECA = (a) => [
 export class Kicker {
   constructor(look, kit) { this.h = new Human(look, kit, 1); this.group = this.h.group; this.reset({ x: 0, z: 11 }, 'R'); }
   reset(ball, foot = 'R', yaw = 0) { this.ball = ball; this.foot = foot; this.yaw = yaw; this.pw = 1; this.mode = 'idle'; this.t = 0; this.cel = null; this.cab = this.yaw0 = null; }
+  // Cambalhota (flip) ou estrelinha (roll): gira o corpo inteiro em volta do quadril
+  vira() { const r = this.h.root, a = this.flip, b = this.roll || 0, p = 0.95 * this.h.scale; if (a) { r.rotation.x = a; r.position.set(0, (1 - Math.cos(a)) * p, -Math.sin(a) * p); } else if (b) { r.rotation.z = b; r.position.set(Math.sin(b) * p, (1 - Math.cos(b)) * p, 0); } }
   // Embaixadinhas (menu e vestiário). Devolve a posição da bola.
   juggle(clock, x, z, yaw) {
     const T = 0.82, k = (clock / T) % 1, alt = Math.floor(clock / T) % 2, g = alt ? 1 : -1, next = smooth((k - 0.6) / 0.4), volta = 1 - smooth(k / 0.3);
@@ -131,31 +145,31 @@ export class Kicker {
   // lado: 1 = bola no pé esquerdo, -1 = no direito. upL e upR: quanto cada pé está levantado, de 0 a 1
   embaixa(x, z, yaw, lado, by, upL, upR, sway) {
     const h = this.h, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx, side = lado * 0.11, bx = x + fx * 0.36 + rx * side, bz = z + fz * 0.36 + rz * side;
-    this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
+    this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.set(0, 0, 0); h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
     h.set({ hy: 0.93, hx: -sway * 0.7, spine: [0.1, 0, sway], chest: [0.1, sway, 0], head: [0.34, 0, 0], armL: [0.1, 0, 0.62 + sway], armR: [0.1, 0, -0.62 + sway], foreL: [-0.6, 0, 0], foreR: [-0.6, 0, 0], thighL: [-0.04, 0, 0.07], thighR: [-0.04, 0, -0.07], shinL: [0.12, 0, 0], shinR: [0.12, 0, 0] });
     for (const [s, gs] of [['L', 1], ['R', -1]]) { const up = s === 'L' ? upL : upR, px = x + rx * gs * 0.11 + fx * 0.3 * up, pz = z + rz * gs * 0.11 + fz * 0.3 * up; h.ik('leg', s, V(px, 0.09 + 0.2 * up, pz), V(px + fx * 2, 0.8, pz + fz * 2)); h.flat(s, yaw + gs * 0.12, 0.35 * up); }
     return { x: bx, y: by, z: bz };
   }
   // Vestiário: antebraços à frente do corpo, para ver munhequeira, braçadeira e manga
   showArms(clock, x, z, yaw) {
-    const h = this.h, b = Math.sin(clock * 1.6), r = Math.sin(clock * 0.9) * 0.12; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
+    const h = this.h, b = Math.sin(clock * 1.6), r = Math.sin(clock * 0.9) * 0.12; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.set(0, 0, 0); h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
     h.set({ ...idlePose(clock), head: [0.02, 0.1, 0], armL: [-0.12 + b * 0.015, 0, 0.42], armR: [-0.12 - b * 0.015, 0, -0.42], foreL: [-1.5 + r, 0, -0.12], foreR: [-1.5 - r, 0, 0.12], handL: [0, 0.5, 0], handR: [0, -0.5, 0] }); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2);
   }
   // Aba do escudo: parado de frente, braços ao lado do corpo
-  posa(clock, x, z, yaw) { const h = this.h; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true); h.set(idlePose(clock)); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2); }
+  posa(clock, x, z, yaw) { const h = this.h; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.set(0, 0, 0); h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true); h.set(idlePose(clock)); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2); }
   // Cabeçada. this.cab: { x, z } = direção do gol; de = { x, z } de onde vem a bola; this.ball = ponto do contato
   cabeceia(clock, t, mood) {
     const h = this.h, b = this.ball, c = this.cab, J = PULO(b.y), a = Math.sqrt(J / 4.905), frente = Math.atan2(c.x, c.z), olha = Math.atan2(c.de.x - b.x, c.de.z - b.z), para = t == null || t < -CAB_RUN; let s, y = 0, face = frente, pose;
     if (para) { s = -2.5; face = frente + wrap(olha - frente) * 0.62; pose = { ...idlePose(clock, b.x), hy: 0.92, spine: [0.12, 0, 0], thighL: [-0.22, 0, 0.13], thighR: [-0.12, 0, -0.13], shinL: [0.3, 0, 0], shinR: [0.26, 0, 0], foreL: [-0.9, 0, 0], foreR: [-0.9, 0, 0] }; }
     else if (t < -a) { const k = clamp((t + CAB_RUN) / (CAB_RUN - a)); s = lerp(-2.5, -0.72, Math.pow(k, 1.3)); face = frente + wrap(olha - frente) * 0.62 * (1 - smooth(k * 1.6)); pose = mixPose(runPose(k * 10.5, clamp(k * 5)), CABECA(a)[0][1], smooth((k - 0.72) / 0.28)); }
     else { s = t < 0 ? lerp(-0.72, -0.24, (t + a) / a) : -0.24 + 1.5 * Math.min(t, a) + 0.35 * smooth((t - a) / 0.4); y = Math.max(0, J - 4.905 * t * t); pose = track(CABECA(a), t); }
-    let px = b.x + c.x * s, pz = b.z + c.z * s; this.flip = 0; if (mood && t > a + 0.15) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); y = m.y || 0; px += c.x * (m.f || 0); pz += c.z * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; }
-    this.group.position.set(px, y, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.x = 0; if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, (1 - Math.cos(this.flip)) * 0.95 * h.scale, -Math.sin(this.flip) * 0.95 * h.scale); }
+    let px = b.x + c.x * s, pz = b.z + c.z * s; this.flip = this.roll = 0; if (mood && t > a + 0.15) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); y = m.y || 0; px += c.x * (m.f || 0); pz += c.z * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; this.roll = m.roll || 0; if (m.lado) { px += Math.cos(face) * m.lado; pz -= Math.sin(face) * m.lado; } }
+    this.group.position.set(px, y, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.set(0, 0, 0); this.vira();
     this.group.updateMatrixWorld(true); h.set(pose); if (mood && t > a + 0.15) MOODS[mood.id].after?.(h, mood.t); if (para) { h.flat('L', face + 0.25); h.flat('R', face - 0.25); }
   }
   // Festa: comemora parado num ponto do palco, de frente para onde aponta yaw
   festeja(clock, x, y, z, yaw, mood) {
-    const h = this.h, m = MOODS[mood.id](mood.t, clock), j = mood.pulo ? Math.abs(Math.sin(mood.t * 5.2)) : 0; this.cab = null; this.flip = 0; this.group.position.set(x, y + (m.y || 0) + j * 0.2, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.x = 0; h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
+    const h = this.h, m = MOODS[mood.id](mood.t, clock), j = mood.pulo ? Math.abs(Math.sin(mood.t * 5.2)) : 0; this.cab = null; this.flip = 0; this.group.position.set(x, y + (m.y || 0) + j * 0.2, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.set(0, 0, 0); h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true);
     h.set(mood.pulo ? { ...m.p, thighL: [-0.1 - (1 - j) * 0.35, 0, 0.1], thighR: [-0.1 - (1 - j) * 0.35, 0, -0.1], shinL: [0.2 + (1 - j) * 0.6, 0, 0], shinR: [0.2 + (1 - j) * 0.6, 0, 0] } : m.p);
     if (mood.id === 'taca') { // as mãos seguram os dois lados da taça
       const c = Math.cos(yaw), s = Math.sin(yaw), at = (r, f, yy) => V(x + c * r + s * f, yy, z - s * r + c * f), up = clamp((mood.t - 0.5) / 0.7), f = lerp(0.36, 0.14, up); for (const [l, g] of [['L', 1], ['R', -1]]) { h.ik('arm', l, at(g * 0.13, f, mood.y), at(g * 0.75, 0.25 - up * 0.1, y + lerp(0.9, 1.75, up))); }
@@ -167,21 +181,23 @@ export class Kicker {
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;         // frente e direita do batedor
     const at = (f, r) => ({ x: b.x + fx * f + rx * r * s, z: b.z + fz * f + rz * r * s });
     const c0 = this.yaw0 == null ? at(-2.35, -1.5) : { x: b.x - Math.sin(this.yaw0) * 2.35 - Math.cos(this.yaw0) * 1.5 * s, z: b.z + Math.cos(this.yaw0) * 2.35 - Math.sin(this.yaw0) * 1.5 * s }, c1 = at(-0.3, -0.2), c2 = at(0.35, -0.12);
-    const parado = STANCE[this.stance] || hipsPose, C = CORRE[this.corrida] || CORRE.normal; let px, pz, face, pose, plant = 0, gy = 0, solto = false;
-    if (t == null || t < -RUN) { px = c0.x; pz = c0.z; face = Math.atan2(b.x - px, b.z - pz); pose = parado(clock); solto = this.stance === 'aberta' || this.stance === 'quicando'; }
+    const parado = STANCE[this.stance] || hipsPose, C = CORRE[this.corrida] || CORRE.normal; let px, pz, face, pose, plant = 0, gy = 0, solto = false, espera = false;
+    if (t == null || t < -RUN) { px = c0.x; pz = c0.z; face = Math.atan2(b.x - px, b.z - pz); pose = parado(clock); solto = ['aberta', 'quicando', 'aquece'].includes(this.stance); espera = true; }
     else if (t < 0) {
       const k0 = 1 + t / RUN, k = C.para ? (k0 < 0.34 ? k0 * 1.35 : k0 < 0.56 ? 0.459 + (k0 - 0.34) * 0.12 : lerp(0.4854, 1, Math.pow((k0 - 0.56) / 0.44, 0.9))) : k0, e = Math.pow(k, 1.35); px = lerp(c0.x, c1.x, e); pz = lerp(c0.z, c1.z, e);
       const a = Math.atan2(b.x - c0.x, b.z - c0.z), g = Math.atan2(fx, fz); face = a + wrap(g - a) * smooth(k * 1.2 - 0.35);
+      if (C.zig) { const l = C.zig * Math.sin(k * Math.PI * 3) * (1 - smooth((k - 0.7) / 0.3)); px += Math.cos(a) * l; pz -= Math.sin(a) * l; face += Math.cos(k * Math.PI * 3) * 0.6 * (1 - smooth((k - 0.55) / 0.3)) * smooth(k * 6); }
+      if (C.gira) face -= Math.PI * 2 * smooth((k - 0.1) / 0.5) * (k < 0.6 ? 1 : 0);
       const run = runPose(k * C.f + 1.2, clamp(k * 4) * C.a); if (C.up) gy = C.up * Math.abs(Math.sin(k * 7)) * smooth((0.72 - k) / 0.15); pose = mixPose(run, track(KICK(this.pw), t), smooth((t + 0.26) / 0.12)); if (k < 0.12) pose = mixPose(parado(clock), pose, k / 0.12);
       plant = smooth((t + 0.16) / 0.06);
     } else {
       const e = smooth(t / 0.5); px = lerp(c1.x, c2.x, e); pz = lerp(c1.z, c2.z, e); face = Math.atan2(fx, fz); pose = track(KICK(this.pw), t); plant = 1 - smooth((t - 0.12) / 0.12);
     }
-    if (mood && t > 0.5) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); gy = m.y || 0; px += fx * (m.f || 0); pz += fz * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; } else this.flip = 0;
+    if (mood && t > 0.5) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); gy = m.y || 0; px += fx * (m.f || 0); pz += fz * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; this.roll = m.roll || 0; if (m.lado) { px += Math.cos(face) * m.lado; pz -= Math.sin(face) * m.lado; } } else this.flip = this.roll = 0;
     if (s < 0) pose = swap(pose);
-    this.group.position.set(px, gy, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.x = 0;
-    if (this.flip) { h.root.rotation.x = this.flip; h.root.position.set(0, (1 - Math.cos(this.flip)) * 0.95 * h.scale, -Math.sin(this.flip) * 0.95 * h.scale); }
-    this.group.updateMatrixWorld(true); h.set(pose);
+    this.group.position.set(px, gy, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.set(0, 0, 0);
+    this.vira();
+    this.group.updateMatrixWorld(true); h.set(pose); if (espera) DEPOIS[this.stance]?.(h, clock);
     if (mood && t > 0.5) MOODS[mood.id].after?.(h, mood.t);
     const K = this.foot, O = K === 'R' ? 'L' : 'R';
     if (plant > 0) { const q = at(-0.05, -0.25); h.ik('leg', O, V(q.x, 0.085, q.z), V(q.x + fx, 0.6, q.z + fz), plant); h.flat(O, face); }
@@ -207,11 +223,11 @@ export const MOODS = {
 MOODS.protesto = (t) => { const b = Math.sin(t * 1.7), k = smooth(t / 0.7), r = runPose(t * 9, 0.6); return { p: mixPose(r, { hy: 0.945 + b * 0.002, spine: [-0.02 + b * 0.008, 0, 0], chest: [-0.04 + b * 0.01, 0, 0], head: [-0.06, 0, 0], armL: [0.05, 0, 0.3], armR: [0.05, 0, -0.3], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0], thighL: [-0.03, 0, 0.13], thighR: [-0.03, 0, -0.13], shinL: [0.06, 0, 0], shinR: [0.06, 0, 0] }, k), f: 1.1 * (1 - Math.exp(-3 * t)), turn: 0 }; };
 MOODS.protesto.after = (h, t) => {
   const a = smooth((t - 0.3) / 0.4), b = smooth((t - 0.55) / 0.45);
-  h.olhos = clamp((t - 0.7) / 0.35); if (a > 0) h.dedos('L', 0, 0, 0, 0.55, a);   // fecha os olhos quando a mão chega
-  if (a > 0) h.toHead('L', [0.08, 0.02, 0.127], [-1, 0.16, 0.02], [-0.12, 0, -1], [0.55, -0.45, 0.2], a);
+  h.olhos = clamp((t - 0.7) / 0.35); if (a > 0) h.dedos('L', 0.07, 0.05, 0.08, -0.12, a, 0.42);   // fecha os olhos quando a mão chega
+  if (a > 0) h.toHead('L', [0.078, -0.012, 0.142], [-1, 0.62, 0.0], [-0.12, 0, -1], [0.5, -0.5, 0.22], a);   // na diagonal, tapando boca e nariz, com o polegar subindo ao lado do nariz
   if (b > 0) {
-    h.toHead('R', [-0.25, 0.09, 0.052], [1, 0.06, -0.06], [0, 0, -1], [-0.6, -0.35, 0.12], b);
-    h.dedos('R', 0, 0, 1, -0.75, b);   // cano de dois dedos, polegar para cima
+    h.toHead('R', [-0.243, 0.076, 0.07], [1, 0.16, -0.14], [0, 0, -1], [-0.55, -0.42, 0.16], b);
+    h.dedos('R', 0, 0.03, 0.72, -0.42, b);   // cano de dois dedos, polegar para cima
   }
 };
 
@@ -228,6 +244,49 @@ MOODS.giro = (t) => { // corre, salta girando e cai de peito aberto
 MOODS.medita = (t) => { const k = smooth((t - 0.2) / 0.6), b = Math.sin(t * 1.5); return { p: mixPose(runPose(t * 8, 0.4), { hy: 0.2, spine: [-0.04 + b * 0.012, 0, 0], chest: [b * 0.012, 0, 0], head: [0.06, 0, 0], ...arms([-0.55, 0, 0.42], [-0.55, 0, -0.42], [-0.62, 0, -0.1], [-0.62, 0, 0.1]), thighL: [-1.42, 0.95, 0.35], thighR: [-1.42, -0.95, -0.35], shinL: [2.25, 0, 0], shinR: [2.25, 0, 0], footL: [0.5, 0, 0], footR: [0.5, 0, 0] }, k), f: 0.5 * k, turn: 0 }; };
 MOODS.peixinho = (t) => { // mergulha e desliza de barriga
   const a = clamp((t - 0.45) / 0.4), v = smooth(a), d = Math.max(0, t - 0.7); return { p: mixPose(runPose(t * 10, 0.9), { hy: 0.95, spine: [-0.3 * v, 0, 0], chest: [-0.2 * v, 0, 0], head: [-0.75 * v, 0, 0], ...arms([-2.75, 0, 0.32], [-2.75, 0, -0.32], [-0.12, 0, 0], [-0.12, 0, 0]), thighL: [0.12, 0, 0.12], thighR: [0.12, 0, -0.12], shinL: [0.3 + 0.2 * Math.sin(t * 9) * v, 0, 0], shinR: [0.3 - 0.2 * Math.sin(t * 9) * v, 0, 0], footL: [0.8, 0, 0], footR: [0.8, 0, 0] }, smooth((t - 0.2) / 0.3)), y: Math.sin(a * Math.PI) * 0.28 - 0.79 * v, flip: 1.5 * v, f: Math.min(t, 0.8) * 2 + 1.6 * (1 - Math.exp(-1.7 * d)), turn: 0 };
+};
+
+// ───── comemorações com gesto ─────
+const firme = { hy: 0.946, thighL: [-0.03, 0, 0.12], thighR: [-0.03, 0, -0.12], shinL: [0.06, 0, 0], shinR: [0.06, 0, 0] }, freia = (v, k = 3) => (t) => v * (1 - Math.exp(-k * t)), LADO = (t, q) => Math.sin(t * q);
+// corre um pouco, freia e entra na pose
+const para = (q, pose, f = 1.2) => (t) => { const k = smooth(t / q); return { p: mixPose(runPose(t * 9, 0.7), { ...firme, ...pose(t) }, k), f: freia(f)(t), turn: 0 }; };
+const surge = (t, a, d = 0.4) => smooth((t - a) / d);
+MOODS.ceu = para(0.6, (t) => { const b = LADO(t, 1.8) * 0.03; return { spine: [-0.06, 0, 0], chest: [-0.12 + b, 0, 0], head: [-0.42 + b, 0, 0], ...arms([-2.75, 0, 0.3 + b], [-2.75, 0, -0.3 - b], [-0.1, 0, 0], [-0.1, 0, 0]) }; });
+MOODS.ceu.after = (h, t) => { const b = surge(t, 0.35); h.olhos = surge(t, 1.1, 0.5) * (1 - surge(t, 2.5, 0.3)); for (const s of ['L', 'R']) h.dedos(s, 0, 1, 1, 0.5, b); };
+MOODS.escudo = para(0.5, (t) => { const b = Math.abs(LADO(t, 7)); return { hy: 0.94, spine: [0.02, 0.1, 0], chest: [-0.1 - b * 0.03, 0.05, 0], head: [-0.16, 0.1 + LADO(t, 1.4) * 0.2, 0], ...arms([-1.15, 0, 0.75 + LADO(t, 1.4) * 0.12], [0, 0, -0.3], [-0.15, 0, 0], [-0.5, 0, 0]) }; }, 1.6);
+MOODS.escudo.after = (h, t) => { const w = surge(t, 0.3, 0.3), b = Math.max(0, LADO(t, 7)) ** 0.7; if (w <= 0) return; h.toPeito('R', [-0.03 - b * 0.05, 1.33, 0.165 + b * 0.13], [1, 0.28, -0.12], [0, 0, -1], [-0.5, 1.12, 0.22], w); h.dedos('R', 0.12, 0.12, 0.12, 0.1, w); h.dedos('L', 0, 1, 1, 0.4, w); };
+MOODS.orelha = para(0.55, (t) => { const g = LADO(t, 1.3); return { spine: [0.1, g * 0.22, 0.03], chest: [0.06, g * 0.16, 0], head: [0.02, g * 0.3 - 0.12, 0.16], ...arms([0.3, 0, 0.7], [0, 0, -0.4], [-1.0, 0, -1.25], [-0.6, 0, 0]) }; });
+MOODS.orelha.after = (h, t) => { const w = surge(t, 0.35); if (w <= 0) return; h.toHead('R', [-0.135, -0.055, 0.012], [-0.12, 1, 0.02], [0.25, 0, 1], [-0.62, -0.3, 0.1], w); h.dedos('R', 0.18, 0.2, 0.22, 0.15, w); };
+MOODS.continencia = (t) => { const k = smooth(t / 0.5), b = LADO(t, 1.6) * 0.01, d = t > 0.6 ? Math.exp(-(t - 0.6) * 7) * Math.sin(clamp((t - 0.6) * 5) * Math.PI) : 0; return { p: mixPose(runPose(t * 9, 0.7), { hy: 0.952 - d * 0.05, spine: [-0.04, 0, 0], chest: [-0.12 + b, 0, 0], head: [-0.05, 0, 0], ...arms([0.02, 0, 0.09], [0, 0, -0.5], [-0.04, 0, 0], [-1, 0, 0]), thighL: [0, 0, 0.03], thighR: [0, 0, -0.03], shinL: [0.01, 0, 0], shinR: [0.01, 0, 0], footL: [0, 0.25, 0], footR: [0, -0.25, 0] }, k), f: freia(1.1)(t), turn: 0 }; };
+MOODS.continencia.after = (h, t) => { const w = surge(t, 0.55, 0.22) * (1 - surge(t, 3.6, 0.2)); if (w > 0) { h.toHead('R', [-0.222, 0.125, 0.11], [1, 0.3, -0.16], [0, -1, 0.25], [-0.62, 0.02, 0.05], w); h.dedos('R', 0, 0, 0, 0.12, w); } };
+MOODS.coracao = para(0.55, (t) => { const b = LADO(t, 5) * 0.5 + 0.5, g = LADO(t, 1.5); return { spine: [-0.02, 0, g * 0.06], chest: [-0.05 - b * 0.03, 0, g * 0.04], head: [0, 0, -g * 0.1], ...arms([-0.7, 0, 0.3], [-0.7, 0, -0.3], [-1, 0, 0], [-1, 0, 0]) }; });
+MOODS.coracao.after = (h, t) => { const w = surge(t, 0.3), z = 0.36 + 0.035 * Math.max(0, LADO(t, 5)), y = 1.315; if (w <= 0) return; for (const [s, g] of [['L', 1], ['R', -1]]) { h.toPeito(s, [g * 0.088, y, z], [-g * 0.22, 1, 0.02], [-g * 0.8, -0.2, 0.05], [g * 0.55, 1.05, 0.1], w); h.dedos(s, 0.52, 0.54, 0.57, -0.9, w); } };
+MOODS.frio = para(0.5, (t) => { const v = LADO(t, 46) * 0.018, k = Math.abs(LADO(t, 5)) * 0.04; return { hy: 0.925 + v * 0.3, hips: [0, v, 0], spine: [0.14 + k, v * 1.5, 0], chest: [0.12, v, 0], head: [0.1, v * 2 + LADO(t, 1.5) * 0.25, v], ...arms([-0.6, 0, 0.1], [-0.6, 0, -0.1], [-1.5, 0, 0], [-1.5, 0, 0]), thighL: [-0.16, 0, 0.03], thighR: [-0.16, 0, -0.03], shinL: [0.3 + v, 0, 0], shinR: [0.3 - v, 0, 0] }; });
+MOODS.frio.after = (h, t) => { const w = surge(t, 0.3, 0.35), e = LADO(t, 9) * 0.045; if (w <= 0) return; h.toPeito('L', [-0.075, 1.26 + e, 0.225], [-0.95, 0.42, -0.2], [-0.2, 0, -1], [0.4, 1.1, 0.24], w); h.toPeito('R', [0.105, 1.3 - e, 0.235], [0.9, 0.42, -0.5], [0.2, 0, -1], [-0.4, 1.12, 0.26], w); for (const s of ['L', 'R']) h.dedos(s, 0.22, 0.24, 0.26, 0, w); };
+MOODS.mascara = para(0.55, (t) => ({ spine: [-0.03, 0, 0], chest: [-0.08, 0, 0], head: [-0.06, LADO(t, 1.2) * 0.2, 0], ...arms([0.35, 0, 0.72], [0, 0, -0.3], [-1.0, 0, -1.25], [-0.5, 0, 0]) }));
+MOODS.mascara.after = (h, t) => { const w = surge(t, 0.35); if (w <= 0) return; h.toHead('R', [-0.118, 0.045, 0.118], [1, 0.1, 0.1], [0.1, 0, -1], [-0.6, -0.4, 0.18], w); h.dedos('R', 0.14, 1, 1, -0.95, w); };
+MOODS.dab = (t) => { const c = Math.floor(clamp((t - 0.35) / 1.15, 0, 99)) % 2 ? -1 : 1, q = t < 0.35 ? 0 : (t - 0.35) % 1.15, k = smooth(q / 0.14) * (1 - smooth((q - 0.95) / 0.2)), r = smooth(t / 0.35), A = { hy: 0.915, hips: [0, 0, 0], spine: [0.16, 0.12, 0.2], chest: [0.12, 0.1, 0.12], head: [0.42, 0.42, 0.12], armL: [-0.35, 0, 2.0], armR: [-1.95, 0, 0.35], foreL: [-0.03, 0, 0], foreR: [-0.95, 0, 0.85], thighL: [-0.24, 0, 0.26], thighR: [-0.12, 0, -0.26], shinL: [0.42, 0, 0], shinR: [0.2, 0, 0] }; return { p: mixPose(mixPose(runPose(t * 9, 0.6), { ...idlePose(t), hy: 0.935, ...arms([-0.3, 0, 0.35], [-0.3, 0, -0.35], [-1.2, 0, 0], [-1.2, 0, 0]) }, r), c > 0 ? A : swap(A), k), f: freia(1)(t), turn: 0 }; };
+MOODS.arqueiro = (t) => { const k = smooth(t / 0.55), c = t < 0.6 ? 0 : (t - 0.6) % 1.7, rec = c > 1.05 ? Math.exp(-(c - 1.05) * 6) : 0; return { p: mixPose(runPose(t * 9, 0.7), { ...firme, hy: 0.93, hips: [0, -0.55, 0], spine: [-0.04, -0.4, 0], chest: [-0.06 - rec * 0.08, -0.38, 0], head: [-0.12, 1.24, 0], ...arms([-0.12, 0, 1.92 - rec * 0.1], [-0.6, 0, -0.5], [-0.02, 0, 0], [-1.5, 0, 0]), thighL: [-0.16, 0, 0.3], thighR: [0.1, 0, -0.3], shinL: [0.2, 0, 0], shinR: [0.12, 0, 0] }, k), f: freia(1.2)(t), turn: 0 }; };
+MOODS.arqueiro.after = (h, t) => { const w = surge(t, 0.3, 0.3); if (w <= 0) return; const c = t < 0.6 ? 0 : (t - 0.6) % 1.7, puxa = smooth((c - 0.12) / 0.6) * (c < 1.05 ? 1 : 0), solta = c >= 1.05 ? smooth((c - 1.05) / 0.07) * (1 - smooth((c - 1.35) / 0.3)) : 0, x = lerp(0.27, -0.13, puxa) - 0.52 * solta; h.toPeito('R', [x, 1.52 - 0.09 * solta + 0.05 * (1 - puxa) * (1 - solta), 0.1 - 0.02 * solta], [1, 0.12, 0.05], [0, 0, -1], [-0.6, 1.48, -0.1], w); h.dedos('R', solta ? 0 : 0.75, solta ? 0 : 0.75, solta ? 0.1 : 1, 0, w); h.dedos('L', 1, 1, 1, 0, w); };
+const ROBO = [ // braços em ângulo reto, um tranco de cada vez
+  { ...arms([-0.1, 0, 0.2], [-0.1, 0, -0.2], [-1.57, 0, 0], [-1.57, 0, 0]) }, { spine: [0, 0.4, 0], head: [0, 0.4, 0], ...arms([-1.57, 0, 0.1], [-0.1, 0, -0.2], [0, 0, 0], [-1.57, 0, 0]) },
+  { spine: [0, 0.4, 0], head: [0, -0.5, 0], ...arms([0, 0, 1.57], [0, 0, -1.57], [-1.57, 1.57, 0], [-1.57, 1.57, 0]) }, { spine: [0.1, -0.4, 0], head: [0.2, -0.3, 0], ...arms([0, 0, 1.57], [0, 0, -1.57], [-1.57, 0, 0], [1.57 - 3.14, 0, 0]), hy: 0.9, thighL: [-0.35, 0, 0.14], thighR: [-0.35, 0, -0.14], shinL: [0.68, 0, 0], shinR: [0.68, 0, 0] },
+  { spine: [0, -0.4, 0], head: [0, 0.35, 0.25], ...arms([-0.1, 0, 0.2], [-1.57, 0, -0.1], [-1.57, 0, 0], [0, 0, 0]) }, { spine: [0.35, 0, 0], head: [-0.2, 0, 0], ...arms([-0.45, 0, 0.55], [-0.45, 0, -0.55], [-0.1, 0, 0], [-0.1, 0, 0]) },
+].map((p) => ({ ...firme, ...p }));
+MOODS.robo = (t) => { const u = Math.max(0, t - 0.4) / 0.42, i = Math.floor(u), q = clamp((u - i) * 3.2), k = smooth(q) + 0.09 * Math.sin(q * Math.PI) * (q < 1 ? 1 : 0), n = ROBO.length; return { p: mixPose(runPose(t * 9, 0.7), mixPose(ROBO[(i + n - 1) % n], ROBO[i % n], k), smooth(t / 0.4)), f: freia(0.9)(t), turn: 0 }; };
+MOODS.passinho = (t) => { // pés cruzando rápido, um puxa o outro
+  const q = t * 11, a = Math.sin(q), c = Math.cos(q), g = LADO(t, 2.1); return { p: mixPose(runPose(t * 9, 0.7), { hy: 0.885 + 0.025 * Math.abs(c), hips: [0, a * 0.42, a * 0.05], spine: [0.12, -a * 0.36, -a * 0.05], chest: [0.02, -a * 0.12, 0], head: [-0.02, a * 0.05 + g * 0.2, 0], ...arms([-0.45 + a * 0.35, 0, 0.55 + 0.18 * c], [-0.45 - a * 0.35, 0, -0.55 + 0.18 * c], [-1.15, 0, -0.3], [-1.15, 0, 0.3]), thighL: [-0.42 - 0.3 * clamp(c), 0, 0.06 + 0.27 * a], thighR: [-0.42 - 0.3 * clamp(-c), 0, -0.06 + 0.27 * a], shinL: [0.78 + 0.62 * clamp(c), 0, 0], shinR: [0.78 + 0.62 * clamp(-c), 0, 0], footL: [-0.3, 0.25 * a, 0], footR: [-0.3, 0.25 * a, 0], punho: 0.35 }, smooth(t / 0.4)), f: freia(0.8)(t), lado: g * 0.45, turn: 0 };
+};
+MOODS.lua = (t) => { // desliza de costas: um pé na ponta, o outro arrasta inteiro no chão
+  const q = Math.max(0, t - 0.5) / 0.52, i = Math.floor(q), e = smooth((q - i) * 1.15), S = (x) => (i % 2 ? 1 - x : x), l = S(e), D = Math.min(q, 6), g = LADO(t, 3.8); return { p: mixPose(runPose(t * 9, 0.7), { hy: 0.93, spine: [0.14, 0, 0], chest: [0.06, g * 0.08, 0], head: [0.05 - 0.1 * e, 0, 0], ...arms([0.2 - 0.45 * (l - 0.5), 0, 0.22], [0.2 + 0.45 * (l - 0.5), 0, -0.22], [-0.5, 0, 0], [-0.5, 0, 0]), punho: 0.4, thighL: [0, 0, 0.05], thighR: [0, 0, -0.05] }, smooth(t / 0.45)), f: Math.min(t, 0.5) * 1.8 - D * 0.3, spin: Math.PI / 2 * smooth((t - 0.1) / 0.4), turn: 0, pes: t > 0.5 ? [l, i % 2] : null, lado: 0 };
+};
+MOODS.lua.after = (h, t) => { // o quadril recua 0,3 por passo; o pé inteiro escorrega e o da ponta fica
+  const w = surge(t, 0.35, 0.25); if (w <= 0) return; const q = Math.max(0, t - 0.5) / 0.52, i = Math.floor(q), e = smooth((q - i) * 1.15), g = h.group, yaw = g.rotation.y, L = (x, y, z) => g.localToWorld(V(x, y, z)); for (const [s, k] of [['L', 1], ['R', -1]]) { const ponta = (i % 2 === 0) === (s === 'R'), z = ponta ? lerp(-0.2, 0.2, e) : lerp(0.2, -0.2, e), up = ponta ? 1 - e * 0.85 : smooth((e - 0.85) / 0.15) * 0.15; h.ik('leg', s, L(k * 0.095, 0.085 + 0.095 * up, z), L(k * 0.12, 0.5, z + 1.4), w); h.flat(s, yaw + k * 0.08, 0.75 * up); }
+};
+MOODS.flexao = (t) => { const v = smooth((t - 0.35) / 0.45), n = Math.max(0, t - 0.95), b = 0.5 - 0.5 * Math.cos(n * 5.2), D = v * (n > 0 ? b : 0); return { p: mixPose(runPose(t * 10, 0.8), { hy: 0.95, spine: [-0.05, 0, 0], chest: [-0.06, 0, 0], head: [-0.42, 0, 0], ...arms([-1.5, 0, 0.3], [-1.5, 0, -0.3], [-0.05, 0, 0], [-0.05, 0, 0]), thighL: [0.02, 0, 0.05], thighR: [0.02, 0, -0.05], shinL: [0.02, 0, 0], shinR: [0.02, 0, 0], footL: [0.1, 0, 0], footR: [0.1, 0, 0] }, smooth((t - 0.2) / 0.35)), y: Math.sin(clamp((t - 0.35) / 0.45) * Math.PI) * 0.12 - (0.52 + 0.17 * D) * v, flip: (1.24 + 0.17 * D) * v, f: Math.min(t, 0.7) * 1.6, turn: 0 }; };
+MOODS.flexao.after = (h, t) => { const w = surge(t, 0.5, 0.25); if (w <= 0) return; const g = h.group, y0 = -g.position.y, c = h.bones.chest.getWorldPosition(V(0, 0, 0)); g.worldToLocal(c); for (const [s, k] of [['L', 1], ['R', -1]]) { h.ik('wrist', s, g.localToWorld(V(k * 0.25, y0 + 0.055, c.z + 0.16)), g.localToWorld(V(k * 0.75, y0 + 0.5, c.z - 0.5)), w); const m = h.bones['hand' + s]; m.parent.getWorldQuaternion(Q).invert(); E.set(-1.5, g.rotation.y, 0, 'YXZ'); Q2.setFromEuler(E); m.quaternion.slerp(Q.multiply(Q2), w); m.updateWorldMatrix(false, true); } };
+MOODS.estrelinha = (t) => { // duas estrelinhas de lado e braços abertos
+  const T1 = 0.95, u = clamp((t - 0.45) / T1, 0, 2), a = u % 1, k = u > 0 && u < 2 ? 1 : 0, r = u * Math.PI * 2, inv = Math.sin(a * Math.PI) ** 2 * k, fim = smooth((t - 0.45 - 2 * T1) / 0.25), ab = smooth((t - 0.2) / 0.25) * (1 - fim), P = { hy: 0.95, spine: [0, 0, 0], chest: [-0.06 * fim, 0, 0], head: [-0.25 * inv - 0.15 * fim, 0, 0], ...arms([0, 0, lerp(1.6, 2.75, ab)], [0, 0, -lerp(1.6, 2.75, ab)], [-0.03, 0, 0], [-0.03, 0, 0]), thighL: [0, 0, 0.12 + 0.62 * inv + 0.25 * ab], thighR: [0, 0, -0.12 - 0.62 * inv - 0.25 * ab], shinL: [0.04, 0, 0], shinR: [0.04, 0, 0], footL: [0.5 * inv, 0, 0], footR: [0.5 * inv, 0, 0] }; return { p: mixPose(runPose(t * 9, 0.7), P, smooth(t / 0.3)), y: 0.14 * inv - 0.045 * ab * (1 - inv), roll: k ? -r : 0, lado: 1.45 * u - 1.45 * smooth(t / 0.45), f: freia(0.8)(t), turn: 0 };
 };
 
 MOODS.taca = (t) => { const k = smooth((t - 0.5) / 0.7), b = Math.sin(t * 7) * (t > 1.3 ? 1 : 0); return { p: { hy: 0.945 + b * 0.008, spine: [-0.05 * k, b * 0.02, 0], chest: [-0.1 * k, 0, 0], head: [0.12 - 0.42 * k, 0, 0], armL: [-0.6, 0, 0.3], armR: [-0.6, 0, -0.3], foreL: [-1, 0, 0], foreR: [-1, 0, 0], thighL: [-0.05, 0, 0.14], thighR: [-0.05, 0, -0.14], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }, turn: 0 }; };

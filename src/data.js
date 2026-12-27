@@ -19,6 +19,8 @@ export const CUP = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'
 export const SKINS = ['#f3cfb3', '#e0ac85', '#c48a5f', '#96613c', '#6b4228', '#452a1b'];
 export const EYEC = ['#2c180c', '#5a3a1e', '#8a5a24', '#6d7a3a', '#3d7a55', '#5b7d8f', '#2f6fb0', '#7a8088'];
 export const HAIRC = ['#17100d', '#3a2114', '#6b3d1e', '#b07a3a', '#e6c66e', '#b9b7b2', '#c43a2b', '#2e6bd6', '#e85aa0', '#2fae62'];
+// tinta de cabelo: platinado e cores vivas primeiro
+export const TINTAC = ['#efe3c0', '#e6c66e', '#d98a32', '#d8342c', '#ff5fa2', '#8a3fd1', '#2f7bff', '#19c3cf', '#39c26a', '#c6f032', '#ffffff', '#17100d'];
 export const COLORS = ['#ffd21f', '#ff8a1f', '#e8402f', '#a3152f', '#ff6fa8', '#7a2bbd', '#1d3fc4', '#1c86d1', '#19b3c4', '#0f8a56', '#7bc62d', '#ffffff', '#c9ced6', '#5b6b78', '#17171c', '#7a4a24'];
 
 const SEMANA = 'Complete as missões da semana';
@@ -28,11 +30,11 @@ export const SHOP = {
   face: [{ id: 'oval', name: 'Oval', price: 0 }, { id: 'quad', name: 'Quadrado', price: 0 }, { id: 'redondo', name: 'Redondo', price: 0 }, { id: 'comprido', name: 'Comprido', price: 0 }, { id: 'triangulo', name: 'Queixo fino', price: 0 }],
   nose: [{ id: 'medio', name: 'Médio', price: 0 }, { id: 'fino', name: 'Fino', price: 0 }, { id: 'largo', name: 'Largo', price: 0 }, { id: 'arrebitado', name: 'Arrebitado', price: 0 }, { id: 'adunco', name: 'Osso alto', price: 0 }],
   mouth: [{ id: 'fino', name: 'Finos', price: 0 }, { id: 'medio', name: 'Médios', price: 0 }, { id: 'cheio', name: 'Cheios', price: 0 }],
-  brow: [{ id: 'normal', name: 'Normal', price: 0 }, { id: 'fina', name: 'Fina', price: 0 }, { id: 'grossa', name: 'Grossa', price: 0 }, { id: 'risco', name: 'Com risco', price: 0 }],
+  brow: [{ id: 'normal', name: 'Normal', price: 0 }, { id: 'fina', name: 'Fina', price: 0 }, { id: 'grossa', name: 'Grossa', price: 0 }, { id: 'reta', name: 'Reta', price: 0 }, { id: 'arqueada', name: 'Arqueada', price: 0 }, { id: 'curta', name: 'Curta', price: 0 }, { id: 'unida', name: 'Emendada', price: 0 }, { id: 'risco', name: 'Um risco', price: 0 }, { id: 'risco2', name: 'Dois riscos', price: 0 }, { id: 'risco3', name: 'Três riscos', price: 0 }, { id: 'riscoD', name: 'Risco nas duas', price: 0 }, { id: 'falha', name: 'Falha', price: 0 }],
   size: [{ id: 'baixo', name: '1,64 m', price: 0, k: 0.93 }, { id: 'mbaixo', name: '1,70 m', price: 0, k: 0.965 }, { id: 'medio', name: '1,76 m', price: 0, k: 1 }, { id: 'malto', name: '1,83 m', price: 0, k: 1.04 }, { id: 'alto', name: '1,90 m', price: 0, k: 1.08 }],
   build: [{ id: 'magro', name: 'Magro', price: 0 }, { id: 'medio', name: 'Médio', price: 0 }, { id: 'forte', name: 'Forte', price: 0 }, { id: 'robusto', name: 'Robusto', price: 0 }],
-  stance: [{ id: 'cintura', name: 'Mãos na cintura', price: 0 }, { id: 'relaxada', name: 'Relaxada', price: 0 }, { id: 'quicando', name: 'Quicando', price: 200 }, { id: 'aberta', name: 'Pernas abertas', price: 350 }],
-  corrida: [{ id: 'normal', name: 'Direta', price: 0 }, { id: 'curtos', name: 'Passos curtos', price: 150 }, { id: 'saltos', name: 'Saltitante', price: 300 }, { id: 'paradinha', name: 'Paradinha', price: 500 }],
+  stance: [{ id: 'cintura', name: 'Mãos na cintura', price: 0 }, { id: 'relaxada', name: 'Relaxada', price: 0 }, { id: 'quicando', name: 'Quicando', price: 200 }, { id: 'aberta', name: 'Pernas abertas', price: 350 }, { id: 'cruzados', name: 'Braços cruzados', price: 150 }, { id: 'respira', name: 'Respira fundo', price: 200 }, { id: 'aquece', name: 'Aquecendo', price: 250 }],
+  corrida: [{ id: 'normal', name: 'Direta', price: 0 }, { id: 'curtos', name: 'Passos curtos', price: 150 }, { id: 'saltos', name: 'Saltitante', price: 300 }, { id: 'paradinha', name: 'Paradinha', price: 500 }, { id: 'zigue', name: 'Zigue-zague', price: 400 }, { id: 'giro', name: 'Com giro', price: 700, level: 3 }],
   tat: [{ id: 'none', name: 'Nenhuma', price: 0 }, { id: 'nome', name: 'Nome e número', price: 150 }, { id: 'estrelas', name: 'Estrelas', price: 200 }, { id: 'tribal', name: 'Tribal', price: 300 }, { id: 'ondas', name: 'Ondas', price: 400 }, { id: 'geometrica', name: 'Mandala', price: 500 }, { id: 'flores', name: 'Rosas', price: 600 }],
   ear: [{ id: 'none', name: 'Nenhum', price: 0 }, { id: 'brilhante', name: 'Brilhante', price: 150 }, { id: 'argola', name: 'Argola', price: 150 }],
   // uniforme e escudo
@@ -55,17 +57,36 @@ export const SHOP = {
     { id: 'relampago', name: 'Relâmpago', premio: SEMANA, a: '#f7e017', b: '#5b1fd6' }, { id: 'esmeralda', name: 'Esmeralda', premio: SEMANA, a: '#00a878', b: '#e9c46a' },
     { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', a: '#4b1fa8', b: '#ff8a1f' },
   ],
+  // g: grupo na loja; pren: prende enfeites; raspa: tem lateral baixa, onde cabe desenho
   hair: [
-    { id: 'short', name: 'Curto', price: 0 }, { id: 'buzz', name: 'Raspado', price: 0 }, { id: 'none', name: 'Careca', price: 0 }, { id: 'pony', name: 'Rabo de cavalo', price: 0 },
-    { id: 'afro', name: 'Black power', price: 0 }, { id: 'bun', name: 'Coque', price: 100 }, { id: 'long', name: 'Comprido', price: 100 }, { id: 'dreads', name: 'Dreads', price: 200 }, { id: 'cachos', name: 'Cacheado', price: 0 }, { id: 'trancas', name: 'Tranças nagô', price: 250 },
-    { id: 'mohawk', name: 'Moicano', price: 300 }, { id: 'triangle', name: 'Cascão 2002', price: 700, level: 5 },
+    { id: 'short', name: 'Curto', price: 0, g: 'c', raspa: 1 }, { id: 'buzz', name: 'Raspado', price: 0, g: 'c', raspa: 1 }, { id: 'none', name: 'Careca', price: 0, g: 'c' }, { id: 'calvo', name: 'Calvo', price: 0, g: 'c' },
+    { id: 'degrade', name: 'Degradê na régua', price: 100, g: 'c', raspa: 1 }, { id: 'topete', name: 'Topete', price: 150, g: 'c', raspa: 1 }, { id: 'franja', name: 'Franja', price: 100, g: 'c' }, { id: 'flat', name: 'Topo reto', price: 250, g: 'c', raspa: 1 },
+    { id: 'mohawk', name: 'Moicano', price: 300, g: 'c' }, { id: 'triangle', name: 'Cascão 2002', price: 700, level: 5, g: 'c' },
+    { id: 'afro', name: 'Black power', price: 0, g: 'k' }, { id: 'cachos', name: 'Cacheado', price: 0, g: 'k' }, { id: 'cachosD', name: 'Cachos com degradê', price: 200, g: 'k', raspa: 1 }, { id: 'twists', name: 'Twists', price: 250, g: 'k', pren: 1, raspa: 1 },
+    { id: 'dreads', name: 'Dreads', price: 200, g: 'd', pren: 1 }, { id: 'dreadsC', name: 'Dreads curtos', price: 200, g: 'd', pren: 1 }, { id: 'dreadsG', name: 'Dreads grossos', price: 300, g: 'd', pren: 1 }, { id: 'dreadsP', name: 'Dreads presos', price: 300, g: 'd', pren: 1 },
+    { id: 'dreadsD', name: 'Dreads de lado', price: 400, g: 'd', pren: 1, raspa: 1 }, { id: 'dreadsM', name: 'Moicano de dreads', price: 600, level: 4, g: 'd', pren: 1, raspa: 1 },
+    { id: 'trancas', name: 'Tranças nagô', price: 250, g: 't', pren: 1 }, { id: 'trancasZ', name: 'Nagô zigue-zague', price: 350, g: 't', pren: 1 }, { id: 'trancasP', name: 'Nagô com rabo', price: 350, g: 't', pren: 1 },
+    { id: 'boxeadora', name: 'Boxeadora', price: 300, g: 't', pren: 1 }, { id: 'box', name: 'Box braids', price: 400, g: 't', pren: 1 },
+    { id: 'long', name: 'Comprido', price: 100, g: 'l' }, { id: 'solto', name: 'Ondulado', price: 150, g: 'l' }, { id: 'pony', name: 'Rabo de cavalo', price: 0, g: 'l' }, { id: 'bun', name: 'Coque', price: 100, g: 'l' }, { id: 'mullet', name: 'Mullet', price: 200, g: 'l', raspa: 1 }, { id: 'anos70', name: 'Anos 70', price: 200, g: 'l' },
+  ],
+  tinta: [
+    { id: 'none', name: 'Uma cor só', price: 0 }, { id: 'pontas', name: 'Pontas', price: 100 }, { id: 'luzes', name: 'Luzes', price: 150 }, { id: 'mechas', name: 'Mechas largas', price: 150 }, { id: 'degrade', name: 'Degradê', price: 200 }, { id: 'raiz', name: 'Raiz escura', price: 150 },
+    { id: 'frente', name: 'Só a frente', price: 150 }, { id: 'metade', name: 'Meio a meio', price: 250 }, { id: 'reflexo', name: 'Reflexo alinhado', price: 300 }, { id: 'onca', name: 'Oncinha', price: 600, level: 3 }, { id: 'arco', name: 'Arco-íris', price: 1000, level: 6 },
+  ],
+  enf: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'aneis', name: 'Anéis de metal', price: 150 }, { id: 'contas', name: 'Miçangas', price: 150 }, { id: 'fio', name: 'Linha colorida', price: 100 }],
+  risco: [{ id: 'none', name: 'Nenhum', price: 0 }, { id: 'um', name: 'Um risco', price: 50 }, { id: 'dois', name: 'Dois riscos', price: 80 }, { id: 'raio', name: 'Raio', price: 150 }, { id: 'onda', name: 'Onda', price: 150 }, { id: 'tribal', name: 'Tribal', price: 200 }, { id: 'estrela', name: 'Estrela', price: 200 }],
+  pint: [
+    { id: 'none', name: 'Nada', price: 0 }, { id: 'sardas', name: 'Sardas', price: 0 }, { id: 'guerra', name: 'Faixa no olho', price: 80 }, { id: 'listras', name: 'Listras', price: 100 }, { id: 'raio', name: 'Raio', price: 200 },
+    { id: 'estrela', name: 'Estrela', price: 150 }, { id: 'coracao', name: 'Coração', price: 150 }, { id: 'metade', name: 'Torcida', price: 300 },
   ],
   beard: [{ id: 'none', name: 'Sem barba', price: 0 }, { id: 'goatee', name: 'Cavanhaque', price: 0 }, { id: 'mustache', name: 'Bigode', price: 50 }, { id: 'full', name: 'Barba cheia', price: 50 }],
   acc: [
-    { id: 'none', name: 'Nada', price: 0 }, { id: 'band', name: 'Faixa na testa', price: 120, lugar: ['testa'] }, { id: 'glasses', name: 'Óculos esportivos', price: 250, lugar: ['rosto'] },
-    { id: 'mask', name: 'Máscara de proteção', price: 400, lugar: ['rosto'] }, { id: 'cap', name: 'Boné', price: 200, lugar: ['testa', 'topo'] }, { id: 'crown', name: 'Coroa', price: 3000, level: 10, lugar: ['topo'] },
+    { id: 'none', name: 'Nada', price: 0 }, { id: 'band', name: 'Faixa na testa', price: 120, lugar: ['testa'] }, { id: 'glasses', name: 'Óculos esportivos', price: 250, lugar: ['rosto'] }, { id: 'lupa', name: 'Óculos espelhados', price: 500, lugar: ['rosto'] },
+    { id: 'mask', name: 'Máscara de proteção', price: 400, lugar: ['rosto'] }, { id: 'fita', name: 'Fita no nariz', price: 60 }, { id: 'tiara', name: 'Tiara', price: 80, lugar: ['testa', 'topo'] }, { id: 'cap', name: 'Boné', price: 200, lugar: ['testa', 'topo'] }, { id: 'bucket', name: 'Chapéu de pescador', price: 250, lugar: ['testa', 'topo'] }, { id: 'durag', name: 'Durag', price: 200, lugar: ['testa', 'topo'] }, { id: 'crown', name: 'Coroa', price: 3000, level: 10, lugar: ['topo'] },
   ],
-  extra: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'wrist', name: 'Munhequeiras', price: 80 }, { id: 'captain', name: 'Braçadeira de capitão', price: 200 }, { id: 'sleeves', name: 'Manga térmica', price: 250 }],
+  extra: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'wrist', name: 'Munhequeiras', price: 80 }, { id: 'captain', name: 'Braçadeira de capitão', price: 200 }, { id: 'sleeves', name: 'Manga térmica', price: 250 }, { id: 'pulseiras', name: 'Pulseiras', price: 100 }, { id: 'dedos', name: 'Fita nos dedos', price: 60 }],
+  perna: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'baixo', name: 'Meião baixo', price: 0, lugar: ['meiao'] }, { id: 'fitas', name: 'Fita no meião', price: 60, lugar: ['meiao'] }, { id: 'termica', name: 'Short térmico', price: 150 }, { id: 'joelheira', name: 'Joelheira', price: 150 }],
+  colar: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'ouro', name: 'Corrente de ouro', price: 400 }, { id: 'prata', name: 'Corrente de prata', price: 250 }, { id: 'cruz', name: 'Crucifixo', price: 350 }, { id: 'bola', name: 'Pingente de bola', price: 500 }, { id: 'contas', name: 'Colar de contas', price: 100 }],
   ball: [
     { id: 'classica', name: 'Clássica 70', price: 0 }, { id: 'capotao', name: 'Capotão', price: 200 }, { id: 'canarinho', name: 'Canarinho', price: 300 },
     { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 600 },
@@ -103,6 +124,10 @@ export const SHOP = {
     { id: 'silencio', name: 'Pedindo silêncio', price: 0 }, { id: 'aviao', name: 'Aviãozinho', price: 200 }, { id: 'nana', name: 'Embala o bebê', price: 300 },
     { id: 'medita', name: 'Meditação', price: 400 }, { id: 'giro', name: 'Salto com giro', price: 700 }, { id: 'peixinho', name: 'Peixinho', price: 800 },
     { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'mortal', name: 'Mortal para trás', price: 1200, level: 6 },
+    { id: 'ceu', name: 'Aponta para o céu', price: 0 }, { id: 'escudo', name: 'Bate no escudo', price: 100 }, { id: 'orelha', name: 'Não estou ouvindo', price: 200 }, { id: 'continencia', name: 'Continência', price: 200 },
+    { id: 'coracao', name: 'Coração com as mãos', price: 250 }, { id: 'frio', name: 'Que frio', price: 300 }, { id: 'mascara', name: 'Máscara', price: 350 }, { id: 'dab', name: 'Dab', price: 300 },
+    { id: 'arqueiro', name: 'Arco e flecha', price: 500 }, { id: 'robo', name: 'Robô', price: 500 }, { id: 'passinho', name: 'Passinho', price: 600 }, { id: 'lua', name: 'Passo da lua', price: 700, level: 3 },
+    { id: 'flexao', name: 'Flexões', price: 600 }, { id: 'estrelinha', name: 'Estrelinha', price: 900, level: 4 },
   ],
 };
 export const TIMES = [{ id: 'dia', name: 'Tarde de sol' }, { id: 'poente', name: 'Fim de tarde' }, { id: 'noite', name: 'Noite' }];
@@ -191,7 +216,7 @@ export const ACHIEVEMENTS = [
 
 // Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.
 // Dois itens com o mesmo `lugar` não cabem juntos: o que entra tira o outro.
-export const SOMA = ['extra', 'acc', 'ear'];
+export const SOMA = ['extra', 'acc', 'ear', 'enf', 'perna'];
 export const lista = (v) => (!v || v === 'none' ? [] : String(v).split('+'));
 const junta = (cat, ids) => SHOP[cat].filter((i) => i.id !== 'none' && ids.includes(i.id)).map((i) => i.id).join('+') || 'none';   // sempre na ordem da loja
 const cabe = (cat, a, b) => { const L = (id) => SHOP[cat].find((i) => i.id === id)?.lugar || []; return !L(a).some((x) => L(b).includes(x)); };

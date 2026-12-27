@@ -1,6 +1,6 @@
 import { open } from './lib.mjs'; const T = await open(); const { p, shot, wait, click, drag } = T; const lap = () => { const n = Date.now(), d = n - (lap.t || n); lap.t = n; return d; }; lap();
 await p.waitForTimeout(1500); await shot('u_home'); console.log('home', lap());
-await click('#nav button:nth-child(1)'); await p.waitForTimeout(1200); await shot('u_pen'); console.log('pen', lap());
+await p.evaluate(() => { store.s.set.replay = 'always'; ui.open('pen'); }); await p.waitForTimeout(1200); await shot('u_pen'); console.log('pen', lap());
 await click('.pf .btn'); await wait('aim'); await p.waitForTimeout(1500); await shot('g_aim'); console.log('aim', lap());
 await drag(2.6, 1.2, { hold: true }); await p.waitForTimeout(300); await shot('g_drag'); console.log(await p.evaluate(() => JSON.stringify({ q: game.in?.Q, p: game.in?.power, t: game.in?.target }))); await p.mouse.up();
 await wait('fly|result'); await wait('result'); await p.waitForTimeout(500); await shot('g_result'); console.log('result', lap(), await p.evaluate(() => JSON.stringify(game.k)));

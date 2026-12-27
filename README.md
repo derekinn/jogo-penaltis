@@ -31,15 +31,17 @@ Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mj
 
 ## Personalização
 
-O vestiário tem dez abas. As opções ficam em `SHOP` (`src/data.js`), e o que o jogador veste, em `equip` (`src/store.js`).
+O vestiário tem onze abas. As opções ficam em `SHOP` (`src/data.js`), e o que o jogador veste, em `equip` (`src/store.js`).
 
 Cada aba tem um quadro em `QUADRO` (`src/game.js`): a altura que precisa caber, o centro e a distância da câmera. `livre()` mede o pedaço da tela que o painel não cobre, e a peça escolhida aparece inteira ali. Na aba Em campo, `mostraAcao` repete a postura, a corrida ou a comemoração, com a câmera andando junto. O botão no canto tira o painel da frente.
 
 - **Rosto e corpo:** `src/body.js` esculpe tudo a partir de tabelas: `FACES`, `NOSES`, `LIPS`, `BROWS` e `BUILDS` (porte). A altura é a escala do boneco, não o comprimento dos ossos.
+- **Cabelo:** os cortes novos estão em `CORTES` (`src/cabelo.js`), junto com a pintura (`TINTAS`: pontas, luzes, mechas…), os enfeites de dreads e tranças e os desenhos raspados. `src/rosto.js` faz os riscos da sobrancelha, a pintura do rosto e os chapéus.
+- **Miniaturas:** `src/mini.js` desenha a cabeça do jogador com cada opção num canto da tela, uma a cada três quadros, só das que estão à vista.
 - **Uniforme:** gola, manga e cor da manga. Toda lista de cores termina com a paleta livre do aparelho (`paletas()` em `src/ui.js`).
 - **Escudo do clube:** desenhado em `src/escudo.js`. Aparece na camisa, no placar e, quando o clube tem nome, numa placa do estádio (`World.placa`).
 - **Tatuagens:** a arte está em `TAT` (`src/tex.js`) e vai numa película sobre o braço (`tatGeo`).
-- **Acessórios somados:** `extra`, `acc` e `ear` aceitam vários itens num texto só, como `wrist+captain` (`SOMA`, `alterna` e `confere` em `src/data.js`). Itens com o mesmo `lugar` não cabem juntos. Cada braço tem a sua tatuagem: `tat` é o direito e `tatE`, o esquerdo.
+- **Acessórios somados:** `extra`, `acc`, `ear`, `enf` e `perna` aceitam vários itens num texto só, como `wrist+captain` (`SOMA`, `alterna` e `confere` em `src/data.js`). Itens com o mesmo `lugar` não cabem juntos. Cada braço tem a sua tatuagem: `tat` é o direito e `tatE`, o esquerdo.
 - **Em campo:** postura e corrida (`STANCE` e `CORRE` em `src/human.js`) só mudam a animação. O tempo até a bola e a física do chute são os mesmos.
 
 Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item de `SHOP` nem cor, de uma regra em `limpo()`, que confere o que vem da nuvem. Teste: `node test/personaliza.mjs telas|uso|juntos|placar|corrida|tudo [WxH]`.
@@ -64,11 +66,13 @@ Testes: `node test/copa-regras.mjs` e `node test/copa.mjs telas|jogo|festa [390x
 
 ## Lances especiais
 
-`src/lances.js` tem os 12 lances. O campo `ref` guarda o chute original (tipo, mira, força, efeito e ponto de contato), e a nota compara o chute da pessoa com ele: 1 estrela é gol, 2 é gol perto do lugar original, 3 é o mesmo lugar pelo mesmo caminho. As posições da bola e da barreira são aproximadas.
+`src/lances.js` tem os 12 lances. O campo `ref` guarda o chute original (tipo, mira, força, efeito e ponto de contato), e a nota compara o chute da pessoa com ele: 1 estrela é gol, 2 é gol perto do lugar original, 3 é o mesmo lugar pelo mesmo caminho. As posições da bola e da barreira são aproximadas. `v` e `efe` mudam a velocidade e o efeito só naquele lance: a falta do Roberto Carlos abre mais de 3 metros antes de voltar.
+
+O ponto de contato vale em todo chute (`LADO` e `buildShot` em `src/shots.js`): na direita a bola abre e volta para a esquerda, na esquerda o contrário, em cima vai mais rápida e baixa, embaixo mais lenta e alta. A mira compensa, então ele muda o caminho e o tempo, não o destino.
 
 `src/craques.js` tem o visual de quem bateu e de quem estava no gol (pele, cabelo, barba, rosto, porte, chuteira). Vale só durante o lance; o visual da pessoa volta ao sair.
 
-Testes: `node test/lances-taxa.mjs` confere que os 12 chutes originais valem três estrelas e simula três pessoas; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
+Testes: `node test/lances-taxa.mjs` confere que os 12 chutes originais valem três estrelas e simula três pessoas, e que o ponto de contato muda todos os tipos de chute; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
 
 ## Evolução do batedor e do goleiro
 

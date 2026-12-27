@@ -13,6 +13,8 @@ export const SHOTS = {
   // só nas jogadas de falta: não entra na lista de escolha. min: a bola pode sair para baixo
   cabeca: { name: 'Cabeçada', v: [8.5, 15], curve: 0, top: 0, loft: 0.75, sweet: [0.4, 1], err: 0.1, min: -14, tip: '' },
 };
+// Ponto de contato na bola. Bater do lado direito faz a bola girar e voltar para a esquerda, como na vida real (e vice-versa); em cima ela sai mais rápida e baixa, embaixo sobe mais e vai mais devagar.
+export const LADO = { colocado: 0.55, forte: 0.6, curva: 0.7, cavadinha: 0.25, rasteiro: 0.55, folha: 0.4, cabeca: 0 };
 export const SHOT_IDS = Object.keys(SHOTS).filter((k) => k !== 'cabeca');
 
 // Caminho do dedo: guarda um traço que sempre se afasta da bola, para que corrigir a mira não vire ruído.
@@ -70,9 +72,9 @@ export const spread = (id, q, d) => (0.05 + SHOTS[id].err * 0.35 + (1 - q) * 1.3
 // Converte a intenção (alvo, força, efeito, contato) em velocidade e rotação. env.v troca a faixa de velocidade do chute; env.efe multiplica o efeito do traço.
 export function buildShot(id, p0, target, power, spin, contact, env = {}) {
   const s = SHOTS[id], cy = contact.y, cx = contact.x, ef = env.efe || 1;
-  const vv = env.v || s.v, vh = lerp(vv[0], vv[1], clamp(power, 0, 1.08)) * (1 + 0.13 * cy);
-  const sy = clamp(spin * s.curve + -cx * 0.45 * Math.max(0.35, s.curve), -1.45, 1.45) * ef * 58;
-  const w = { x: -(s.top + cy * 16), y: sy, z: 0 };
+  const vv = env.v || s.v, vh = lerp(vv[0], vv[1], clamp(power, 0, 1.08)) * (1 + (id === 'cavadinha' ? 0.06 : 0.16) * cy);
+  const lim = 1.45 + 0.3 * Math.abs(cx), sy = clamp(spin * s.curve + cx * LADO[id], -lim, lim) * ef * 58;   // com o arco no máximo, o contato ainda acrescenta
+  const w = { x: -(s.top + cy * (id === 'forte' ? 8 : 26)), y: sy, z: 0 };
   const t = { x: target.x, y: s.ground ? R : Math.max(R, target.y), z: s.ground ? 0 : target.z || 0 };
   const v = solve(p0, t, vh, w, { ground: s.ground, wet: env.wet, loft: s.loft * (1 - 0.15 * cy), min: s.min });
   return { id, v, w, target: t, vh, power, spin };
