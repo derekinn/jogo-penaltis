@@ -148,7 +148,7 @@ output.cod{background:var(--ink);color:var(--can);border-radius:4px;padding:11px
 @media(max-height:560px){.ph{padding-bottom:9px}.ph h2{font-size:26px}#shots button{min-height:52px;font-size:14px;padding:3px}#foot{min-height:52px;font-size:14px;font-stretch:66%;width:74px}#shots svg{height:20px}#contact{width:62px;height:62px}#tip{bottom:calc(var(--sb) + 62px);font-size:14.5px}.pw{height:110px}#meter{padding:9px 11px;width:152px}#meter dd{font-size:21px}#meter dl{gap:4px}#mInfo{padding:9px 13px}#mInfo h2{font-size:18px;margin-bottom:4px}.mis{gap:5px}.mis>div{font-size:14.5px}.sb{height:42px}.box{padding:16px;gap:9px}.box h2{font-size:31px}.wm{width:46vh}nav button{min-height:38px}}
 @media(max-aspect-ratio:21/20){
  .slab{width:100%;top:auto;height:59%;clip-path:polygon(0 9%,100% 0,100% 100%,0 100%)}.mcol{width:100%;top:auto;height:59%;padding:0 20px var(--sb) 22px;justify-content:space-evenly;gap:0}.wm{width:min(74%,34vh);margin-top:0}
- nav{grid-template-columns:auto auto;width:100%;justify-content:space-between}nav button{white-space:nowrap}.how svg{width:58px;height:44px}.how div{grid-template-columns:58px 1fr!important}nav button{font-size:clamp(25px,4.2vh,36px);min-height:clamp(42px,5.7vh,56px)}#mInfo{display:none}
+ nav{grid-template-columns:auto auto;width:100%;justify-content:space-between}nav button{white-space:nowrap}.how svg{width:58px;height:44px}.how div{grid-template-columns:58px 1fr!important}nav button{font-size:clamp(23px,min(4.2vh,7.8vw),36px);min-height:clamp(42px,5.7vh,56px);padding-right:8px}#mInfo{display:none}
  #panel{width:100%;inset:36% 0 0 0;animation-name:up}#panel.full{width:100%;inset:0}@keyframes up{from{transform:translateY(60px);opacity:0}}#panel:not(.full) .ph{padding-top:12px}
  .teams.k{grid-template-columns:1fr}#shots{grid-template-columns:repeat(6,minmax(0,1fr));flex:1}#shots button{font-size:14px;font-stretch:62%;padding:4px 1px 6px;min-height:58px}#shots svg{width:38px}
  #bCam{right:12px;bottom:calc(var(--sb) + 136px)}#foot{order:-1;margin-left:8px;width:74px;min-height:50px;font-size:14px;font-stretch:66%}#foot svg{width:44px;height:18px} #bottom{flex-direction:column;align-items:flex-start;gap:8px;padding:0 8px}#shots{width:100%;flex:none}#contact{width:70px;height:70px;margin-left:8px}#tip{bottom:calc(var(--sb) + 74px);left:auto;right:12px;transform:none;width:auto;max-width:calc(100vw - 114px);text-align:left;font-size:15px}#hud.busy #tip{transform:translateY(40px)}
@@ -218,7 +218,7 @@ html:has(#emba:not([hidden])){background:#2f6e2b}html.app:has(#emba:not([hidden]
 /* vídeo do replay */
 a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--ink);border-radius:4px;overflow:hidden}.vd video,.vd img{display:block;width:100%;max-height:46vh;object-fit:contain}#vdErro:empty{display:none}
 @media(prefers-reduced-motion:reduce){#rep.grava strong{animation:none}}
-@media(max-aspect-ratio:21/20) and (max-height:640px){.slab,.mcol{height:66%}}
+@media(max-aspect-ratio:21/20) and (max-height:720px){.slab,.mcol{height:66%}}
 #chips .cr{background:var(--can);color:var(--ink);font-weight:800}
 #jog{position:absolute;left:0;top:0}#jog button{position:absolute;left:0;top:0;background:var(--can);color:var(--ink);font-weight:800;font-stretch:78%;font-size:18px;line-height:1.05;border-radius:4px;min-height:44px;padding:4px 13px;white-space:nowrap}#jog small{display:block;font-size:13.5px;font-weight:650}#jog .rola{background:var(--chalk)}#jog button.on{outline:3px solid #fff}
 #hud.jog #bottom{display:none}#hud.jog #tip{bottom:calc(var(--sb) + 14px);left:50%;right:auto;transform:translateX(-50%);text-align:center}
@@ -300,6 +300,6 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 @media(max-width:359px){.crj div{font-size:14.5px;gap:6px}.crj span{display:none}.crj b{text-align:left}.crn{grid-template-columns:repeat(5,1fr)}}
 .big.q4{grid-template-columns:repeat(4,1fr)}@media(max-width:480px){.big.q4{grid-template-columns:1fr 1fr}.big.q4 div{padding:11px 14px}.tabs button{padding:0 9px}}
 /* onze itens no menu: em tela baixa as linhas encolhem um pouco para o último não sair */
-@media(max-aspect-ratio:21/20) and (max-height:640px){.slab,.mcol{height:66%}nav button{min-height:39px}}
+@media(max-aspect-ratio:21/20) and (max-height:720px){.slab,.mcol{height:66%}nav button{min-height:39px}}
 @media(max-height:480px) and (min-aspect-ratio:21/20){nav button{min-height:40px}}
 @media(max-width:359px){.tabs{padding-right:4px}.tabs button{padding:0 6px;font-size:15.5px}.crh img{display:none}.teams.g span{font-stretch:66%}.sb.cr .escp{display:none}}
