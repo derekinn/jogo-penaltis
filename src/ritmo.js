@@ -3,14 +3,15 @@ import { store } from './store.js';
 
 const novo = () => ({ n: 0, t: 0, r: 0, rel: 0 });
 export const ritmo = {
-  zeraRitmo() { this.fps = novo(); },
+  zeraRitmo() { this.fps = { ...novo(), ult: this.fps?.ult, hist: this.fps?.hist, h: this.fps?.h }; },
   // limite de 60: escolhido nos ajustes ou posto pelo freio de calor
   limite() { return !!store.s.set.teto || this.fps.freio > 0; },
   adapt(dt) {
     // em "Alto" escolhido à mão nenhum detalhe some: só a nitidez cede
     const Q = store.s.set.quality, alto = Q === 'high'; if ((Q !== 'auto' && !alto) || document.hidden || this.grava || this.paused || (this.jan && this.jan.v != null)) return; const f = this.fps;
     if (dt > 0.4) return; f.rel = (f.rel || 0) + dt; if (f.freio > 0) f.freio -= dt; if (f.sonda) return this.sondou(dt);
-    f.t += dt; if (dt < 0.0108) f.r = (f.r || 0) + 1; if (++f.n < 45) return; const fps = (f.ult = f.n / f.t), r = f.r; f.n = f.t = f.r = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma troca de qualidade não conta
+    f.t += dt; if (dt < 0.0108) f.r = (f.r || 0) + 1; if (++f.n < 45) return; const fps = (f.ult = f.n / f.t), r = f.r; const h = (f.h ||= [0, 0]); h[0] += f.t; h[1] += f.n; if (h[0] > 10) { (f.hist ||= []).push([Math.round(h[1] / h[0]), Math.round(this.pr * 100), f.freio > 0 ? 1 : 0]); if (f.hist.length > 24) f.hist.shift(); f.h = [0, 0]; }   // diário para o teste de desempenho: a média de cada 10 segundos
+    f.n = f.t = f.r = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma troca de qualidade não conta
     const livre = !this.limite(); if (r > 7 && livre) f.tela = 120;   // quadros tão curtos só existem em tela rápida
     const rapida = f.tela === 120 && livre, meta = rapida ? 104 : 57, piso = rapida ? 0.85 : alto ? 0.65 : 0.55;
     if (f.teto) { if (fps > 40) f.teto = 0; else return; }   // pouca energia: o sistema só entrega 30

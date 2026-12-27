@@ -10,6 +10,9 @@ export const LEN = { arm: [0.285, 0.255 + 0.075], leg: [0.43, 0.415], wrist: [0.
 
 // look: {skinC, hair, hairC, beard, acc, accC, extra}; kit: {pat,a,b,shorts,socks,sockB,boots:{a,b},number,name,gloves,long}
 const BLOB = {};
+// A pose vai para a placa assim que é calculada, antes de o desenho começar. Enviada no meio dele, obrigaria a placa a guardar e reler a imagem inteira, uma vez por jogador
+export const placa = { r: null };
+function envia() { THREE.Skeleton.prototype.update.call(this); if (!this.boneTexture) this.computeBoneTexture(); placa.r?.initTexture(this.boneTexture); }
 export class Human {
   constructor(look, kit, scale = 1) {
     this.group = new THREE.Group(); this.base = this.scale = scale; this.bones = {};
@@ -17,7 +20,7 @@ export class Human {
     this.bola = new THREE.Sphere(undefined, 1.9); this.bola.center = list[0].position;   // anda junto com o quadril: quem está fora da vista não é desenhado, sem recalcular a pele
     this.rest = BONES.map((b, i) => list[i].position.clone());
     this.root = new THREE.Group(); this.root.scale.setScalar(scale); this.root.add(list[0]); this.group.add(this.root);
-    this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(list); this.list = list;
+    this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(list); this.skeleton.update = envia; this.list = list;
     this.dress(look, kit); this.pose = {};
     const b = (this.blob = new THREE.Mesh(BLOB.g ||= new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 0.4 } }, vertexShader: 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying vec2 p;void main(){float d=1.-min(1.,length(p));gl_FragColor=vec4(0.,.015,0.,k*d*d*(3.-2.*d));}' }))); b.renderOrder = 1; this.group.add(b);
   }

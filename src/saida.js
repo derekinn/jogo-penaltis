@@ -8,12 +8,19 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // a cena. `corte` limita o desenho à parte que nenhum painel cobre: [x, y, largura, altura] em pixels, com y a partir de baixo
 // `escala` diminui a parte da imagem que é usada, sem criar outra: mudar o tamanho de verdade trava o quadro no celular, e assim a nitidez pode ceder e voltar sem ninguém notar
+// A placa de celular desenha em blocos e, toda vez que o alvo muda no meio do caminho, grava a imagem inteira (quatro amostras por ponto, uns 60 MB) e relê depois.
+// Por isso a cena tem de sair de uma vez só: a limpeza fica para depois da sombra (quem faz isso é o próprio three, com autoClear) e nada é enviado à placa no meio.
+// Dois objetos vazios marcam o começo e o fim: no primeiro entra o corte do painel; no último, o aviso de que a profundidade não precisa ser gravada
 export class Cena extends RenderPass {
   escala = 1; uE = { value: new THREE.Vector4(1, 1, 1, 1) };
+  constructor(scene, camera) { super(scene, camera); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); this.marcas = [-1e9, 1e9].map((n, i) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, transparent: !!i })); m.renderOrder = n; m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
+    this.marcas[0].onBeforeRender = (r) => { if (this.C) { r.state.scissor(new THREE.Vector4(...this.C)); r.state.setScissorTest(true); } };
+    this.marcas[1].onAfterRender = (r) => { if (podeSoltar(r) && !this.antiga) { const gl = r.getContext(); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); } }; }
   render(r, _w, rt) {
-    const W = rt.width, H = rt.height, e = this.escala, w = Math.ceil(W * e), h = Math.ceil(H * e), auto = r.autoClear, C = this.corte?.map((v) => Math.round(v * e)); rt.viewport.set(0, 0, w, h); this.uE.value.set(w / W, h / H, (w - 0.5) / W, (h - 0.5) / H); r.autoClear = false; rt.scissorTest = false; r.setRenderTarget(rt); r.clear();   // limpar tudo é de graça; limpar um pedaço obrigaria a reler o quadro anterior
-    if (C) { rt.scissor.set(...C); rt.scissorTest = true; r.setRenderTarget(rt); } r.render(this.scene, this.camera); rt.scissorTest = false; r.autoClear = auto; solta(r, rt);
+    const W = rt.width, H = rt.height, e = this.escala, w = Math.ceil(W * e), h = Math.ceil(H * e), auto = r.autoClear; if (rt.samples) podeSoltar(r); this.C = this.corte?.map((v) => Math.round(v * e)); rt.viewport.set(0, 0, w, h); this.uE.value.set(w / W, h / H, (w - 0.5) / W, (h - 0.5) / H); rt.scissorTest = false; r.setRenderTarget(rt); r.autoClear = !this.antiga; if (this.antiga) r.clear();
+    for (const m of this.marcas) m.visible = true; r.render(this.scene, this.camera); for (const m of this.marcas) m.visible = false; r.autoClear = auto; solta(r, rt);
   }
+  dispose() { for (const m of this.marcas) { m.removeFromParent(); m.material.dispose(); m.geometry.dispose(); } }
 }
 // avisa a placa de que as quatro amostras por ponto não serão usadas de novo, para ela nem gravar na memória
 function solta(r, rt) {
