@@ -38,7 +38,7 @@ export class FX {
   bit(o) { if (this.c.length >= NC) this.c.shift(); this.c.push({ q: rand(0, 6), w: rand(-9, 9), ax: rand(0, 6), aw: rand(-9, 9), ...o, col: new THREE.Color(o.c) }); }
   turf(p, dir, n = 14, dirt) { for (let i = 0; i < n; i++) this.bit({ x: p.x + rand(-0.08, 0.08), y: 0.03, z: p.z, vx: dir.x * rand(0.5, 3) + rand(-1, 1), vy: rand(1, 3.4), vz: dir.z * rand(0.5, 3) + rand(-0.6, 0.6), l: rand(0.5, 0.9), s: rand(0.015, 0.045), g: 9.8, dr: 0.5, c: Math.random() < 0.35 || dirt ? '#5a4226' : pick(['#4b8f2e', '#5da33a', '#3a7a26']) }); }
   confetti(cols, n = 260, z0 = 0, dx = 13, k = 1) { for (let i = 0; i < n; i++) this.bit({ x: rand(-dx, dx), y: rand(6, 13), z: z0 + rand(-7, 6), vx: rand(-1, 1), vy: rand(-0.5, 1), vz: rand(-0.6, 1), l: rand(3, 6.5), s: rand(0.06, 0.13) * k, g: 1.8, dr: 1.1, flutter: 1, c: pick(cols) }); }
-  setTrail(ids) { this.trailC = ids; }
+  setTrail(c, brilha) { this.trailC = c; this.brilha = brilha; }
   clear() { this.hist = []; this.trail.visible = false; }
   update(dt, cam, ball, live, clock) {
     // partículas
@@ -49,7 +49,7 @@ export class FX {
     for (const o of this.c) { E.set(o.ax, o.q, 0); Q.setFromEuler(E); const s = o.s * clamp(o.l * 3); M.compose(P.set(o.x, o.y, o.z), Q, S.set(s, s * 0.7, s)); this.cm.setMatrixAt(i, M); this.cm.setColorAt(i, o.col); i++; }
     this.cm.count = i; if (i) { this.cm.instanceMatrix.needsUpdate = true; this.cm.instanceColor.needsUpdate = true; }
     // rastro
-    const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (H.length > this.TL) H.pop(); } else if (H.length) { H.pop(); H.pop(); }
+    const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) { H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (this.brilha) for (let k = 0; k < 2; k++) this.spawn({ x: ball.x + rand(-0.1, 0.1), y: ball.y + rand(-0.1, 0.1), z: ball.z + rand(-0.1, 0.1), vx: rand(-0.5, 0.5), vy: rand(-0.2, 0.7), vz: rand(-0.5, 0.5), l: rand(0.4, 0.95), s: rand(0.05, 0.15), c: new THREE.Color(pick(col)), g: 1.2 }); } if (H.length > this.TL) H.pop(); } else if (H.length) { H.pop(); H.pop(); }
     this.trail.visible = H.length > 2 && !!col; if (this.trail.visible) this.ribbon(H, this.TL, this.tp, this.tc, this.trail, cam, (u) => 0.095 * (1 - u), (u, o) => { if (col[0] === 'rainbow') C.setHSL((u * 1.2 + clock) % 1, 1, 0.55); else C.copy(A.set(col[0])).lerp(B.set(col[1]), clamp(u * 1.5)); o[0] = C.r; o[1] = C.g; o[2] = C.b; o[3] = 0.62 * Math.pow(1 - u, 1.4); });
     if (this.bar.visible) { this.barF = Math.max(0, this.barF - dt * 1.6); this.bar.material.opacity = 0.62 + 0.2 * Math.sin(clock * 3.4) + 0.2 * this.barF; const s = 1 + this.barF * 1.3; this.bar.scale.set(s, 1, s); }
     for (const t of this.targets) { if (t.amp && !t.hit) t.m.position.x = t.x = t.x0 + Math.sin(clock * Math.PI * 2 / t.per) * t.amp; t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }

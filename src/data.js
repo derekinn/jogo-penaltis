@@ -25,6 +25,9 @@ export const COLORS = ['#ffd21f', '#ff8a1f', '#e8402f', '#a3152f', '#ff6fa8', '#
 
 const SEMANA = 'Complete as missões da semana';
 // Itens compráveis por categoria. price 0 = já liberado.
+// contas das peças que só se ganham. t é o progresso inteiro
+const tres = (o) => Object.values(o || {}).filter((n) => n === 3).length, feitos = (t, de, ate) => [CHALLENGES.slice(de, ate).filter((c) => t.challenges[c.id]).length, ate - de], copas = (t) => (t.copa?.hist || []).filter((h) => h.f === 5).length, PESSOAIS = ['art', 'luv', 'cra', 'rev'];
+export const titulos = (s, t) => (s.cups || 0) + copas(t) + (t.temp?.hist || []).filter((h) => h.pos === 1).length + Object.entries(t.carr?.tit || {}).reduce((a, [k, n]) => a + (PESSOAIS.includes(k) ? 0 : n), 0);
 export const SHOP = {
   // rosto e corpo: tudo liberado
   face: [{ id: 'oval', name: 'Oval', price: 0 }, { id: 'quad', name: 'Quadrado', price: 0 }, { id: 'redondo', name: 'Redondo', price: 0 }, { id: 'comprido', name: 'Comprido', price: 0 }, { id: 'triangulo', name: 'Queixo fino', price: 0 }],
@@ -55,7 +58,9 @@ export const SHOP = {
     { id: 'chiclete', name: 'Chiclete', price: 450, a: '#ff6fa8', b: '#19b3c4' },
     { id: 'mata', name: 'Mata', price: 300, a: '#0f6b45', b: '#c6f032' }, { id: 'praia', name: 'Praia', price: 300, a: '#19b3c4', b: '#ffffff' }, { id: 'medida', name: 'Sob medida', price: 700, livre: true, a: '#1d3fc4', b: '#ffd21f' }, { id: 'ouro', name: 'Pé de ouro', price: 1500, level: 8, a: '#d9a520', b: '#fff3c9' },
     { id: 'relampago', name: 'Relâmpago', premio: SEMANA, a: '#f7e017', b: '#5b1fd6' }, { id: 'esmeralda', name: 'Esmeralda', premio: SEMANA, a: '#00a878', b: '#e9c46a' },
-    { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', a: '#4b1fa8', b: '#ff8a1f' },
+    { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', a: '#4b1fa8', b: '#ff8a1f', p: (s, t) => feitos(t, 18, 33) },
+    { id: 'dourada', name: 'Chuteira dourada', premio: 'Tire 3 estrelas nos 18 gols dos Lances especiais', a: '#eba312', b: '#fff0bd', lustro: true, p: (s, t) => [tres(t.lances), 18] },
+    { id: 'alada', name: 'Alada', premio: 'Faça 15 gols seguidos', a: '#f4f6fb', b: '#2f6bff', asa: true, p: (s) => [s.bestStreak, 15] },
   ],
   // g: grupo na loja; pren: prende enfeites; raspa: tem lateral baixa, onde cabe desenho
   hair: [
@@ -83,22 +88,26 @@ export const SHOP = {
   acc: [
     { id: 'none', name: 'Nada', price: 0 }, { id: 'band', name: 'Faixa na testa', price: 120, lugar: ['testa'] }, { id: 'glasses', name: 'Óculos esportivos', price: 250, lugar: ['rosto'] }, { id: 'lupa', name: 'Óculos espelhados', price: 500, lugar: ['rosto'] },
     { id: 'mask', name: 'Máscara de proteção', price: 400, lugar: ['rosto'] }, { id: 'fita', name: 'Fita no nariz', price: 60 }, { id: 'tiara', name: 'Tiara', price: 80, lugar: ['testa', 'topo'] }, { id: 'cap', name: 'Boné', price: 200, lugar: ['testa', 'topo'] }, { id: 'bucket', name: 'Chapéu de pescador', price: 250, lugar: ['testa', 'topo'] }, { id: 'durag', name: 'Durag', price: 200, lugar: ['testa', 'topo'] }, { id: 'crown', name: 'Coroa', price: 3000, level: 10, lugar: ['topo'] },
+    { id: 'louros', name: 'Coroa de louros', premio: 'Ganhe a Copa do Mundo', lugar: ['testa', 'topo'], p: (s, t) => [copas(t), 1] }, { id: 'aureola', name: 'Auréola', premio: 'Faça as 8 defesas históricas', p: (s, t) => [Object.values(t.defesas || {}).filter((n) => n > 0).length, 8] },
   ],
-  extra: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'wrist', name: 'Munhequeiras', price: 80 }, { id: 'captain', name: 'Braçadeira de capitão', price: 200 }, { id: 'sleeves', name: 'Manga térmica', price: 250 }, { id: 'pulseiras', name: 'Pulseiras', price: 100 }, { id: 'dedos', name: 'Fita nos dedos', price: 60 }],
+  extra: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'wrist', name: 'Munhequeiras', price: 80 }, { id: 'captain', name: 'Braçadeira de capitão', price: 200, lugar: ['braco'] }, { id: 'sleeves', name: 'Manga térmica', price: 250 }, { id: 'pulseiras', name: 'Pulseiras', price: 100 }, { id: 'dedos', name: 'Fita nos dedos', price: 60 }, { id: 'dourada', name: 'Braçadeira de ouro', premio: 'Vença 25 disputas de pênaltis', lugar: ['braco'], p: (s) => [s.wins, 25] }],
   perna: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'baixo', name: 'Meião baixo', price: 0, lugar: ['meiao'] }, { id: 'fitas', name: 'Fita no meião', price: 60, lugar: ['meiao'] }, { id: 'termica', name: 'Short térmico', price: 150 }, { id: 'joelheira', name: 'Joelheira', price: 150 }],
-  colar: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'ouro', name: 'Corrente de ouro', price: 400 }, { id: 'prata', name: 'Corrente de prata', price: 250 }, { id: 'cruz', name: 'Crucifixo', price: 350 }, { id: 'bola', name: 'Pingente de bola', price: 500 }, { id: 'contas', name: 'Colar de contas', price: 100 }],
+  colar: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'ouro', name: 'Corrente de ouro', price: 400 }, { id: 'prata', name: 'Corrente de prata', price: 250 }, { id: 'cruz', name: 'Crucifixo', price: 350 }, { id: 'bola', name: 'Pingente de bola', price: 500 }, { id: 'contas', name: 'Colar de contas', price: 100 }, { id: 'medalha', name: 'Medalha de campeão', premio: 'Ganhe um título: copa, liga ou carreira', p: (s, t) => [titulos(s, t), 1] }],
   ball: [
     { id: 'classica', name: 'Clássica 70', price: 0 }, { id: 'capotao', name: 'Capotão', price: 200 }, { id: 'canarinho', name: 'Canarinho', price: 300 },
     { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 600 },
     { id: 'neon', name: 'Vaga-lume', price: 900, level: 5 }, { id: 'galaxia', name: 'Galáxia', price: 1200, level: 7 }, { id: 'ouro', name: 'Bola de ouro', price: 3500, level: 11 },
     { id: 'vitral', name: 'Vitral', premio: SEMANA }, { id: 'onca', name: 'Onça-pintada', premio: SEMANA },
-    { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda' },
+    { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda', p: (s, t) => feitos(t, 33, 48) },
+    { id: 'praia', name: 'Bola de praia', premio: 'Faça 40 embaixadinhas sem deixar cair', p: (s, t) => [t.emba?.v === 2 ? t.emba.rec : 0, 40] }, { id: 'lata', name: 'Lataria', premio: 'Acerte 12 no mesmo desafio do travessão', p: (s, t) => [t.trave?.rec || 0, 12] },
+    { id: 'duelo', name: 'Olho no olho', premio: 'Vença 5 disputas ao vivo contra amigos', p: (s, t) => [t.vivo?.v || 0, 5] }, { id: 'milesimo', name: 'Milésimo', premio: 'Faça 1.000 gols', p: (s) => [s.goals, 1000] },
   ],
   trail: [
     { id: 'none', name: 'Sem rastro', price: 0 }, { id: 'vento', name: 'Vento', price: 0, c: ['#ffffff', '#cfe6ff'] }, { id: 'fogo', name: 'Fogo', price: 400, c: ['#ffd21f', '#ff3a12'] },
     { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 550, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1500, level: 8, c: ['rainbow', 'rainbow'] },
     { id: 'aurora', name: 'Aurora', premio: SEMANA, c: ['#b6ffd9', '#e0359b'] }, { id: 'ouropo', name: 'Ouro em pó', premio: SEMANA, c: ['#fff6c8', '#e09a00'] },
-    { id: 'raio', name: 'Raio roxo', premio: 'Passe da rodada 10 na Sobrevivência', c: ['#f3e2ff', '#8a2bff'] },
+    { id: 'raio', name: 'Raio roxo', premio: 'Passe da rodada 10 na Sobrevivência', c: ['#f3e2ff', '#8a2bff'], p: (s, t) => [t.sobre?.rec || 0, 10] },
+    { id: 'estrelas', name: 'Poeira de estrelas', premio: 'Junte 60 estrelas nos Desafios', c: ['#ffffff', '#ffcf4a'], brilha: true, p: (s, t) => [Object.values(t.challenges).reduce((a, v) => a + v, 0), 60] },
   ],
   grass: [
     { id: 'listrado', name: 'Listrado', price: 0 }, { id: 'xadrez', name: 'Xadrez', price: 200 }, { id: 'diagonal', name: 'Diagonal', price: 250 },
@@ -117,6 +126,7 @@ export const SHOP = {
     { id: 'classica', name: 'Branca', price: 0, a: '#f2f2ee', b: '#1d3fc4' }, { id: 'laranja', name: 'Laranja', price: 120, a: '#ff7a1f', b: '#17171c' },
     { id: 'limao', name: 'Limão', price: 200, a: '#c6f032', b: '#17171c' }, { id: 'couro', name: 'Couro antigo', price: 350, a: '#8a5a30', b: '#3b2413' }, { id: 'rosa', name: 'Rosa-choque', price: 350, a: '#ff4f9a', b: '#ffffff' },
     { id: 'brasa', name: 'Brasa', premio: SEMANA, a: '#e8331c', b: '#ffc21f' }, { id: 'cristal', name: 'Cristal', premio: SEMANA, a: '#9be8f5', b: '#6a2fd0' },
+    { id: 'muralha', name: 'Muralha', premio: 'Faça 100 defesas', a: '#b9502c', b: '#e9dcc6', tijolo: true, p: (s) => [s.mySaves, 100] }, { id: 'aranha', name: 'Aranha Negra', premio: 'Tire 3 estrelas nas 8 defesas históricas', a: '#141419', b: '#e8e8ee', teia: true, p: (s, t) => [tres(t.defesas), 8] },
   ],
   celeb: [
     { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 }, { id: 'joelhos', name: 'De joelhos', price: 300 },
@@ -127,7 +137,7 @@ export const SHOP = {
     { id: 'ceu', name: 'Aponta para o céu', price: 0 }, { id: 'escudo', name: 'Bate no escudo', price: 100 }, { id: 'orelha', name: 'Não estou ouvindo', price: 200 }, { id: 'continencia', name: 'Continência', price: 200 },
     { id: 'coracao', name: 'Coração com as mãos', price: 250 }, { id: 'frio', name: 'Que frio', price: 300 }, { id: 'mascara', name: 'Máscara', price: 350 }, { id: 'dab', name: 'Dab', price: 300 },
     { id: 'arqueiro', name: 'Arco e flecha', price: 500 }, { id: 'robo', name: 'Robô', price: 500 }, { id: 'passinho', name: 'Passinho', price: 600 }, { id: 'lua', name: 'Passo da lua', price: 700, level: 3 },
-    { id: 'flexao', name: 'Flexões', price: 600 }, { id: 'estrelinha', name: 'Estrelinha', price: 900, level: 4 },
+    { id: 'flexao', name: 'Flexões', price: 600 }, { id: 'estrelinha', name: 'Estrelinha', price: 900, level: 4 }, { id: 'erguer', name: 'Ergue a taça', premio: 'Ganhe 3 títulos: copas, ligas ou carreira', p: (s, t) => [titulos(s, t), 3] },
   ],
 };
 export const TIMES = [{ id: 'dia', name: 'Tarde de sol' }, { id: 'poente', name: 'Fim de tarde' }, { id: 'noite', name: 'Noite' }];
@@ -215,6 +225,9 @@ export const ACHIEVEMENTS = [
   { id: 'a34', name: 'A taça é nossa', desc: 'Ganhe a Copa do Mundo', p: (s, st) => [(st.copa?.hist || []).some((h) => h.f === 5) ? 1 : 0, 1], c: 3000 },
   { id: 'a31', name: 'Campeão do mundo', desc: 'Ganhe o Mundial de Clubes na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => !h.div && h.pos === 1) ? 1 : 0, 1], c: 2500 },
 ];
+
+// Peças com `p` não se vendem: saem sozinhas quando a conta fecha. A ordem é a da lista em Conquistas, da mais fácil para a mais difícil.
+export const PREMIOS = [['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo']];
 
 // Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.
 // Dois itens com o mesmo `lugar` não cabem juntos: o que entra tira o outro.

@@ -4,6 +4,7 @@ import { lista } from './data.js';
 import { shirtTex, tatTex } from './tex.js';
 import { BONES, BI, bodyGeo, shirtGeo, headGeo, lidGeo, LID, charMats, tatGeo, tatMat } from './body.js';
 import { clamp, lerp, smooth } from './util.js';
+import { fazTaca } from './taca.js';
 
 export const LEN = { arm: [0.285, 0.255 + 0.075], leg: [0.43, 0.415], wrist: [0.285, 0.255] };
 
@@ -44,7 +45,7 @@ export class Human {
   dispose() { this.group.removeFromParent(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
   // Aplica pose: { osso: [x,y,z] }, hy = altura do quadril; w mistura com a pose atual
   set(p, w = 1) {
-    this.olhos = 0; const pu = p.punho || 0;   // punho: quanto as mãos estão fechadas
+    this.olhos = 0; if (this.copo) this.copo.visible = false; const pu = p.punho || 0;   // punho: quanto as mãos estão fechadas
     for (const b of this.list) { const r = p[b.name] || ZERO, d = pu && DEDO[b.name]; if (d) E.set(d[0] * pu, 0, d[1] * pu); else E.set(r[0], r[1], r[2], 'YXZ'); Q.setFromEuler(E); w >= 1 ? b.quaternion.copy(Q) : b.quaternion.slerp(Q, w); }
     const h = this.bones.hips.position, y = p.hy ?? 0.95, x = p.hx || 0, z = p.hz || 0;
     if (w >= 1) h.set(x, y, z); else { h.x = lerp(h.x, x, w); h.y = lerp(h.y, y, w); h.z = lerp(h.z, z, w); }
@@ -229,6 +230,14 @@ MOODS.protesto.after = (h, t) => {
     h.toHead('R', [-0.243, 0.076, 0.07], [1, 0.16, -0.14], [0, 0, -1], [-0.55, -0.42, 0.16], b);
     h.dedos('R', 0, 0.03, 0.72, -0.42, b);   // cano de dois dedos, polegar para cima
   }
+};
+
+// Ergue a taça: freia, a taça sobe das mãos até o alto e dança com quem a segura
+MOODS.erguer = (t) => { const k = smooth(t / 0.5), m = MOODS.taca(t); return { p: mixPose(runPose(t * 9, 0.6), m.p, k), f: 1.1 * (1 - Math.exp(-3 * t)), turn: 0 }; };
+MOODS.erguer.after = (h, t) => {
+  const w = smooth((t - 0.3) / 0.25); if (w <= 0) return; if (!h.copo) h.root.add((h.copo = fazTaca())); const up = smooth((t - 0.6) / 0.7), b = t > 1.4 ? Math.sin(t * 7) * 0.035 : 0, y = lerp(1.16, 1.98, up) + b, f = lerp(0.36, 0.14, up), em = (x, yy, z) => h.root.localToWorld(V(x, yy, z));
+  h.copo.visible = true; h.copo.scale.setScalar(w); h.copo.position.set(0, y, f); h.copo.rotation.set(0.12 * up, Math.sin(t * 1.6) * 0.18, Math.sin(t * 3.5) * 0.05 * up);
+  for (const [l, g] of [['L', 1], ['R', -1]]) h.ik('arm', l, em(g * 0.13, y + 0.17, f), em(g * 0.75, lerp(0.9, 1.75, up), 0.25 - up * 0.1), w);
 };
 
 // Mais comemorações
