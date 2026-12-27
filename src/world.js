@@ -31,9 +31,9 @@ const GRASS = {
 
 // Funções GLSL compartilhadas entre o solo e as folhas de grama
 const PITCH = /* glsl */`
-uniform vec3 uGA,uGB; uniform float uPat,uWet; varying vec3 vWP;
+uniform vec3 uGA,uGB; uniform float uPat,uWet; uniform sampler2D uR; varying vec3 vWP;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(uR,(mod(i,256.)+f+.5)/256.).r;}   // a própria placa mistura os quatro sorteios vizinhos: uma leitura no lugar de quatro contas
 float bx(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 float lines(vec2 p,float aa){
   float w=.06,d=abs(bx(p-vec2(0.,52.44),vec2(33.94,52.44)));
@@ -67,6 +67,11 @@ vec3 turf(vec2 p,float aa){
 }
 vec3 pitch(vec2 p,float aa){vec3 c=turf(p,aa);float l=lines(p,aa);if(p.y>-.2&&p.y<105.2)c=mix(c,vec3(.93,.95,.9),l*(.8+.2*vn(p*9.)));return c;}
 `;
+
+// tabela de números sorteados que o chão, a grama e as nuvens leem para não ficarem lisos
+function sorteio() {
+  const N = 256, r = mulberry(77), t = new THREE.DataTexture(Uint8Array.from({ length: N * N }, () => r() * 256), N, N, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
 
 function patchGround(mat, U) {
   mat.onBeforeCompile = (s) => {
@@ -113,7 +118,7 @@ export class World {
   constructor(scene, renderer) {
     this.scene = scene; this.renderer = renderer; this.time = 0; this.ex = 0; this.exT = 0; this.flash = 0;
     this.root = new THREE.Group(); scene.add(this.root);
-    this.U = { uGA: { value: new THREE.Color() }, uGB: { value: new THREE.Color() }, uPat: { value: 0 }, uWet: { value: 0 } };
+    this.U = { uGA: { value: new THREE.Color() }, uGB: { value: new THREE.Color() }, uPat: { value: 0 }, uWet: { value: 0 }, uR: { value: sorteio() } };
     this.uPt = { value: 1 }; this.uT = { value: 0 }; this.uEx = { value: 0 }; this.uFl = { value: 0 };
     this.sun = new THREE.DirectionalLight('#fff', 3); this.sun.castShadow = true; scene.add(this.sun, this.sun.target);
     this.fill = new THREE.DirectionalLight('#dfe9ff', 1); scene.add(this.fill, this.fill.target); this.fill.position.set(30, 34, 30);
@@ -125,13 +130,13 @@ export class World {
     this.center = new THREE.Vector3(0, 0, 11);
   }
   buildSky() {
-    this.skyU = { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, s: { value: new THREE.Color() }, d: { value: new THREE.Vector3() }, c: { value: 0.4 }, n: { value: 0 }, t: this.uT };
+    this.skyU = { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, s: { value: new THREE.Color() }, d: { value: new THREE.Vector3() }, c: { value: 0.4 }, n: { value: 0 }, t: this.uT, uR: this.U.uR };
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU,
       vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform vec3 a,b,s,d;uniform float c,n,t;varying vec3 v;
+      fragmentShader: `uniform vec3 a,b,s,d;uniform float c,n,t;uniform sampler2D uR;varying vec3 v;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(uR,(mod(i,256.)+f+.5)/256.).r;}
       float fb(vec2 p){float r=0.,k=.5;for(int i=0;i<5;i++){r+=k*vn(p);p=p*2.03+3.1;k*=.5;}return r;}
       void main(){vec3 q=normalize(v);float y=max(q.y,0.);vec3 k=mix(b,a,pow(smoothstep(0.,.65,y),.62));
       float sd=max(dot(q,normalize(d)),0.);k+=s*(pow(sd,900.)*4.*(1.-c)+pow(sd,28.)*.32+pow(sd,5.)*.14);
@@ -153,14 +158,58 @@ export class World {
     if (!n) return;
     const g = new THREE.BufferGeometry(), w = 0.0065;
     g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, w * 0.6, 0.6, 0, -w * 0.6, 0.6, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(5).fill([0, 1, 0]).flat(), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.4 }), U = this.U, uT = this.uT; this.uC = { value: this.center };
+    // Cada folha ocupa poucos pontos na tela, então a luz dela (sol, sombra, céu) é calculada só nas pontas, e não em cada ponto: era a parte mais cara do quadro
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, envMapIntensity: 0.4 }), U = this.U, uT = this.uT; this.uC = { value: this.center };
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U, { uT, uC: this.uC });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PITCH + 'varying vec3 vCor;varying float vH;uniform float uT;uniform vec3 uC;attribute vec4 aB;')   // a cor é uma só por folha: calculada no pé dela, e não em cada ponto da tela
-        .replace('#include <begin_vertex>', `vec3 o=uC+vec3(aB.x,0.,aB.y);float kD=smoothstep(.9,4.2,distance(cameraPosition,o)); /* colada na câmera, a folha solta viraria um triângulo enorme */ float hh=(.02+.026*fract(aB.z*7.3)*fract(aB.w*5.1))*kD;float an=aB.z*6.283;vec3 q=vec3(position.x*cos(an)*kD,position.y*hh,position.x*sin(an)*kD);
-          float bend=position.y*position.y;q.xz+=bend*(vec2(cos(aB.w*6.28),sin(aB.w*6.28))*.012+vec2(sin(uT*2.+o.x*2.+o.z),cos(uT*1.6+o.z*2.))*.004);vWP=o;vCor=pitch(o.xz,.012)*mix(vec3(.88,.95,.8),vec3(1.16,1.06,.82),h21(floor(o.xz*160.)));vH=position.y;vec3 transformed=o+q;`)
-        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;varying vec3 vCor;').replace('#include <color_fragment>', 'diffuseColor.rgb=vCor*(.5+.9*vH);').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
+      s.vertexShader = `#include <common>
+        ${PITCH}
+        #include <fog_pars_vertex>
+        uniform vec3 ambientLightColor;struct DirectionalLight{vec3 direction;vec3 color;};uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
+        #if NUM_HEMI_LIGHTS>0
+        struct HemisphereLight{vec3 direction;vec3 skyColor;vec3 groundColor;};uniform HemisphereLight hemisphereLights[NUM_HEMI_LIGHTS];
+        #endif
+        #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+        struct DirectionalLightShadow{float shadowIntensity;float shadowBias;float shadowNormalBias;float shadowRadius;vec2 shadowMapSize;};
+        uniform DirectionalLightShadow directionalLightShadows[NUM_DIR_LIGHT_SHADOWS];uniform sampler2DShadow directionalShadowMap[NUM_DIR_LIGHT_SHADOWS];uniform mat4 directionalShadowMatrix[NUM_DIR_LIGHT_SHADOWS];
+        #endif
+        #ifdef USE_ENVMAP
+        uniform samplerCube envMap;uniform float envMapIntensity;uniform mat3 envMapRotation;
+        #endif
+        uniform float uT;uniform vec3 uC;attribute vec4 aB;varying vec3 vCor;
+        float sombra(vec3 p){
+          #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+          vec4 q=directionalShadowMatrix[0]*vec4(p+vec3(0.,directionalLightShadows[0].shadowNormalBias,0.),1.);q.xyz/=q.w;q.z+=directionalLightShadows[0].shadowBias;vec2 e=1.2*directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize;
+          if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return .5*(textureLod(directionalShadowMap[0],vec3(q.xy+e*.5,q.z),0.)+textureLod(directionalShadowMap[0],vec3(q.xy-e*.5,q.z),0.));
+          #else
+          return 1.;
+          #endif
+        }
+        void main(){
+          vec3 o=uC+vec3(aB.x,0.,aB.y);float kD=smoothstep(.9,4.2,distance(cameraPosition,o)); /* colada na câmera, a folha solta viraria um triângulo enorme */ float hh=(.02+.026*fract(aB.z*7.3)*fract(aB.w*5.1))*kD;float an=aB.z*6.283;vec3 q=vec3(position.x*cos(an)*kD,position.y*hh,position.x*sin(an)*kD);
+          float bend=position.y*position.y;q.xz+=bend*(vec2(cos(aB.w*6.28),sin(aB.w*6.28))*.012+vec2(sin(uT*2.+o.x*2.+o.z),cos(uT*1.6+o.z*2.))*.004);vWP=o;vec3 P=o+q;vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
+          vec3 cor=pitch(o.xz,.012)*mix(vec3(.88,.95,.8),vec3(1.16,1.06,.82),h21(floor(o.xz*160.)))*(.5+.9*position.y);
+          vec3 N=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),V=normalize(-mvPosition.xyz),luz=ambientLightColor,bri=vec3(0.);float nv=max(dot(N,V),.001);
+          #if NUM_HEMI_LIGHTS>0
+          luz+=hemisphereLights[0].skyColor;
+          #endif
+          float f0=.04+.1*pow(1.-nv,5.);
+          #ifdef USE_ENVMAP
+          vec3 ceu=textureLod(envMap,envMapRotation*vec3(0.,1.,0.),20.).rgb*envMapIntensity;luz+=PI*ceu;bri+=ceu*f0;
+          #endif
+          for(int i=0;i<NUM_DIR_LIGHTS;i++){vec3 L=directionalLights[i].direction,H=normalize(L+V),c=directionalLights[i].color*max(dot(N,L),0.);if(i==0)c*=sombra(P);luz+=c;
+            float nl=max(dot(N,L),.001),nh=max(dot(N,H),0.),a2=.6561,d=nh*nh*(a2-1.)+1.;bri+=c*(.04+.96*pow(1.-max(dot(V,H),0.),5.))*a2/(3.1416*d*d)*.5/(nl*sqrt(a2+(1.-a2)*nv*nv)+nv*sqrt(a2+(1.-a2)*nl*nl));}
+          vCor=cor*luz*RECIPROCAL_PI*.955+bri;
+          #include <fog_vertex>
+        }`;
+      s.fragmentShader = `#include <common>
+        #include <fog_pars_fragment>
+        varying vec3 vCor;
+        void main(){gl_FragColor=vec4(vCor,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+        }`;
     };
     const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.attributes = { ...g.attributes }; const a = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { const t = Math.pow(Math.random(), 0.75); a[i * 4] = (Math.random() * 2 - 1) * (1.3 + 3.2 * (1 - t) + 0.6); a[i * 4 + 1] = 5.2 - t * 8.2; a[i * 4 + 2] = Math.random(); a[i * 4 + 3] = Math.random(); }

@@ -1,0 +1,16 @@
+// Tela do teste de desempenho, em Ajustes: mede no aparelho e mostra um resumo que dá para mandar.
+import { store } from './store.js';
+import { $, esc } from './util.js';
+import { medir } from './medir.js';
+
+const n1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','), pc = (v) => Math.min(100, Math.round(v * 100)) + '%';
+export const telaMedir = {
+  async medeTudo() {
+    const g = this.g; if (g.medindo || g.aoVivo) return; this.modal('<h2>Testando o aparelho</h2><p>Leva uns segundos. A tela pode piscar.</p><div class="bar"><i id="mdB" style="width:0"></i></div>');
+    let r; try { await new Promise((ok) => setTimeout(ok, 350)); r = await medir(g, (k) => { const b = $('#mdB'); if (b) b.style.width = Math.round(k * 100) + '%'; }); } catch (e) { console.error(e); this.modal('<h2>O teste não terminou</h2><p>Feche o jogo, abra de novo e tente outra vez.</p><button class="btn blue" data-act="closeModal">Fechar</button>'); return; }
+    const a = r.antes, q = r.veloz.gpu, calor = q < 0.8, L = [['Um quadro inteiro', n1(r.tudo) + ' ms'], ...r.partes.map(([n, v]) => [n.startsWith('com ') ? 'C' + n.slice(1) : 'Sem ' + n, `−${n1(Math.max(0, v))} ms`])];
+    const T = [`Na gaveta, teste de desempenho`, `Placa de vídeo: ${pc(q)} do melhor daqui (${n1(r.bruto.gpu)} ms)`, `Processador: ${pc(r.veloz.cpu)} do melhor daqui (${n1(r.bruto.cpu)} ms)`, `Contas do jogo por quadro: ${n1(a.cpu || 0)} ms`, `Antes do teste: ${Math.round(a.ult || 0)} fps, nitidez ${pc(a.pr)}, tela ${a.tela || 60}${a.freio > 0 ? ', freio de calor ligado' : ''}`, `Qualidade ${store.s.set.quality}, limite ${store.s.set.teto || 'máximo'}, ${r.tela.join('x')}, momento ${r.cena}`, ...L.map((x) => x.join(': '))]; this.mdT = T.join('\n');
+    this.modal(`<h2>Resultado</h2><p>${r.nova ? 'Primeira medição neste aparelho. Ela serve de comparação para a próxima, feita quando o jogo cair.' : calor ? `A placa de vídeo está a ${pc(q)} da velocidade que já teve aqui. É o aparelho se protegendo do calor ou economizando energia.` : 'A placa de vídeo está na velocidade normal dela.'}</p><pre class="md">${esc(T.slice(1).join('\n'))}</pre><div class="acts"><button class="btn blue" data-act="mdManda">Copiar resultado</button><button class="btn alt" data-act="closeModal">Fechar</button></div>`);
+  },
+  mdManda(_, b) { return this.copia(this.mdT, b); },
+};

@@ -37,6 +37,7 @@ import { CRAQUES, chuteira } from './craques.js';
 import { sessaoLance, lancePor, bolaDe, barreiraDe, chuteDe, guia, nota, prepara, PREMIO } from './lances.js';
 import { KEEPERS, keeperById, TEAMS, CUP, SKINS, SHOP, CHALLENGES, WINDS } from './data.js';
 import { ballCanvas, toTex, lum } from './tex.js';
+import { ritmo } from './ritmo.js';
 import { sfx } from './audio.js';
 import { store } from './store.js';
 import { clamp, lerp, smooth, damp, rand, pick, mulberry, dec } from './util.js';
@@ -69,20 +70,6 @@ export class Game {
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
   gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.eu?.h.dress(this.myLook(this.hosp || undefined), this.myKit(this.hosp || undefined)); } this.gfx(); this.applyEnv(); this.resize(); }
-  adapt(dt) { // cede nitidez (e, no automático, detalhes) se o aparelho não acompanhar
-    // em "Alto" escolhido à mão o piso é bem mais alto e nenhum detalhe some: só a nitidez cede um pouco
-    const Q = store.s.set.quality, alto = Q === 'high'; if ((Q !== 'auto' && !alto) || document.hidden || this.grava || this.paused || (this.jan && this.jan.v != null)) return; const f = this.fps;
-    if (dt > 0.4) return; f.t += dt; if (dt < 0.0108) f.r = (f.r || 0) + 1; if (++f.n < 45) return; const fps = f.n / f.t, r = f.r; f.n = f.t = f.r = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma troca de qualidade não conta
-    if (r > 7) f.tela = 120;   // quadros tão curtos só existem em tela rápida
-    const rapida = f.tela === 120, meta = rapida ? 104 : 53, piso = Math.max(alto ? 0.8 : 0.62, fps < 53 ? 0 : 0.85);   // tela de 120: vale ceder um pouquinho para ficar lá em cima; o piso menor é só para segurar os 60
-    const antes = f.antes; f.antes = 0; if (f.teto) { if (fps > 40) f.teto = 0; else return; }
-    // desce em passos pequenos. Se baixar não rendeu nada, o limite não é o desenho (pouca energia trava em 30, e o sistema pode voltar a tela para 60): devolve a nitidez e para de mexer
-    if (antes) { f.nada = fps < antes * 1.06 ? (f.nada || 0) + 1 : 0; if (f.nada >= 3 && fps > 26 && fps < 34) { f.teto = 1; f.nada = 0; this.next = null; this.nitidez(1); return; } if (f.nada >= 2 && rapida && fps > 55 && fps < 63) { f.tela = 60; f.nada = 0; this.nitidez(1); return; } }
-    if (fps < meta && this.pr > piso + 0.01) { this.nitidez(Math.max(piso, this.pr * (fps < 40 ? 0.82 : fps < 53 ? 0.9 : 0.95))); f.antes = fps; f.bom = 0; }
-    else if (fps < 40 && !alto && this.tier !== 'low') this.next = this.tier === 'high' ? 'med' : 'low';
-    else if (fps > (rapida ? 111 : 57) && this.pr < 1 && (f.bom = (f.bom || 0) + 1) > 12 * 2 ** (f.subiu || 0)) { f.subiu = Math.min(5, (f.subiu || 0) + 1); f.bom = 0; this.nitidez(Math.min(1, this.pr * 1.06)); }   // sobe devagar, e cada tentativa espera o dobro da anterior
-    if (this.next && (this.phase === 'aim' || this.phase === 'menu') && !this.g) { const n = this.next; this.next = null; f.pula = 1; this.setTier(n); }
-  }
   // a tela continua do mesmo tamanho; muda quanto da imagem da cena é desenhado
   nitidez(k = this.pr) { this.pr = k; const e = this.grava ? 1 : k; if (this.cena) this.cena.escala = e; this.fx.pts.material.uniforms.h.value = this.h * this.r.getPixelRatio() * e; this.world.pontos(e); }
   resize() {
@@ -586,6 +573,7 @@ export class Game {
     this.ft += dt; this.kt += dt; this.acc += dt; const b = this.ball, K = this.keeper; let n = 0; while (this.acc >= DT * 2 && n++ < 60) { this.acc -= DT * 2; const h = DT * 2; if (!def || K.state !== 'none') K.update(h, b); const live = this.ses.willJump && (!def || !!this.ses.cob); this.jt = (this.jt || 0); for (const m of this.wall) { const t = this.ft - this.acc - m.delay; m.y = (live || m.marca) && !m.para && t > 0 ? Math.max(0, 3.05 * t - 4.9 * t * t) : 0; } step(b, DT, this.W); step(b, DT, this.W); if (b.held) { const H = K.hl, G = K.hr; b.p.x = (H.x + G.x) / 2; b.p.y = Math.max(R, (H.y + G.y) / 2); b.p.z = (H.z + G.z) / 2 + 0.08; } } this.spin(dt);
   }
   frame(raw) {
+    if (this.medindo) return;
     if (this.grava) { raw = this.grava.passo(raw); if (!raw) return; }   // gravando, o jogo anda no ritmo do vídeo
     const real = Math.min(raw, 0.05); this.adapt(raw); if (this.paused) { this.render(real); return; } if (this.slow > 0) { this.slow -= real; if (this.slow <= 0 && this.scale < 1) this.scaleT = 1; } if (this.scaleT) { this.scale = damp(this.scale, 1, 5, real); if (this.scale > 0.97) { this.scale = 1; this.scaleT = 0; } }
     const dt = real * this.scale; this.clock += dt; this.t += dt; const ph = this.phase;
@@ -649,8 +637,8 @@ export class Game {
   }
   // o que ninguém vê não gasta bateria nem esquenta o aparelho: com o painel por cima de tudo ou o jogo pausado (cena parada), poucas vezes por segundo
   pinta() {
-    if (!this.comp) return; const t = performance.now(), J = this.janela(); this.parou = this.paused && !this.grava ? this.parou || t : 0;
-    const folga = J === 0 ? 250 : this.parou && t - this.parou > 900 ? 100 : 0; if (folga && this.pintou && t - this.pintou < folga) return; this.pintou = t; this.cena.corte = J || null; this.comp.render();
+    if (!this.comp || (this.fps.sonda && this.pintou)) return; const t = performance.now(), J = this.janela(); this.parou = this.paused && !this.grava ? this.parou || t : 0;
+    const folga = J === 0 ? 250 : this.parou && t - this.parou > 900 ? 100 : 0; if (folga && this.pintou && t - this.pintou < folga) return; this.pintou = t; this.cena.corte = J || null; this.desenha();
   }
   render(dt) {
     const lc = this.phase !== 'over' && this.phase !== 'menu' && !(this.intro > 0) && this.ses?.lance; this.fx.showGuia(lc ? guia(lc).pts : null, this.cam);
@@ -665,3 +653,4 @@ const liga = (s) => (s.copa ? copa : temporada);   // quem guarda a partida: a t
 const Q1 = new THREE.Quaternion(), A1 = new THREE.Vector3(), E1 = new THREE.Euler();
 for (const m of [jogoJogadas, jogoFesta, jogoAoVivo]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(m));
 export { SHOTS, SHOT_IDS, WINDS };
+Object.assign(Game.prototype, ritmo);
