@@ -3,7 +3,8 @@ import { $, $$, esc, fmt, dec, pct, clamp, lerp } from './util.js';
 import { store } from './store.js';
 import { nuvem } from './nuvem.js';
 import { Mini, TEM_MINI } from './mini.js';
-import { SHOP, KEEPERS, keeperById, TEAMS, CUP, SKINS, EYEC, SOMA, lista, alterna, HAIRC, TINTAC, COLORS, TIMES, WEATHERS, WINDS, CHALLENGES, ACHIEVEMENTS, PREMIOS } from './data.js';
+import { SHOP, KEEPERS, keeperById, TEAMS, CUP, SKINS, EYEC, SOMA, lista, alterna, HAIRC, TINTAC, COLORS, TIMES, WEATHERS, WINDS, CHALLENGES, ACHIEVEMENTS, PREMIOS, COMO } from './data.js';
+import { temporada } from './temporada.js';
 import { SHOTS, SHOT_IDS } from './shots.js';
 import { LEVELS } from './keeper.js';
 import { autoWall, ehPen, naArea, foraDaArea, regraArea, comGoleiro, GOAL } from './physics.js';
@@ -62,7 +63,7 @@ export class UI {
   touch() { unlock(); }
   // ───── navegação ─────
   home() {
-    this.emFecha(); this.stack = []; this.revert(); this.g.vestir(null); $('#cr').hidden = true; this.panelOpen = false; $('#panel').hidden = true; $('#modal').hidden = true; $('#hud').hidden = true; $('#menu').classList.remove('off'); $('#wallet').hidden = false; $('#splash').innerHTML = ''; this.g.menu('home'); this.wallet(); this.edSes = null;
+    this.emFecha(); this.stack = []; this.misId = null; this.revert(); this.g.vestir(null); $('#cr').hidden = true; this.panelOpen = false; $('#panel').hidden = true; $('#modal').hidden = true; $('#hud').hidden = true; $('#menu').classList.remove('off'); $('#wallet').hidden = false; $('#splash').innerHTML = ''; this.g.menu('home'); this.wallet(); this.edSes = null;
     store.daily(); store.semanal(); const n = [...store.s.daily.list, ...store.s.sem.list].filter((m) => !m.got && m.n >= store.mission(m).n).length + (store.semProntas() === 3 && !store.s.sem.got && store.s.sem.list.every((m) => m.got) ? 1 : 0);
     const P = store.premios(); if (P.length) { store.save(); this.toasts(P); }   // quem já tinha feito por merecer recebe ao abrir o jogo
     this.diaCartao(); this.trCartao(); this.emCartao(); $('#nav').innerHTML = [['carr', 'Modo carreira'], ['temp', 'Copa e liga'], ['pen', 'Pênaltis'], ['fk', 'Faltas'], ['gol', 'Goleiro'], ['amigo', 'Amigos'], ['chs', 'Desafios'], ['shop', 'Vestiário e loja'], ['train', 'Treino'], ['career', 'Perfil'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n + this.evSelo() ? `<em>${n + this.evSelo()}</em>` : v === 'amigo' ? this.amSelo() : v === 'chs' ? this.chSelo() : ''}</button>`).join('');
@@ -83,7 +84,23 @@ export class UI {
     return `<div class="smn"><h3>Missões da semana</h3><div class="smp"><span class="${S.p?.[0] || ''}">${pic}</span><div><b>${i ? `${tipo} ${i.name}` : `${fmt(1500)} moedas`}</b><small>${S.got ? (i ? 'Liberado no Vestiário e loja.' : 'Recebidas.') : i ? 'Só sai aqui. Complete as três.' : 'Você já tem todos os prêmios. Complete as três.'}</small></div></div>${this.missions(S.list)}${k === 3 && !S.got ? `<button class="btn" data-act="semPega">Pegar o prêmio</button>` : ''}<p class="sub" style="margin:0">Missões novas ${d === 1 ? 'amanhã' : `em ${d} dias`}.</p></div>`;
   }
   semPega() { const r = store.premioSemana(); if (!r) return; sfx.coin(5); sfx.level(); this.toasts([{ kind: 'coin', c: r.c, t: r.item ? `${r.item.name} é seu prêmio` : 'Prêmio da semana' }, ...r.ev]); this.render(); }
-  missions(L = store.s.daily.list) { return `<div class="mis">${L.map((m) => { const d = store.mission(m), ok = m.n >= d.n; return `<div><span>${d.t}</span>${m.got ? '<span class="got">Recebida</span>' : ok ? `<button data-act="claim" data-v="${m.id}">Receber ${d.c}</button>` : `<span>${m.n}/${d.n}</span>`}<div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div></div>`; }).join('')}</div>`; }
+  missions(L = store.s.daily.list) { return `<div class="mis">${L.map((m) => { const d = store.mission(m), ok = m.n >= d.n; if (!ok) return `<button class="mv" data-act="misJoga" data-v="${m.id}"><span>${d.t}</span><span>${m.n}/${d.n}</span><div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div><small>${COMO[d.ev]}</small><em>Jogar</em></button>`; return `<div><span>${d.t}</span>${m.got ? '<span class="got">Recebida</span>' : ok ? `<button data-act="claim" data-v="${m.id}">Receber ${d.c}</button>` : ''}<div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div></div>`; }).join('')}</div>`; }
+  // tocar na missão leva direto para o modo em que ela conta
+  misJoga(id) {
+    const d = store.mission({ id }), t = this.outro(), fk = (tipo, x, z, n) => { this.shot(tipo, null, true); const ball = { x, z }; this.play({ kind: 'livre', team: t, cfg: { ball, wall: autoWall(ball, n), n, dist: 9.15, jump: 'pula', level: 1, keeper: t.k, keeperOn: true, targets: false, wind: 0 } }); };
+    const pen = (tipo) => { if (tipo) this.shot(tipo, null, true); this.play({ kind: 'pen', team: t, keeper: t.k, level: this.sel.level }); }, serie = () => this.playSerie(), gol = () => this.gkJoga();
+    const liga = (L, comp) => { if (L.t && !L.acabou) return this.play(L.sessao()); this.sel.comp = comp; this.open('temp'); };   // sem competição em andamento: a tela de começar uma
+    const vai = {
+      goal: serie, goalFk: serie, gaveta: serie, kick: serie, goalPen: () => pen(), win: () => pen(), 'type:cavadinha': () => pen('cavadinha'), 'type:curva': () => fk('curva', -4, 19, 3), 'type:folha': () => fk('folha', 2, 25, 4), longe: () => fk('forte', -3, 26, 3), veneno: () => fk('curva', -5, 21, 4), over: () => fk('curva', 3, 20, 4),
+      target: () => this.play({ kind: 'treino', team: t, cfg: { ball: { x: 0, z: 18 }, wall: [], n: 0, dist: 9.15, jump: 'parada', level: 1, keeper: 'tiao', keeperOn: false, targets: true, wind: 0 } }),
+      cab: () => this.jogJoga(), trave: () => this.trJoga(), mySave: gol, rasteira: gol, defFalta: gol, craque: gol, agarrou: gol, winLig: () => liga(temporada, 'temp'), winCopa: () => liga(copa, 'copa'), winSel: () => (clubePor(store.s.equip.clube)?.div === SEL ? pen() : liga(copa, 'copa')),
+      chs: () => { const C = store.s.challenges, i = CHALLENGES.findIndex((c) => !C[c.id]), j = CHALLENGES.findIndex((c) => C[c.id] < 3); this.playCh(i >= 0 ? i : Math.max(0, j)); },
+    }[d.ev]; this.misId = id; vai();
+  }
+  // no fim do jogo, quanto falta da missão que trouxe a pessoa até ali
+  misFim() { const m = [...store.s.daily.list, ...store.s.sem.list].find((x) => x.id === this.misId), d = m && store.mission(m); return d ? `<button class="mfim" data-act="misVe"><span>${d.t}</span><b>${m.n >= d.n ? 'Missão cumprida' : `${m.n} de ${d.n}`}</b><div class="bar"><i style="width:${m.n / d.n * 100}%"></i></div></button>` : ''; }
+  misVe() { this.sai(() => this.missoes()); } chLista() { this.sai(() => { this.sel.cap = 0; this.open('chs'); }); }
+  sai(f) { this.resume(); this.wipe(() => { this.g.quit(); this.home(); f(); }); }
   claim(id) { const r = store.claim(id); if (!r) return; sfx.coin(5); this.toasts([{ kind: 'coin', c: r.c, t: 'Missão recebida' }, ...r.ev]); this.stack.length ? this.render() : this.home(); }
   seg(act, cur, list, c = '') { return `<div class="seg ${c}">${list.map(([v, t]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`; }
   crest(t) { return escudoImg(t); }
@@ -391,11 +408,11 @@ export class UI {
     if (s.kind === 'serie') h = `<h2>${s.record ? 'Novo recorde' : 'Fim da série'}</h2><div class="res"><b>Fase ${s.stage}</b><span>${fmt(s.points)} pontos</span></div><p>${s.goals} ${s.goals === 1 ? 'gol' : 'gols'} em ${s.kicks} cobranças.</p>`;
     if (s.kind === 'jogada') h = this.jogFim(s); if (s.kind === 'gol') h = this.gkFim(s); if (s.kind === 'trave') [h, next] = this.trFim(s); if (s.kind === 'sobre') h = this.sbFim(s); if (s.lance) [h, next] = this.lcFim(s); if (s.dh) [h, next] = this.dfFim(s); if (s.kind === 'carr') [h, next] = this.crFim(s);
     if (s.kind === 'livre') h = `<h2>Cinco cobranças</h2><div class="res"><b>${s.goals} de 5</b><span>${fmt(s.points)} pontos</span></div>${s.best ? `<p>Melhor gol: ${SHOTS[s.best.type].name.toLowerCase()} a ${Math.round(s.best.kmh)} km/h.</p>` : ''}`;
-    if (s.kind === 'desafio') { const i = CHALLENGES.indexOf(s.ch); h = `<h2>${win ? 'Desafio completo' : 'Não foi dessa vez'}</h2>${win ? stars(s.stars) : `<p>${s.ch.desc} Você fez ${s.got} de ${s.ch.need}.</p>`}`; h += this.premioFim(s); if (win && CHALLENGES[i + 1]) next = `<button class="btn" data-act="playCh" data-v="${i + 1}">Próximo: ${CHALLENGES[i + 1].name}</button>`; }
+    if (s.kind === 'desafio') { const i = CHALLENGES.indexOf(s.ch); h = `<h2>${win ? 'Desafio completo' : 'Não foi dessa vez'}</h2>${win ? stars(s.stars) : `<p>${s.ch.desc} Você fez ${s.got} de ${s.ch.need}.</p>`}`; h += this.premioFim(s); if (win && CHALLENGES[i + 1]) next = `<button class="btn" data-act="playCh" data-v="${i + 1}">Próximo: ${CHALLENGES[i + 1].name}</button>`; else if (!win) next = '<button class="btn blue" data-act="chLista">Escolher outro desafio</button>'; }
     if (s.kind === 'vivo') return setTimeout(() => { if (g.phase !== 'over' || g.ses !== s) return; this.modal(`${this.vvFim(s, win)}${s.coins || store.s.xp > s.xp0 ? gain : ''}${this.vvBotoes()}<div class="acts">${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); if (aovivo.s) this.vvPede(aovivo.s); }, 900);
     if (s.kind === 'amigo') return setTimeout(() => { if (g.phase === 'over') this.amOver(g, gain); }, 900);
     if (s.kind === 'dia') return setTimeout(() => { if (g.phase === 'over') this.diaOver(g, gain); }, 900);
-    const again = s.lig || s.kind === 'carr' ? '' : s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}<div class="acts">${s.kind === 'trave' ? again + next : next + again}${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, s.fimLig?.campeao || s.campeao ? 5200 : 900);   // a festa aparece inteira antes do resultado
+    const again = s.lig || s.kind === 'carr' ? '' : s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' && (s.kind !== 'desafio' || win) ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}${this.misFim()}<div class="acts">${s.kind === 'trave' || (s.kind === 'desafio' && !win) ? again + next : next + again}${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, s.fimLig?.campeao || s.campeao ? 5200 : 900);   // a festa aparece inteira antes do resultado
   }
   again() { this.wipe(() => { this.hudOn(); this.g.fresh = true; this.g.restart(); }); } nextCup() { this.sel.mode = 'copa'; this.playPen(); }
 

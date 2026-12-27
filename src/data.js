@@ -183,6 +183,14 @@ export const SEMANAIS = [
   ['def', 'mySave', 20, 'Defenda 20 cobranças', 220, 1], ['rast', 'rasteira', 12, 'Defenda 12 bolas rasteiras', 240, 1], ['dfk', 'defFalta', 6, 'Defenda 6 cobranças de falta', 240, 1], ['cra', 'craque', 2, 'Pare o craque 2 vezes no modo goleiro', 260, 1], ['agar', 'agarrou', 8, 'Agarre 8 bolas sem dar rebote', 240, 1],
   ['vit', 'win', 4, 'Vença 4 disputas', 240, 2], ['sel', 'winSel', 2, 'Vença 2 disputas por uma seleção', 240, 2], ['lig', 'winLig', 3, 'Vença 3 partidas da temporada', 260, 2], ['copa', 'winCopa', 3, 'Vença 3 fases da copa', 260, 2], ['chs', 'chs', 3, 'Complete 3 desafios', 220, 2],
 ].map(([id, ev, n, t, c, g]) => ({ id: 's_' + id, ev, n, t, c, g }));
+// Como cumprir cada missão, pelo que ela conta. O caminho até o jogo está em UI.misJoga
+export const COMO = {
+  goal: 'Vale em qualquer modo. O botão abre a série de faltas.', goalPen: 'Numa disputa de pênaltis.', goalFk: 'Na série de faltas.', gaveta: 'No canto de cima do gol, em qualquer modo.', longe: 'Cinco faltas de longe, uma atrás da outra.',
+  veneno: 'Falta com o chute de curva. Desenhe um arco bem aberto.', cab: 'Cruze a bola na área e toque na hora certa para cabecear.', trave: 'No desafio do travessão.', over: 'Falta com barreira. Passe a bola por cima dela.',
+  'type:curva': 'Falta com o chute de curva.', 'type:folha': 'Falta com a folha seca.', 'type:cavadinha': 'Pênalti com a cavadinha.', kick: 'Toda cobrança conta, com gol ou sem gol.', target: 'No treino, com alvos no gol e sem goleiro.',
+  mySave: 'No modo goleiro.', rasteira: 'No modo goleiro, as bolas que vêm no chão.', defFalta: 'No modo goleiro. As faltas aparecem a partir da sexta bola.', craque: 'No modo goleiro. O craque bate a 10ª bola, a 20ª e assim por diante.', agarrou: 'No modo goleiro. Chegue cedo e com as mãos na bola.',
+  win: 'Numa disputa de pênaltis.', winSel: 'Na Copa do Mundo você joga com uma seleção.', winLig: 'Na temporada, com o seu time.', winCopa: 'Na Copa do Mundo. Cada vitória conta.', chs: 'São os da tela Desafios. Jogar abre o próximo, e repetir um que você já venceu também conta.',
+};
 // Prêmios exclusivos, um por semana, nesta ordem
 export const DA_SEMANA = [['ball', 'vitral'], ['trail', 'aurora'], ['boots', 'relampago'], ['gloves', 'brasa'], ['ball', 'onca'], ['trail', 'ouropo'], ['boots', 'esmeralda'], ['gloves', 'cristal']];
 export const ACHIEVEMENTS = [
