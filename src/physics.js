@@ -165,6 +165,8 @@ function keeper(b, dt, W) {
       bounce(b, n, 0.35, 0.6, K.vel);
       const push = clamp(n.z + 0.35);          // só espalma para fora se estiver atrás da bola
       v.z += push * 4; v.x += Math.sign(b.p.x - K.hip.x || 1) * push * 3.2; v.y += push * 1.2;
+      const d = push > 0.2 && K.dive, e = d && d.est;   // com uma mão só, a bola é espalmada para o lado (ou por cima), longe do corpo
+      if (e && e !== 'duas') { v.x = e === 'cima' ? v.x * 0.5 : d.s * Math.max(d.s * v.x, 5.5); v.z = Math.max(v.z, 2.2); v.y = e === 'cima' ? Math.max(v.y, 4.2) : b.p.y > 1.4 ? Math.max(v.y, 2.6) : e === 'chao' ? Math.min(v.y, 1.2) : v.y; }
     } else bounce(b, n, 0.3, 0.58, K.vel);
     b.kn = null; b.w.x *= 0.3; b.w.y *= 0.3;
     if (!b.touchT || b.t - b.touchT > 0.15) W.emit && W.emit('save', { how: 'parry', speed, hand: !!c.hand });

@@ -1,0 +1,15 @@
+// Tira de quadros dos voos do goleiro: cada linha é um chute, cada coluna um instante em volta do toque na bola. node test/voos.mjs <saída> [linhas...]
+import { writeFileSync } from 'node:fs'; import { open } from './lib.mjs'; const [out = 'voos', ...quer] = process.argv.slice(2);
+// alvo x, y, velocidade, lado da câmera
+const L = { gaveta: [2.95, 2.05, 27], gavetaE: [-2.9, 1.85, 26], meia: [2.8, 1.05, 26], meiaE: [-2.6, 0.95, 24], chao: [2.95, 0.15, 25], chaoE: [-2.6, 0.3, 23], cima: [0.5, 2.3, 26], perto: [-1.2, 1.2, 24], meio: [0.1, 1.2, 24], lenta: [2.0, 1.2, 15] };
+const T = await open({ w: 420, h: 340, quality: 'high' }), { p } = T; await p.evaluate(() => { game.start({ kind: 'pen', env: { time: 'dia', weather: 'limpo' } }); document.querySelectorAll('body>*:not(canvas)').forEach((e) => { e.style.display = 'none'; }); game.frame = () => {}; }); await p.waitForTimeout(300);
+const u = await p.evaluate(([L, nomes, costas]) => {
+  const g = game, W = 420, H = 340, col = [-0.14, -0.05, 0.015, 0.1, 0.24, 0.6], c = document.createElement('canvas'); c.width = W * col.length; c.height = H * nomes.length; const x = c.getContext('2d'); x.font = '20px sans-serif'; g.show(); g.me.group.visible = false; g.opK.group.visible = true;
+  nomes.forEach((n, j) => {
+    const [X, Y, V] = L[n]; const roda = (ate) => {   // joga até o instante pedido e devolve quando tocou
+      let s = 7; const R0 = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      g.setup(); const b = g.ball, K = g.keeper; g.sh = null; const T = 11 / V; b.v = { x: X / T, y: (Y - 0.11) / T + 4.905 * T, z: -V }; K.manual = true; K.home = K.x = K.hip.x = 0; K.kick(0, false); g.W = { wall: [], keeper: K, emit() {} }; g.acc = 0; g.ft = g.kt = 0; let t = 0, foi = false, toque = 0; g.wall = []; g.ses.willJump = false;
+      while (t < (ate ?? 1.2)) { t += 1 / 120; g.simulate(1 / 120); if (!foi && t > 0.06) { foi = true; K.diveTo(X, Y, b, { help: 0.7, rad: 1.6, pace: 1.7 }); } if (!toque && (b.touchT || b.held)) { toque = t; if (ate == null) break; } } Math.random = R0; return toque || T; };
+    const tq = roda(); col.forEach((d, i) => { roda(tq + d); const K = g.keeper, b = g.ball.p; g.opK.update(K, 1, null); g.bm.position.set(b.x, b.y, b.z); g.bm.visible = true; g.warnOff(); const m = X * 0.5; g.cam.clearViewOffset(); g.cam.position.set(costas ? m : m * 0.7, costas ? 1.5 : 1.35, costas ? -4 : 5.4); g.cam.fov = 38; g.cam.aspect = W / H; g.cam.updateProjectionMatrix(); g.cam.lookAt(m * 1.05, 1.05, 0.3); g.cam.updateMatrixWorld(true); g.scene.updateMatrixWorld(true); g.r.setRenderTarget(null); g.comp.render(); x.drawImage(g.r.domElement, i * W, j * H, W, H); x.fillStyle = '#fff'; x.fillText(`${n} ${d > 0 ? '+' : ''}${d}${g.ball.held ? ' agarrou' : ''}`, i * W + 8, j * H + 24); });
+  }); return c.toDataURL('image/jpeg', 0.85);
+}, [L, quer.length ? quer : Object.keys(L), !!process.env.COSTAS]); writeFileSync(`shots/${out}.jpg`, Buffer.from(u.split(',')[1], 'base64')); console.log('erros', T.errs.length); await T.b.close();

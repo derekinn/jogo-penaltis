@@ -304,18 +304,18 @@ MOODS.taca = (t) => { const k = smooth((t - 0.5) / 0.7), b = Math.sin(t * 7) * (
 export class KeeperRig {
   constructor(look, kit) { this.h = new Human(look, { ...kit, long: true }, 1.05); this.group = this.h.group; }
   update(K, clock, mood) {
-    const h = this.h, H = K.hip, phi = K.phi, dv = K.state === 'dive', k = dv ? smooth(K.dive.t / 0.18) : 0;
+    const h = this.h, H = K.hip, phi = K.phi, dv = K.state === 'dive', k = dv ? smooth(K.dive.t / 0.18) : 0, q = (dv && K.vi) || K, est = q.est, g0 = q.s || 1, arco = q.arco || 0, est2 = arco * ({ uma: 1, troca: -1, chao: 0.6, cima: 1.3 }[est] || 0) * g0;   // est2: ombro da mão que defende sobe em direção à bola
     this.group.position.set(0, 0, 0); this.group.rotation.set(0, 0, 0);
     const up = mood ? smooth((mood.t - 0.5) * 1.6) : 0;
     const crouch = dv ? 0.4 * (1 - Math.abs(phi)) * (1 - k * 0.6) : 0.34, tw = dv ? clamp(phi, -1, 1) * 0.25 : 0;
-    h.set({ hy: 0.95, spine: [crouch * 0.5, tw, -phi * 0.08], chest: [crouch * 0.5, tw, -phi * 0.1], head: [-crouch * 0.6, 0, phi * 0.25] });
+    h.set({ hy: 0.95, spine: [crouch * 0.5 - arco * 0.12, tw, -phi * 0.08 + est2 * 0.06], chest: [crouch * 0.5 - arco * 0.16, tw + est2 * 0.12, -phi * 0.1 + est2 * 0.14], head: [-crouch * 0.6 - arco * 0.3, 0, phi * 0.25 * (1 - arco * 0.8)] });
     const hb = h.bones.hips; hb.position.set(H.x / 1.05, H.y / 1.05, H.z / 1.05); hb.rotation.set(dv ? 0 : 0.18, 0, -phi); h.root.updateWorldMatrix(true, true);
     const ux = Math.sin(phi), uy = Math.cos(phi);
-    for (const [s, g, hand, foot] of [['L', 1, K.hl, K.fl], ['R', -1, K.hr, K.fr]]) {
+    for (const [s, g, hand, foot] of [['L', 1, q.hl, q.fl], ['R', -1, q.hr, q.fr]]) {
       h.ik('arm', s, V(hand.x, hand.y, hand.z), V(H.x + ux * 0.2 + uy * g * 0.75, H.y - uy * 0.1 - ux * g * 0.6, H.z - 0.45));
       h.ik('leg', s, V(foot.x, foot.y + 0.05, foot.z), V(H.x + g * 0.35 - ux * 0.2, H.y - 0.3, H.z + 1.4));
       if (Math.abs(phi) < 0.5) h.flat(s, g * 0.3);
-      h.bones['hand' + s].rotation.set(dv ? -0.35 : -0.5, 0, 0);
+      h.bones['hand' + s].rotation.set(dv ? -0.35 + ((g === g0) !== (est === 'troca') ? (q.m || 0) * 0.75 : 0) : -0.5, 0, 0);
     }
     if (up > 0) { const m = MOODS[mood.id](mood.t, clock); if (mood.id === 'triste') m.p.head = [0.5, 0, 0]; const px = H.x / 1.05; m.p.hx = px; m.p.hz = H.z / 1.05; h.set(m.p, up); }
   }

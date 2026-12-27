@@ -3,6 +3,7 @@
 // antes do chute, apenas a linguagem corporal do batedor e o histórico de cantos.
 import { clamp, lerp, smooth, gauss, rand, v3 } from './util.js';
 import { GOAL, KM } from './physics.js';
+import { voo } from './voo.js';
 
 export const LEVELS = [
   { id: 0, name: 'Fácil', react: 0.42, noise: 0.95, speed: 3.5, guess: 0.4, read: 0.36, spin: 0, err: 0.17, late: 0.16, posErr: 0.55, mult: 1 },
@@ -66,7 +67,7 @@ export class Keeper {
     this.phi = 0; this.state = 'ready'; this.t = 0; this.k = -1; this.dive = null; this.est = null; this.tr = 0;
     this.hl = v3(x + 0.5, 0.92, z + 0.36); this.hr = v3(x - 0.5, 0.92, z + 0.36);
     this.fl = v3(x + 0.3, 0.06, z); this.fr = v3(x - 0.3, 0.06, z);
-    this.touched = false; this.manual = false; this.cai = 0; this.atraso = 0; this.shuffleV = 0;
+    this.touched = false; this.toque = this.vi = null; this.manual = false; this.cai = 0; this.atraso = 0; this.shuffleV = 0;
     return this;
   }
   // Momento do contato com a bola. cue = leitura (ruidosa) do corpo do batedor.
@@ -130,7 +131,7 @@ export class Keeper {
     this.t += dt;
     if (this.k >= 0) this.k += dt;
     const px = this.hip.x, py = this.hip.y;
-    if (this.state === 'ready') this.ready(dt, b); else this.fly(dt, b);
+    if (this.state === 'ready') this.ready(dt, b); else { this.fly(dt, b); this.vi = voo(this, b); }
     this.vel.x = (this.hip.x - px) / dt; this.vel.y = (this.hip.y - py) / dt;
   }
   ready(dt, b) {
@@ -182,7 +183,7 @@ export class Keeper {
     } else {
       d.vy -= 9.81 * dt; H.y += d.vy * dt; H.x += d.vx * dt;
       const low = Math.abs(d.phi) > 0.5 ? 0.2 : 0.5;
-      if (H.y < low) { H.y = low; d.vy = 0; d.vx *= Math.exp(-5 * dt); } else d.vx *= Math.exp(-1.2 * dt);
+      if (H.y < low) { H.y = low; d.vy = 0; d.vx *= Math.exp((this.touched ? -8 : -5) * dt); } else d.vx *= Math.exp((this.touched ? -3 : -1.2) * dt);
       if (Math.abs(d.phi) > 0.5) this.phi = lerp(this.phi, d.s * 1.5, 1 - Math.exp(-6 * dt));
     }
     const u = { x: Math.sin(this.phi), y: Math.cos(this.phi) };
@@ -222,8 +223,8 @@ export class Keeper {
       { a: H, b: this.fl, r: 0.085 }, { a: H, b: this.fr, r: 0.085 },
     ];
   }
-  handle(speed) {
-    this.touched = true;
+  handle(speed, b) {
+    this.touched = true; if (b && !this.toque) this.toque = { t: this.t, x: b.p.x, y: b.p.y, hx: this.hip.x, hy: this.hip.y };
     const firme = this.manual ? 1 - 0.75 * rente(Math.min(this.hl.y, this.hr.y)) : 1;   // mergulho rasteiro certo raramente deixa a bola escapar
     if (Math.random() < this.level.err * firme * (this.ev?.err ?? 1) * (speed > 24 ? 1.5 : 1)) return 'spill';
     const two = Math.hypot(this.hl.x - this.hr.x, this.hl.y - this.hr.y) < 0.75;
