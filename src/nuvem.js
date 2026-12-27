@@ -2,6 +2,7 @@
 import { store } from './store.js';
 
 const URL_ = 'https://ztpovhedyrmrnqkjkxlu.supabase.co/rest/v1/rpc/', CHAVE = 'sb_publishable_-5Pemwjq5izteDcrxPuqVw_-FoU2XAK';   // chave pública: só alcança as funções públicas
+export const URL_WS = URL_.replace(/^http(.*)\/rest.*$/, 'ws$1/realtime/v1/websocket') + `?apikey=${CHAVE}&vsn=1.0.0`;
 const KEY = 'na-gaveta-nuvem', SITE = 'https://golnagaveta.vercel.app/';
 const CALMA = 5000, ESPACO = 20000, ESPERAS = [15000, 60000, 300000];
 const novoId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');

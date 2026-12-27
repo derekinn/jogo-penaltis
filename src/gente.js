@@ -15,7 +15,7 @@ export const arroba = (t) => String(t).trim().toLowerCase().replace(/^.*[#&]a=/,
 export const serve = (a) => /^[a-z0-9_]{3,15}$/.test(a);
 
 export const gente = {
-  d: vazio(), falhou: false, ult: 0, avisos: [], mudou: () => {}, livre: () => true, agora: {}, vez: 0, aberta: () => '', sinal: () => {},
+  d: vazio(), falhou: false, ult: 0, avisos: [], mudou: () => {}, livre: () => true, agora: {}, vez: 0, aberta: () => '', sinal: () => {}, chegou: () => {}, saiu: () => {},
   iniciar() {
     if (!nuvem.ligada) return; try { Object.assign(this.d, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* só nesta visita */ } if (!vale(this.d.lista)) this.d.lista = null;
     amigo.respondido = () => this.atualiza(); addEventListener('online', () => this.atualiza());
@@ -24,8 +24,8 @@ export const gente = {
   },
   guardar() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* idem */ } },
   // o progresso da nuvem mudou de chave: descobre se esta tem apelido
-  confere() { if (!nuvem.ligada || nuvem.d.saiu || nuvem.d.codigo === this.d.de) return; this.d = { ...vazio(), de: nuvem.d.codigo }; this.agora = {}; this.vez = 0; this.guardar(); this.mudou(); if (this.d.de) this.atualiza(true); },
-  esquece() { this.d = vazio(); this.agora = {}; this.vez = 0; this.guardar(); },
+  confere() { if (!nuvem.ligada || nuvem.d.saiu || nuvem.d.codigo === this.d.de) return; this.d = { ...vazio(), de: nuvem.d.codigo }; this.agora = {}; this.vez = 0; this.guardar(); this.saiu(); this.mudou(); if (this.d.de) this.atualiza(true); },
+  esquece() { this.d = vazio(); this.agora = {}; this.vez = 0; this.guardar(); this.saiu(); },
   link: (a) => 'https://golnagaveta.vercel.app/#a=' + a,
   doLink() { const m = /[#&]a=@?([a-z0-9_]{3,15})(?![a-z0-9_])/i.exec(location.hash); return m ? m[1].toLowerCase() : ''; },
   async rpc(f, b) { const r = await nuvem.chama(f, b); if (r.erro) throw new Error(r.erro); return r; },
@@ -56,7 +56,7 @@ export const gente = {
   async pulso() {
     if (!nuvem.ligada || !nuvem.d.codigo || nuvem.d.saiu || !this.d.apelido || document.hidden || this.pulsa) return; this.pulsa = true; const de = nuvem.d.codigo;
     try {
-      const r = await nuvem.chama('amizade_pulso', { p_codigo: de, p_onde: this.livre() ? 'menu' : 'jogo' }); if (r.erro || nuvem.d.codigo !== de || !r.amigos) return; const era = this.agora, antes = this.vez, k = (o) => JSON.stringify(Object.entries(o).map(([a, e]) => [a, e.n]).sort()); this.agora = r.amigos; this.vez = Date.now(); const ab = this.aberta(); if (ab && r.amigos[ab]) delete r.amigos[ab].n;
+      const r = await nuvem.chama('amizade_pulso', { p_codigo: de, p_onde: this.livre() ? 'menu' : 'jogo' }); if (r.erro || nuvem.d.codigo !== de || !r.amigos) return; this.chegou(r); const era = this.agora, antes = this.vez, k = (o) => JSON.stringify(Object.entries(o).map(([a, e]) => [a, e.n]).sort()); this.agora = r.amigos; this.vez = Date.now(); const ab = this.aberta(); if (ab && r.amigos[ab]) delete r.amigos[ab].n;
       if (antes) for (const [a, e] of Object.entries(r.amigos)) { const x = e.n > (era[a]?.n || 0) && this.amigo(a); if (x) { this.avisos = this.avisos.filter((y) => y[1] !== x || y[0][0] !== ':'); this.avisos.push([': ' + e.u, x]); } }
       if (r.v !== this.d.v) { this.d.v = r.v; this.guardar(); Promise.resolve(this.indo).then(() => this.atualiza()); }   // a que já estava no caminho pode ter saído antes da novidade
       this.sinal(); if (k(era) !== k(r.amigos)) this.mudou();

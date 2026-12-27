@@ -25,12 +25,12 @@ const F = {
 // as últimas frases ditas não voltam enquanto houver outra
 let ditas = []; const diz = (k, nomes = {}) => { const L = F[k].filter((t) => !/\{t\}/.test(t) || nomes.t), l = L.filter((t) => !ditas.includes(t)), u = l.length ? l : L, f = u[(Math.random() * u.length) | 0]; ditas = [f, ...ditas].slice(0, 12); return f.replace(/\{(\w)\}/g, (_, c) => nomes[c]); };
 // só diz o nome do time se a pessoa escolheu um
-const nomes = (g) => ({ t: g.time().name || '', r: g.ses.team?.name || 'Adversário' }), comNome = (k, N) => diz(N.t ? k + 'T' : k, N);
+const nomes = (g) => ({ t: g.time().name || '', r: g.ses.vv?.nome || g.ses.team?.name || 'Adversário' }), disputam = (s) => s.kind === 'pen' || s.kind === 'vivo', comNome = (k, N) => diz(N.t ? k + 'T' : k, N);
 const POR = ['', '', '', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
 
 // O que esta cobrança mudou na disputa de pênaltis: virada, empate, fim. `forte` é o que merece tela e torcida especiais.
 export function disputa(g, def, marcou) {
-  const s = g.ses; if (s.kind !== 'pen') return null; const so = { me: [...s.so.me], op: [...s.so.op] }; so[def ? 'op' : 'me'].push(marcou); const fim = g.soOver(so), a = so.me.filter(Boolean).length, b = so.op.filter(Boolean).length, N = nomes(g);
+  const s = g.ses; if (!disputam(s)) return null; const so = { me: [...s.so.me], op: [...s.so.op] }; so[def ? 'op' : 'me'].push(marcou); const fim = g.soOver(so), a = so.me.filter(Boolean).length, b = so.op.filter(Boolean).length, N = nomes(g);
   if (fim === 'win') return { fala: def && g.done === 'save' ? diz('pegouAcabou', N) : comNome('acabou', N), forte: true, som: 'decide', titulo: def && g.done === 'save' ? 'Pegou e acabou!' : 'Acabou!', telao: 'VITÓRIA!' }; if (fim === 'lose') return { fala: comNome('caiu', { ...N, t: 'r' }) };
   if (def) { if (!marcou) return s.mom === 'dPerde' ? { fala: g.done === 'save' ? diz('vivo', N) : F.vivo[0], forte: true, som: 'paredao', titulo: g.done === 'save' ? 'Salvou!' : 'Ainda vivo!' } : null; if (b > a) s.atras = true; return b === a + 1 ? { fala: diz('delesFrente', N) } : b === a ? { fala: diz('delesEmpata', N) } : null; }
   if (!marcou) return null; if (a > b && s.atras) { s.atras = false; return { fala: comNome('virada', N), forte: true, som: 'virada', titulo: 'Virada!', telao: 'VIRADA!' }; } if (s.mom === 'perde') return { fala: diz('vivoGol', N), forte: true }; if (a === b && b) return { fala: diz('empata', N) }; return a === 1 && !b && so.me.length > 1 ? { fala: comNome('frente', N) } : null;
@@ -41,7 +41,7 @@ export const porUmFio = (s, bom, def, pegou = true) => (bom && pegou && s.lives 
 // O que está em jogo nesta cobrança. `decisivo` cala os tambores e deixa a torcida tensa.
 export function momento(g) {
   const s = g.ses, seq = s.seq || 0, seco = s.seco || 0; let t = '', decisivo = false;
-  if (s.kind === 'pen') {
+  if (disputam(s)) {
     const def = g.defTurn, tenta = (v) => { const so = { me: [...s.so.me], op: [...s.so.op] }; so[def ? 'op' : 'me'].push(v); return g.soOver(so); };
     if (tenta(!def) === 'win') t = def ? 'dGanha' : 'ganha'; else if (tenta(def) === 'lose') t = def ? 'dPerde' : 'perde'; decisivo = !!t;
   }
@@ -58,7 +58,7 @@ export function momento(g) {
   return { t, decisivo, seq, seco };
 }
 export function antes(g, m) {
-  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (s.lance || (s.lan && s.lan.tipo !== 'falta' && !m.t)) return ''; if (m.t) return diz(m.t); if (s.kind === 'pen') { const N = nomes(g), n = s.so.me.length; if (!n && !s.so.op.length) return diz(s.fora ? 'abreFora' : 'abre', N); if (n === 5 && s.so.op.length === 5) return diz('subita'); } if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 2 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
+  const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (s.lance || (s.lan && s.lan.tipo !== 'falta' && !m.t)) return ''; if (m.t) return diz(m.t); if (disputam(s)) { const N = nomes(g), n = s.so.me.length; if (!n && !s.so.op.length) return diz(s.fora ? 'abreFora' : 'abre', N); if (n === 5 && s.so.op.length === 5) return diz('subita'); } if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 2 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
   if (novo && Math.abs(w) > 3) return diz(w > 0 ? 'ventoD' : 'ventoE'); if (m.seq >= 3 && m.seq % 2) return diz('quente'); if (m.seco >= 3 && m.seco % 2) return diz('seco');
   if (novo && g.dist > 27) return diz('longe'); if (novo && !s.kicks && g.world.wet) return diz('chuva'); return '';
 }

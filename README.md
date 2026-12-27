@@ -66,13 +66,13 @@ Testes: `node test/copa-regras.mjs` e `node test/copa.mjs telas|jogo|festa [390x
 
 ## Lances especiais
 
-`src/lances.js` tem os 12 lances. O campo `ref` guarda o chute original (tipo, mira, força, efeito e ponto de contato), e a nota compara o chute da pessoa com ele: 1 estrela é gol, 2 é gol perto do lugar original, 3 é o mesmo lugar pelo mesmo caminho. As posições da bola e da barreira são aproximadas. `v` e `efe` mudam a velocidade e o efeito só naquele lance: a falta do Roberto Carlos abre mais de 3 metros antes de voltar.
+`src/lances.js` tem os 18 lances. O campo `ref` guarda o chute original (tipo, mira, força, efeito e ponto de contato), e a nota compara o chute da pessoa com ele: 1 estrela é gol, 2 é gol perto do lugar original, 3 é o mesmo lugar pelo mesmo caminho. As posições da bola e da barreira são aproximadas. `v` e `efe` mudam a velocidade e o efeito só naquele lance: a falta do Roberto Carlos abre mais de 3 metros antes de voltar.
 
 O ponto de contato vale em todo chute (`LADO` e `buildShot` em `src/shots.js`): na direita a bola abre e volta para a esquerda, na esquerda o contrário, em cima vai mais rápida e baixa, embaixo mais lenta e alta. A mira compensa, então ele muda o caminho e o tempo, não o destino.
 
 `src/craques.js` tem o visual de quem bateu e de quem estava no gol (pele, cabelo, barba, rosto, porte, chuteira). Vale só durante o lance; o visual da pessoa volta ao sair.
 
-Testes: `node test/lances-taxa.mjs` confere que os 12 chutes originais valem três estrelas e simula três pessoas, e que o ponto de contato muda todos os tipos de chute; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
+Testes: `node test/lances-taxa.mjs` confere que os 18 chutes originais valem três estrelas e simula três pessoas, e que o ponto de contato muda todos os tipos de chute; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
 
 ## Evolução do batedor e do goleiro
 
@@ -108,6 +108,7 @@ Três missões por semana, uma de cada grupo (bater, defender, disputar), sortea
 
 ## Defesa de bola rasteira
 
+- `src/voo.js` escolhe o jeito de cada defesa (braço esticado, mão trocada, no chão, tapinha por cima, duas mãos). É só a pose: o alcance continua sendo o de `src/keeper.js`. `node test/voos.mjs saida` monta uma tira de quadros.
 - `rente(y)` em `src/keeper.js` diz o quanto a bola vem no chão. Só para o goleiro controlado pela pessoa (`manual`), ela faz o salto descer mais, sair mais rápido e escapar menos das mãos.
 - `Game.miraDef()` corrige o toque: com a câmera atrás do gol, a bola que vem longe aparece acima do ponto em que vai chegar. Tocar nela, ou no caminho até o aro, vale como tocar no aro.
 - Medidas: `node test/rasteiras.mjs` (chance por altura e distância), `node test/toque-baixo.mjs` (com o dedo) e `node test/goleiro-taxa.mjs` (partidas inteiras).
@@ -165,6 +166,16 @@ Com um apelido (a senha é opcional aqui) dá para buscar, pedir amizade, compar
 O jogo dá um sinal ao banco a cada 25 segundos (`amizade_pulso`) e recebe quem está online, quem está jogando e quantas mensagens esperam; sem sinal por 75 segundos, a pessoa aparece offline. A conversa (`src/conversa-tela.js`) é só entre dois amigos: pergunta por mensagens novas a cada 3 segundos com a tela aberta, aceita até 200 letras por mensagem e 20 mensagens por minuto, e guarda as últimas 300 por até 60 dias. Desfazer a amizade ou bloquear apaga a conversa. Não há aviso com o jogo fechado.
 
 `node test/conta-banco.mjs` e `node test/conversa-banco.mjs` testam as regras no Supabase e apagam o que criaram. Para testar sem tocar nele, `bash test/banco-local.sh PASTA` sobe um Postgres descartável com todas as migrações (e `bash test/banco-local.sh PASTA desliga` encerra); com `PG=PASTA` na frente, os mesmos testes usam esse banco, e `PG=PASTA node test/gente.mjs conta|escolhe|troca|solto|amigos|desafio|volta|link|telas|online|conversa|papo [390x780]` joga pelo navegador.
+
+## Disputa ao vivo
+
+Dois amigos na mesma disputa de pênaltis: um bate e o outro defende na hora. O convite passa pelo banco (`vivo_chama`, `vivo_fecha`; um por pessoa, vence em 45 segundos) e a partida corre pelo Realtime do Supabase, num canal com nome sorteado. `src/aovivo.js` é a rede, `src/aovivo-jogo.js` o andamento em campo e `src/aovivo-tela.js` as telas.
+
+- Quem defende manda na cobrança: recebe o chute, simula com o motor de sempre e devolve a cena quadro a quadro. Quem bateu assiste a essa cena, e os dois veem o mesmo lance.
+- Os aparelhos trocam o placar a cada segundo e meio. Se uma mensagem se perde, quem ficou para trás adota o placar do outro depois de quatro segundos.
+- Trinta segundos sem sinal: quem ficou vence. Se a queda foi na própria conexão, a disputa não conta. São 20 segundos para bater, e atributos e goleiro escolhido não valem.
+
+`PG=PASTA node test/aovivo.mjs convite|cena|jogo|perdas|queda|some|tempo [390x780]` joga com dois aparelhos, um Realtime de mentira e o Postgres local; `test/vivo-banco.mjs` testa as regras do convite e `test/aovivo-taxa.mjs` o equilíbrio.
 
 ## Ranking da turma
 

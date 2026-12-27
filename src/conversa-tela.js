@@ -12,7 +12,7 @@ const nomeDia = (d) => { const h = new Date(), o = new Date(h); o.setDate(h.getD
 
 export const telaConversa = {
   // troca só o texto do estado, sem redesenhar a tela: a lista não pula embaixo do dedo
-  cvEstados() { for (const n of document.querySelectorAll('[data-on]')) { const e = gente.estado(n.dataset.on), t = diz(e), c = classe(e); if (n.textContent !== t) n.textContent = t; if (n.className !== c) n.className = c; } },
+  cvEstados() { for (const b of document.querySelectorAll('[data-vivo]')) b.hidden = !/on|jogo/.test(gente.estado(b.dataset.v)?.s); for (const n of document.querySelectorAll('[data-on]')) { const e = gente.estado(n.dataset.on), t = diz(e), c = classe(e); if (n.textContent !== t) n.textContent = t; if (n.className !== c) n.className = c; } },
   cvInicia() {
     gente.aberta = () => (this.cvVale() ? this.cvA : ''); gente.sinal = () => this.cvEstados();
     // com o teclado aberto, a conversa ocupa só o que sobrou da tela
@@ -22,7 +22,7 @@ export const telaConversa = {
   cvAbre(a) { if (!gente.amigo(a)) return; if (!$('#modal').hidden) this.closeModal(); this.cvA = a; this.open('conversa'); },
   cvScreen() {
     const a = this.cvA, x = gente.amigo(a); if (!x) return this.back(); this.g.menu('stadium'); const k = gente.d.de + a, M = this.cvM = (this.cvT ||= {})[k] ||= { ult: 0, m: [], p: [] };
-    this.panel(esc(x.nome), '<div id="cvL" role="log" aria-label="Mensagens"></div><div id="cvP"></div>', { tabs: `<div class="cvs">${estado(a)}<button data-act="geDesafia" data-v="${a}">Desafiar</button></div>`, foot: `<div class="cvq">${PRONTAS.map((t) => `<button data-act="cvPronta" data-v="${t}">${t}</button>`).join('')}</div><form id="cvF"><input id="cvI" type="text" maxlength="200" aria-label="Mensagem para ${esc(x.nome)}" placeholder="Mensagem" autocomplete="off" enterkeyhint="send"><button class="btn blue" type="submit">Enviar</button></form>` });
+    this.panel(esc(x.nome), '<div id="cvL" role="log" aria-label="Mensagens"></div><div id="cvP"></div>', { tabs: `<div class="cvs">${estado(a)}<button data-act="vvChama" data-v="${a}">Jogar ao vivo</button></div>`, foot: `<div class="cvq">${PRONTAS.map((t) => `<button data-act="cvPronta" data-v="${t}">${t}</button>`).join('')}</div><form id="cvF"><input id="cvI" type="text" maxlength="200" aria-label="Mensagem para ${esc(x.nome)}" placeholder="Mensagem" autocomplete="off" enterkeyhint="send"><button class="btn blue" type="submit">Enviar</button></form>` });
     $('#panel').classList.add('cv'); if (innerWidth < innerHeight) $('#wallet').hidden = true;
     $('#cvF').onsubmit = (e) => { e.preventDefault(); const i = $('#cvI'), t = i.value.trim(); i.focus({ preventScroll: true }); if (!t) return; i.value = ''; this.cvManda(t); };
     this.cvPinta(M, true); this.cvLaco(a, M); if (gente.agora[a]?.n) { delete gente.agora[a].n; gente.mudou(); }

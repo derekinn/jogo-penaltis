@@ -24,6 +24,7 @@ import { reserva } from './reserva.js';
 import { dureza } from './goleiro.js';
 import { KEEPERS } from './data.js';
 import { tela } from './tela.js';
+import { aovivo, linha } from './aovivo.js';
 import { $ } from './util.js';
 
 const nextFrame = () => new Promise((r) => setTimeout(r, 30));
@@ -38,8 +39,8 @@ async function boot() {
   try { game = new Game($('#c'), ui); } catch (err) { console.error(err); $('#load').innerHTML = '<p>Este navegador não abriu o modo 3D (WebGL).<br>Ative a aceleração de hardware ou tente em outro navegador.</p>'; return; }
   await step(85); ui.attach(game); ui.contactBall(); game.aquece(); game.frame(0.016); await step(100); $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 700); ui.nuvemInicia();
   let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); const dt = Math.max(0.001, (t - last) / 1000); last = t; game.frame(Math.min(dt, 0.5)); ui.tick(t); }; requestAnimationFrame(loop);
-  addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
+  addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.aoVivo) game.cancel(); else if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
   for (const n of ['touchmove', 'gesturestart']) document.addEventListener(n, (ev) => { if (!ev.target.closest?.('.pb,.tabs,.box')) ev.preventDefault(); }, { passive: false });
-  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, gente, dia, turma, temporada, copa, carreira, lances, defesas, data: { PREMIOS }, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx } });
+  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, gente, aovivo, linha, dia, turma, temporada, copa, carreira, lances, defesas, data: { PREMIOS }, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx } });
 }
 boot();

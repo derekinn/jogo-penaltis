@@ -17,7 +17,7 @@
 <div id="fade"></div>
 <div id="hud" hidden>
   <div id="tl"><div id="score"></div><div id="chips"></div></div>
-  <div id="corner"><button id="bReplay" class="ib" data-act="replay" aria-label="Rever última cobrança" title="Rever última cobrança (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="bEdit" class="ib" data-act="edit" aria-label="Ajustar cobrança" title="Ajustar cobrança"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7M16 4v6M10 14v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="ib" data-act="pause" aria-label="Pausar" title="Pausar (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
+  <div id="corner"><button id="bFala" class="ib" data-act="vvFrases" aria-label="Mandar uma frase" title="Mandar uma frase" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></button><button id="bReplay" class="ib" data-act="replay" aria-label="Rever última cobrança" title="Rever última cobrança (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="bEdit" class="ib" data-act="edit" aria-label="Ajustar cobrança" title="Ajustar cobrança"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7M16 4v6M10 14v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="ib" data-act="pause" aria-label="Pausar" title="Pausar (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button></div>
   <div id="meter" hidden><div class="pw"><i id="mSweet"></i><b id="mPow"></b></div><dl><div><dt>Força</dt><dd id="mP">0%</dd></div><div><dt>Precisão</dt><dd id="mQ">0%</dd></div><div><dt>Curva</dt><dd id="mC">0</dd></div></dl><p id="mW"></p></div>
   <div id="bottom">
     <div id="contact" role="slider" tabindex="0" aria-label="Ponto de contato na bola" aria-valuetext="centro" title="Ponto de contato: embaixo vai mais lenta e alta, em cima mais rápida e baixa, dos lados faz curva para o lado oposto"><canvas width="152" height="152"></canvas><i></i></div>
@@ -26,6 +26,7 @@
   </div>
   <button id="bCam" data-act="camBack" title="Voltar a câmera (C)" hidden>Voltar câmera</button>
   <p id="narra" role="status"></p>
+  <div id="vvF" hidden></div><p id="vvb" role="status" hidden></p><p id="vva" role="status" hidden></p>
   <div id="jog" hidden></div>
   <p id="tip"></p>
   <button id="bToca" data-act="crToca" title="Tocar para o companheiro (T)" hidden></button>
@@ -49,6 +50,7 @@
 <div id="wallet" hidden></div>
 <div id="modal" hidden></div>
 <div id="toasts" aria-live="polite"></div>
+<div id="vivo" role="alertdialog" aria-label="Convite para jogar" hidden></div>
 <div id="wipe"><i></i><i></i></div>
 <div id="load"><p>Preparando o gramado</p><div><i></i></div></div>
 <script>/*THREE*/</script>
