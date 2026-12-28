@@ -40,6 +40,7 @@ import { telaCarreira } from './carreira-tela.js';
 import { telaMedir } from './medir-tela.js';
 import { telaAvancado, mexeu } from './avancado.js';
 import { telaJogar } from './jogar-tela.js';
+import { telaRanking } from './ranking-tela.js';
 import { telaCaderno } from './caderno-tela.js';
 import { JEITOS, PROVAS, comJeito, curtoDe } from './jeito.js';
 import { telaTutorial, AULAS } from './tutorial.js';
@@ -73,14 +74,14 @@ export class UI {
     store.daily(); store.semanal(); const n = [...store.s.daily.list, ...store.s.sem.list].filter((m) => !m.got && m.n >= store.mission(m).n).length + (store.semProntas() === 3 && !store.s.sem.got && store.s.sem.list.every((m) => m.got) ? 1 : 0);
     const P = store.premios(); if (P.length) { store.save(); this.toasts(P); }   // quem já tinha feito por merecer recebe ao abrir o jogo
     this.diaCartao(); this.emCartao(); $('#nav').innerHTML = [['shop', 'Vestiário e loja'], ['amigo', 'Amigos'], ['career', 'Perfil'], ['settings', 'Ajustes']].map(([v, t]) => `<button data-act="open" data-v="${v}">${t}${v === 'career' && n + this.evSelo() ? `<em>${n + this.evSelo()}</em>` : v === 'amigo' ? this.amSelo() : ''}</button>`).join('');
-    $('#mInfo').innerHTML = `<h2>Missões de hoje</h2>${this.missions()}<button class="sm1" data-act="missoes">${this.semResumo()}</button>`; $('#misAbre').innerHTML = `${this.semResumo()}${n ? `<em>${n}</em>` : ''}`; $('#wball').innerHTML = `<image href="${ballThumb(store.has('ball', store.s.equip.ball) ? store.s.equip.ball : 'classica')}" x="-30" y="-30" width="60" height="60"/>`; this.nuvemCasa(); this.aulaPergunta();
+    $('#mInfo').innerHTML = `<h2>Missões de hoje</h2>${this.missions()}<button class="sm1" data-act="missoes">${this.semResumo()}</button>`; $('#misAbre').innerHTML = `${this.semResumo()}${n ? `<em>${n}</em>` : ''}`; $('#wball').innerHTML = `<image href="${ballThumb(store.has('ball', store.s.equip.ball) ? store.s.equip.ball : 'classica')}" x="-30" y="-30" width="60" height="60"/>`; this.nuvemCasa(); this.aulaPergunta(); setTimeout(() => this.rsFim(), 500);
   }
   open(v) { this.stack.push(v); this.render(); }
   back() { if (!$('#modal').hidden && this.mBack) return this.mBack(); if (this.avAberto) return this.setScreen(); if (this.ajP) return this.ajFecha(); if (this.edSes) return this.applyEdit(); this.revert(); this.stack.pop(); this.stack.length ? this.render() : this.home(); }
   panel(title, body, { foot = '', tabs = '', full = false } = {}) {
     this.emFecha(); this.amp = false; const p = $('#panel'), y = this.lastT === title ? $('.pb', p)?.scrollTop : 0; p.className = full ? 'full' : ''; p.innerHTML = `<header class="ph">${BACK}<h2>${title}</h2></header>${tabs}<div class="pb">${body}</div>${foot ? `<footer class="pf">${foot}</footer>` : ''}`; if (p.hidden) p.hidden = false; $('#menu').classList.add('off'); this.panelOpen = !full; if (y) $('.pb', p).scrollTop = y; this.lastT = title; this.wallet(); $('#wallet').hidden = !!this.ajP || (full && innerWidth < 1100);
   }
-  render() { const v = this.stack[this.stack.length - 1]; if (v !== 'carr') this.g.vestir(null); ({ jogar: () => this.jogarScreen(), caderno: () => this.cadernoScreen(), carr: () => this.carrScreen(), temp: () => this.tempScreen(), times: () => this.timesScreen(), pen: () => this.penScreen(), gol: () => this.gkScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), conversa: () => this.cvScreen(), dia: () => this.diaScreen(), trave: () => this.trScreen(), sobre: () => this.sbScreen(), lances: () => this.lcScreen(), lance: () => this.lcUm(), defesa: () => this.dfUm(), emba: () => this.emScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
+  render() { const v = this.stack[this.stack.length - 1]; if (v !== 'carr') this.g.vestir(null); ({ jogar: () => this.jogarScreen(), caderno: () => this.cadernoScreen(), rank: () => { this.sel.rk = null; this.rankScreen(); }, carr: () => this.carrScreen(), temp: () => this.tempScreen(), times: () => this.timesScreen(), pen: () => this.penScreen(), gol: () => this.gkScreen(), fk: () => this.fkScreen(), chs: () => this.chScreen(), amigo: () => this.amScreen(), conversa: () => this.cvScreen(), dia: () => this.diaScreen(), trave: () => this.trScreen(), sobre: () => this.sbScreen(), lances: () => this.lcScreen(), lance: () => this.lcUm(), defesa: () => this.dfUm(), emba: () => this.emScreen(), train: () => this.editScreen('treino'), livre: () => this.editScreen('livre'), shop: () => this.shopScreen(), career: () => this.careerScreen(), settings: () => this.setScreen() })[v]?.(); }
   wallet() { const l = store.level(); $('#wallet').innerHTML = `<span><i class="coin"></i>${fmt(store.s.coins)}</span><span class="lv">Nível ${l.l}<i style="width:${l.x / l.need * 100}%"></i></span>`; }
   missoes() { this.ctab = 'missoes'; this.open('career'); }
   semResumo() { const S = store.s.sem, k = store.semProntas(); return `<b>Missões da semana</b><small>${S.got ? 'Prêmio recebido' : k === 3 ? 'Pegue o prêmio' : `${k} de 3 prontas`}</small>`; }
@@ -321,7 +322,7 @@ export class UI {
     nuvem.iniciar(); if (instala.app && nuvem.ligada) { if (c && c === nuvem.d.link) c = ''; else if (c) { nuvem.d.link = c; nuvem.guardar(); } }   // o ícone do iPhone abre sempre com o mesmo código: vale só na primeira vez
     instala.mudou = () => { if (this.stack[this.stack.length - 1] === 'settings') this.setScreen(); if ($('#inst') && instala.app) this.instFecha(); }; if (!c) this.primeiraVez();
     if (c && nuvem.ligada && c !== nuvem.d.codigo) this.codigoAbre(c); else if (c && nuvem.ligada) this.toasts([{ kind: 'info', t: 'Este aparelho já usa esse progresso' }]);
-    this.vvInicia(); this.geInicia(); this.amInicia(); this.tuInicia(); this.diaInicia();
+    this.vvInicia(); this.geInicia(); this.amInicia(); this.tuInicia(); this.diaInicia(); this.rsInicia();
   }
   // ───── tela inicial ─────
   // No iPhone o aplicativo tem memória própria, separada do Safari: o progresso vai junto por uma chave no endereço.
@@ -489,4 +490,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir, telaAvancado, telaJogar, telaTutorial, telaCaderno);
+Object.assign(UI.prototype, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir, telaAvancado, telaJogar, telaTutorial, telaCaderno, telaRanking);

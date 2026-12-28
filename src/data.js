@@ -101,6 +101,7 @@ export const SHOP = {
     { id: 'vitral', name: 'Vitral', premio: SEMANA }, { id: 'onca', name: 'Onça-pintada', premio: SEMANA },
     { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda', vai: 'chs', p: (s, t) => feitos(t, 33, 48) },
     { id: 'praia', name: 'Bola de praia', premio: 'Faça 40 embaixadinhas sem deixar cair', vai: 'emba', p: (s, t) => [t.emba?.v === 2 ? t.emba.rec : 0, 40] }, { id: 'lata', name: 'Lataria', premio: 'Acerte 12 no mesmo desafio do travessão', vai: 'trave', p: (s, t) => [t.trave?.rec || 0, 12] },
+    { id: 'realeza', name: 'Realeza', premio: 'Chegue à divisão Craque no Ranking da semana', vai: 'rank', p: (s, t) => [t.rank?.max || 0, 3] },
     { id: 'duelo', name: 'Olho no olho', premio: 'Vença 5 disputas ao vivo contra amigos', vai: 'vivo', p: (s, t) => [t.vivo?.v || 0, 5] }, { id: 'chamas', name: 'Em chamas', premio: 'Jogue o desafio do dia 7 dias seguidos', vai: 'dia', p: (s, t) => [t.dia?.rec || 0, 7] }, { id: 'milesimo', name: 'Milésimo', premio: 'Faça 1.000 gols', vai: 'serie', p: (s) => [s.goals, 1000] },
   ],
   trail: [
@@ -238,7 +239,7 @@ export const ACHIEVEMENTS = [
 ];
 
 // Peças com `p` não se vendem: saem sozinhas quando a conta fecha. A ordem é a da lista em Conquistas, da mais fácil para a mais difícil.
-export const PREMIOS = [['ball', 'chamas'], ['boots', 'quente'], ['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo']];
+export const PREMIOS = [['ball', 'chamas'], ['boots', 'quente'], ['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['ball', 'realeza'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo']];
 
 // Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.
 // Dois itens com o mesmo `lugar` não cabem juntos: o que entra tira o outro.

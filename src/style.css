@@ -370,3 +370,8 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 .av.cad{display:grid;place-items:center;background:var(--cob);color:#fff;font-style:normal;font-size:19px;padding-bottom:7px}
 .cads{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px}
 .cadg{background:#fff;border-radius:4px;padding:11px 12px 12px;display:grid;gap:7px;align-content:start;font-size:16px;line-height:1.28}.cadg h3{display:flex;gap:11px;align-items:center;margin:0;font-size:21px;line-height:1.05}.cadg h3 small{display:block;font-size:15.5px;font-weight:600;color:var(--cob);margin-top:2px}.cadg .av{width:34px;height:36px;flex:none;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.cadg p{margin:0}.cadg p b{display:inline-block;min-width:48px;margin-right:6px}.cadg.ok p:last-of-type{color:var(--ok);font-weight:700}.cadg .btn{justify-self:start;margin-top:auto}
+/* ranking da semana */
+.dvs{display:inline-block;width:38px;height:42px;flex:none;background:linear-gradient(115deg,color-mix(in srgb,var(--d) 62%,#fff) 0 46%,var(--d) 46%);clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
+.dvt{display:flex;gap:13px;align-items:center}.dvt h3{margin:0}.dvt p.sub{margin:2px 0 0}.dvv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.dvv div{display:grid;justify-items:center;gap:5px;background:#fff;border-radius:4px;padding:11px 2px 8px}
+.rk.rs li>span:last-child{min-width:84px}.rk.rs em{position:relative}.rk.rs .sobe em{color:var(--ok)}.rk.rs .cai em{color:var(--bad)}.rk.rs li.sobe{box-shadow:inset 4px 0 var(--ok)}.rk.rs li.cai{box-shadow:inset 4px 0 var(--bad)}#rsDia{display:grid;gap:10px}#rsDia p{margin:0}
+.kv b .coin{vertical-align:-3px}
