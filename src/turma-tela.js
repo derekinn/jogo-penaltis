@@ -33,7 +33,7 @@ export const telaTurma = {
     const t = turma.lista.find((x) => x.codigo === this.sel.tu) || turma.lista[0], q = this.sel.tq || 'dia', f = dia.feito(), c = t.campeao, R = q === 'rec', lug = R ? 0 : turma.lugar(t, q); this.sel.tu = t.codigo;
     const topo = lug ? `Você está em ${lug}º de ${t.membros.length}.` : q === 'dia' ? 'Bata as cinco cobranças de hoje para entrar na tabela.' : 'A semana vai de segunda a domingo. Jogue o desafio do dia para somar.';
     this.panel('Amigos', `${aba}${turma.lista.length > 1 ? this.seg('tuVer', t.codigo, turma.lista.map((x) => [x.codigo, esc(x.nome)])) : ''}
-      <div class="am"><h3>${esc(t.nome)}</h3>${this.seg('tuQual', q, [['dia', 'Hoje'], ['sem', 'Semana'], ['rec', 'Recordes']])}
+      ${this.cmCartao(t)}<div class="am"><h3>${esc(t.nome)}</h3>${this.seg('tuQual', q, [['dia', 'Hoje'], ['sem', 'Semana'], ['rec', 'Recordes']])}
       ${R ? this.seg('tuRec', this.sel.tr || 'trave', [['trave', 'Travessão'], ['gol', 'Goleiro'], ['jog', 'Jogadas'], ['sobre', 'Sobrevivência'], ['emba', 'Embaixadinhas']], 'cinco') + this.tuLinhas(t, this.sel.tr || 'trave') : `<p class="sub">${topo}</p>${this.tuLinhas(t, q)}`}
       ${q === 'sem' && c ? `<p><strong>${c.eu ? 'Você ganhou' : `${esc(c.nome)} ganhou`} a semana passada</strong>, com ${c.g} ${c.g === 1 ? 'gol' : 'gols'}.</p>` : ''}${turma.falhou ? '<p class="sub" role="status">Sem conexão. Esta é a última tabela que chegou aqui.</p>' : ''}
       <div class="two"><button class="btn blue" data-act="tuChama" data-v="${t.codigo}">Chamar amigos</button><button class="btn alt" data-act="tuCuida" data-v="${t.codigo}">Ver a turma</button></div></div>

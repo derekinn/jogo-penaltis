@@ -1,5 +1,6 @@
 // Motor do jogo: sessões, máquina de estados da cobrança, câmera, replay e entrada.
 import { album } from './album.js';
+import { copaTurma } from './copa-turma.js';
 import { eventos } from './eventos.js';
 import { JEITOS, PROVAS, comJeito, curtoDe, ladoDe } from './jeito.js';
 import { setDetail } from './body.js';
@@ -174,7 +175,7 @@ export class Game {
     if (s.kind === 'trave') { s.trave = true; s.keeperOn = false; s.lives = VIDAS; s.stage = 1; }
     if (s.kind === 'gol') { s.keeperOn = false; s.lives = VIDAS_G; s.stage = 1; s.team = TEAMS[(Math.random() * TEAMS.length) | 0]; s.time = TEAMS.indexOf(s.team); s.cob = null; }
     if (s.kind === 'jogada') { s.lives = VIDAS_J; s.stage = 1; s.team = TEAMS[(Math.random() * TEAMS.length) | 0]; }
-    if (s.kind === 'dia') { const c = s.dd, m = dia.meio(c.d); s.keeper = c.keeper; s.level = c.nivel; s.env = c.env; s.team = c.team; s.eu = m ? m.l : ''; s.points = m ? m.p : 0; s.kicks = s.eu.length; s.goals = gols(s.eu); }
+    if (s.kind === 'dia') { const c = s.dd, m = c.ct ? copaTurma.meio({ id: c.ct.id, fase: c.ct.fase }) : dia.meio(c.d); s.keeper = c.keeper; s.level = c.nivel; s.env = c.env; s.team = c.team; s.eu = m ? m.l : ''; s.points = m ? m.p : 0; s.kicks = s.eu.length; s.goals = gols(s.eu); }
     if (s.kind === 'carr') { s.tempo = 0; s.level = 1; if (s.tr) s.tr = { n: 0, ok: 0, l: '' }; }
     if (s.kind === 'desafio') { const c = s.ch; s.level = Math.max(0, c.lv); s.keeperOn = c.lv >= 0; s.keeper = c.k || 'tiao'; s.env = c.env; s.left = c.tries; s.got = 0; s.windV = c.wind || 0; s.tempo = c.tempo; s.tipos = []; }
     if (s.kind === 'sobre') { s.lives = VIDAS_S; s.stage = 1; s.van = {}; s.tipos = []; s.ch = null; }
@@ -508,7 +509,7 @@ export class Game {
       s.eu += k.goal ? 1 : 0; if (s.eu.length < N) amigo.anota(s);
       else { const d = s.am.d, v = d ? compara({ lances: s.eu, pts: s.points }, d) : 0; s.over = !d ? 'feito' : v > 0 ? 'win' : v < 0 ? 'lose' : 'empate'; s.envio = amigo.terminou(s, store.s.equip.name, this.time().a); s.envio.catch(() => {}); }
     }
-    if (s.kind === 'dia') { s.eu += k.goal ? 1 : 0; if (s.eu.length < N) dia.anota(s); else { s.premio = dia.conclui(s); s.over = s.goals >= 4 ? 'win' : 'feito'; } }
+    if (s.kind === 'dia') { s.eu += k.goal ? 1 : 0; const D = s.dd.ct ? copaTurma : dia; if (s.eu.length < N) D.anota(s); else { s.premio = s.dd.ct ? copaTurma.termina(s) : dia.conclui(s); s.over = s.goals >= 4 ? 'win' : 'feito'; } }
     if (s.lance) {   // estrela nova vale na hora: sair no meio não perde nada
       const n = k.nota.est, L = store.s.lances || {}, old = L[s.lance.id] || 0; s.left--; s.est = Math.max(s.est, n);
       if (n > old) { let c = 0; for (let i = old + 1; i <= n; i++) c += PREMIO[i]; store.s.lances = { ...L, [s.lance.id]: n }; s.coins += c; const ev = store.add(c, c * 0.8); store.save(); if (ev.length) setTimeout(() => this.ui.toasts(ev), 1300); }

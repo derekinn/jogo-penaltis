@@ -41,7 +41,7 @@ export const album = {
   ganha(n = 1) { const a = this.muda(); a.p = Math.min(99, a.p + n); return n; },
   // no fim de cada partida: [quantos pacotinhos saíram]. s: a sessão que acabou
   partida(s) {
-    if (s.wo || s.over === 'caiu' || s.kind === 'treino' || s.tr || s.aula != null) return 0; const a = this.muda(), h = dia.hoje(); let n = 0; if (a.d !== h) { a.d = h; n++; } if (++a.j >= PARTIDAS) { a.j = 0; n++; } if (s.kind === 'dia') n++; if (s.faseNova) n++; return n && this.ganha(n);
+    if (s.wo || s.over === 'caiu' || s.kind === 'treino' || s.tr || s.aula != null) return 0; const a = this.muda(), h = dia.hoje(); let n = 0; if (a.d !== h) { a.d = h; n++; } if (++a.j >= PARTIDAS) { a.j = 0; n++; } if (s.kind === 'dia' && !s.dd.ct) n++; if (s.faseNova) n++; return n && this.ganha(n);
   },
   faltaPartidas() { return PARTIDAS - this.s().j; },
   primeiraHoje() { return this.s().d !== dia.hoje(); },

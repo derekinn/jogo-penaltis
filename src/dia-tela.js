@@ -33,6 +33,7 @@ export const telaDia = {
   },
   diaBate() { const d = dia.hoje(); if (dia.feito(d)) return this.diaScreen(); this.play({ kind: 'dia', dd: doDia(d) }); },
   diaOver(g, ganho) {
+    if (g.ses.dd.ct) return this.cmOver(g, ganho);
     const s = g.ses, d = s.dd.d, q = dia.seq(d), am = doDia(somaDias(d, 1)), M = marco(q), px = dia.proximo(d);
     this.modal(`<h2>${['Hoje não entrou', 'Um para contar', 'Dois na conta', 'Bom resultado', 'Que dia!', 'Dia perfeito!'][s.goals]}</h2><div class="res"><b>${s.goals} de ${N}</b>${bolas(s.eu)}<span>${fmt(s.points)} pontos</span></div>${ganho}${M ? `<p><strong>${dias(q)} seguidos! Você ganhou ${oque(M)}.</strong></p>` : ''}<p>${q > 1 && !M ? `${dias(q)} seguidos. ` : ''}Amanhã: ${am.nome}. ${px.falta === 1 ? 'Volte e ganhe' : `Faltam ${dias(px.falta)} para ganhar`} ${oque(px)}.</p>${this.tuDia()}${this.rsDia()}<div class="acts"><button class="btn" data-act="diaManda" data-v="${d}">Mandar o resultado</button>${this.vdBotao()}<button class="btn alt" data-act="amSai">Voltar ao menu</button></div>`, () => this.amSai(), true); this.tuDepois(); this.rsDepois();
   },

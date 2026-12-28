@@ -1,4 +1,5 @@
 // Telas do desafio entre amigos. Entram na interface por Object.assign em ui.js.
+import { copaTurma } from './copa-turma.js';
 import { amigo, gols, compara, goleiroDe, N } from './amigo.js';
 import { nuvem } from './nuvem.js';
 import { turma } from './turma.js';
@@ -29,7 +30,7 @@ export const telaAmigo = {
     const ve = () => { const c = amigo.doLink(); if (!c) return; history.replaceState(null, '', location.pathname + location.search + (location.hash.startsWith('#debug') ? '#debug' : '')); if (this.g.ses) { this.linkD = c; this.toasts([{ kind: 'info', t: 'O desafio abre quando você sair deste jogo' }]); } else this.amAbre(c); };
     addEventListener('hashchange', ve); amigo.iniciar(); ve();
   },
-  amSelo() { const n = amigo.novos() + gente.novos(); return n ? `<em>${n}</em>` : ''; },
+  amSelo() { const n = amigo.novos() + gente.novos() + copaTurma.vezes(); return n ? `<em>${n}</em>` : ''; },
   amAvisa() {
     const n = amigo.novos(), b = !this.stack.length && $('#nav [data-v=amigo]'); if (b) b.innerHTML = 'Amigos' + this.amSelo(); if (!n || n === this.amDito || this.stack.length || !$('#modal').hidden) return; this.amDito = n;
     const d = amigo.lista.find((x) => x.total === 1 && n === 1 && !amigo.d.meus.find((m) => m.c === x.codigo)?.visto), r = d?.respostas[0]; this.toasts([{ kind: 'info', t: r ? `${quem(r)} respondeu ao seu desafio: fez ${de5(r.lances)}` : n === 1 ? 'Seu desafio tem uma resposta nova' : `Seus desafios têm ${n} respostas novas` }]);
