@@ -27,7 +27,27 @@ Só o site e o arquivo aberto direto do computador usam a nuvem. No plano gratui
 
 Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mjs pen`.
 
+`node test/nomes.mjs` confere se duas telas não têm uma função com o mesmo nome. Rode ao criar uma tela.
+
 `node test/nuvem.mjs codigo|dois|rede|ruim|apagar` testa a nuvem com um servidor de mentira; com `real` no fim, usa o Supabase e apaga o que criou.
+
+## Menu, tela Jogar e tutorial
+
+O menu tem o botão Jogar, que abre a tela com todos os modos (`src/jogar-tela.js`): jogo rápido, campeonatos, desafios, amigos e tutorial. Cada modo mostra ali o recorde ou o que está em andamento.
+
+O tutorial (`src/tutorial.js`) tem seis aulas em `AULAS`: chutar, defender, falta com curva, goleiro, travessão e cabeceio. Cada uma é uma sessão comum do jogo com `aula` preenchido, e `after()` devolve a vez para `aulaPassa` em vez de fechar o placar. Três erros oferecem seguir em frente. A pergunta "Primeira vez no jogo?" só aparece para quem não tem progresso e abriu o jogo sem link de desafio. O tutorial pode ser refeito em Jogar e em Ajustes, mas as moedas saem uma vez só. Com `#debug` a pergunta não aparece; com `#debug&novo`, sim.
+
+`node test/tutorial.mjs pergunta|aulas|real|menu [390x780]` testa; `real` joga as seis aulas com gestos de verdade.
+
+## Dificuldade
+
+Os cinco níveis do goleiro estão em `LEVELS` e a ajuda para defender em `DEFEND` (`src/keeper.js`). O Lendário lê o chute em vez de adivinhar, por isso quase não erra o canto. Os desafios entre amigos usam só os quatro primeiros (`LEVELS_AMIGO`), porque o banco recusa nível acima de 3.
+
+`node test/nivel-taxa.mjs` mostra quanto entra e quanto se defende em cada nível.
+
+## Economia
+
+Todo modo paga perto de 130 a 250 moedas por minuto, sem contar missões, conquistas e níveis. `node test/economia.mjs [segundos] [modo ou loja]` mede isso com um jogador que erra como gente. Rode ao mexer em preço, prêmio ou pontuação.
 
 ## Personalização
 
@@ -120,6 +140,8 @@ Testes: `node test/temporada.mjs telas|regras|jogo|falta|fimfalta`, `node test/c
 ## Desafio do dia
 
 Cinco cobranças que saem da data (`src/dia.js`), iguais para todo mundo e com uma tentativa só. Cada dia da semana tem um tema, e o dia vira à meia-noite de Brasília. Não usa o banco: o histórico e a sequência ficam no progresso do jogador. Mudar o sorteio ou os temas muda o desafio do dia atual. O link `/#dia` abre a tela.
+
+A sequência de dias dá prêmio em 3, 7, 14 e 30 dias, e depois a cada 30 (`MARCOS`, em `src/dia.js`). A bola Em chamas (7 dias) e a chuteira Pé quente (30) não se compram e saem pela melhor sequência, então ninguém as perde se falhar um dia.
 
 `node test/dia.mjs regras|jogo|telas` testa; `telas` aceita o tamanho, como `390x780`.
 

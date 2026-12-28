@@ -4,11 +4,11 @@ import { GRUPOS, daDiv } from './clubes.js';
 // Homenagem a goleiros históricos. Os ids são os da primeira versão: os salvos dependem deles.
 export const KEEPERS = [
   { id: 'tiao', name: 'Taffarel', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Brasil. Frio na hora dos pênaltis.', look: { skin: 0, hair: 'short', hairC: '#8a6236', beard: 'none', acc: 'none' }, kit: { a: '#2f8f6b', b: '#ffd21f', pat: 'chevron', shorts: '#17171c', socks: '#17171c' } },
-  { id: 'iara', name: 'Casillas', reflex: 88, reach: 54, pos: 60, price: 600, bio: 'Espanha. Reage antes de todo mundo.', look: { skin: 1, hair: 'short', hairC: '#2a1a12', beard: 'goatee', acc: 'none' }, kit: { a: '#e6d21c', b: '#17171c', pat: 'solid', shorts: '#17171c', socks: '#e6d21c' } },
-  { id: 'beto', name: 'Dida', reflex: 60, reach: 92, pos: 52, price: 900, bio: 'Brasil. Braço comprido que chega na gaveta.', look: { skin: 4, hair: 'none', hairC: '#17100d', beard: 'none', acc: 'none' }, kit: { a: '#5d6773', b: '#17171c', pat: 'gradient', shorts: '#17171c', socks: '#5d6773' } },
-  { id: 'valdir', name: 'Buffon', reflex: 56, reach: 66, pos: 95, price: 1400, bio: 'Itália. Já sabe onde a bola vai.', look: { skin: 1, hair: 'short', hairC: '#1c1310', beard: 'full', acc: 'none' }, kit: { a: '#d9a520', b: '#17171c', pat: 'pin', shorts: '#17171c', socks: '#d9a520' } },
-  { id: 'polvo', name: 'Neuer', reflex: 82, reach: 86, pos: 74, price: 2600, level: 6, bio: 'Alemanha. Sai do gol e fecha o ângulo.', look: { skin: 0, hair: 'short', hairC: '#cfa75c', beard: 'none', acc: 'none' }, kit: { a: '#28b9b0', b: '#0d3b4f', pat: 'bolt', shorts: '#0d3b4f', socks: '#28b9b0' } },
-  { id: 'aurea', name: 'Lev Yashin', reflex: 95, reach: 90, pos: 95, price: 5000, level: 12, bio: 'União Soviética. O Aranha Negra, o maior de todos.', look: { skin: 0, hair: 'short', hairC: '#3a2618', beard: 'none', acc: 'cap', accC: '#17171c' }, kit: { a: '#17171c', b: '#3a3d46', pat: 'solid', shorts: '#17171c', socks: '#17171c' } },
+  { id: 'iara', name: 'Casillas', reflex: 88, reach: 54, pos: 60, price: 500, bio: 'Espanha. Reage antes de todo mundo.', look: { skin: 1, hair: 'short', hairC: '#2a1a12', beard: 'goatee', acc: 'none' }, kit: { a: '#e6d21c', b: '#17171c', pat: 'solid', shorts: '#17171c', socks: '#e6d21c' } },
+  { id: 'beto', name: 'Dida', reflex: 60, reach: 92, pos: 52, price: 700, bio: 'Brasil. Braço comprido que chega na gaveta.', look: { skin: 4, hair: 'none', hairC: '#17100d', beard: 'none', acc: 'none' }, kit: { a: '#5d6773', b: '#17171c', pat: 'gradient', shorts: '#17171c', socks: '#5d6773' } },
+  { id: 'valdir', name: 'Buffon', reflex: 56, reach: 66, pos: 95, price: 1000, bio: 'Itália. Já sabe onde a bola vai.', look: { skin: 1, hair: 'short', hairC: '#1c1310', beard: 'full', acc: 'none' }, kit: { a: '#d9a520', b: '#17171c', pat: 'pin', shorts: '#17171c', socks: '#d9a520' } },
+  { id: 'polvo', name: 'Neuer', reflex: 82, reach: 86, pos: 74, price: 1800, level: 6, bio: 'Alemanha. Sai do gol e fecha o ângulo.', look: { skin: 0, hair: 'short', hairC: '#cfa75c', beard: 'none', acc: 'none' }, kit: { a: '#28b9b0', b: '#0d3b4f', pat: 'bolt', shorts: '#0d3b4f', socks: '#28b9b0' } },
+  { id: 'aurea', name: 'Lev Yashin', reflex: 95, reach: 90, pos: 95, price: 3500, level: 12, bio: 'União Soviética. O Aranha Negra, o maior de todos.', look: { skin: 0, hair: 'short', hairC: '#3a2618', beard: 'none', acc: 'cap', accC: '#17171c' }, kit: { a: '#17171c', b: '#3a3d46', pat: 'solid', shorts: '#17171c', socks: '#17171c' } },
 ];
 export const keeperById = (id) => KEEPERS.find((k) => k.id === id) || KEEPERS[0];
 
@@ -37,8 +37,8 @@ export const SHOP = {
   size: [{ id: 'baixo', name: '1,64 m', price: 0, k: 0.93 }, { id: 'mbaixo', name: '1,70 m', price: 0, k: 0.965 }, { id: 'medio', name: '1,76 m', price: 0, k: 1 }, { id: 'malto', name: '1,83 m', price: 0, k: 1.04 }, { id: 'alto', name: '1,90 m', price: 0, k: 1.08 }],
   build: [{ id: 'magro', name: 'Magro', price: 0 }, { id: 'medio', name: 'Médio', price: 0 }, { id: 'forte', name: 'Forte', price: 0 }, { id: 'robusto', name: 'Robusto', price: 0 }],
   stance: [{ id: 'cintura', name: 'Mãos na cintura', price: 0 }, { id: 'relaxada', name: 'Relaxada', price: 0 }, { id: 'quicando', name: 'Quicando', price: 200 }, { id: 'aberta', name: 'Pernas abertas', price: 350 }, { id: 'cruzados', name: 'Braços cruzados', price: 150 }, { id: 'respira', name: 'Respira fundo', price: 200 }, { id: 'aquece', name: 'Aquecendo', price: 250 }],
-  corrida: [{ id: 'normal', name: 'Direta', price: 0 }, { id: 'curtos', name: 'Passos curtos', price: 150 }, { id: 'saltos', name: 'Saltitante', price: 300 }, { id: 'paradinha', name: 'Paradinha', price: 500 }, { id: 'zigue', name: 'Zigue-zague', price: 400 }, { id: 'giro', name: 'Com giro', price: 700, level: 3 }],
-  tat: [{ id: 'none', name: 'Nenhuma', price: 0 }, { id: 'nome', name: 'Nome e número', price: 150 }, { id: 'estrelas', name: 'Estrelas', price: 200 }, { id: 'tribal', name: 'Tribal', price: 300 }, { id: 'ondas', name: 'Ondas', price: 400 }, { id: 'geometrica', name: 'Mandala', price: 500 }, { id: 'flores', name: 'Rosas', price: 600 }],
+  corrida: [{ id: 'normal', name: 'Direta', price: 0 }, { id: 'curtos', name: 'Passos curtos', price: 150 }, { id: 'saltos', name: 'Saltitante', price: 300 }, { id: 'paradinha', name: 'Paradinha', price: 500 }, { id: 'zigue', name: 'Zigue-zague', price: 400 }, { id: 'giro', name: 'Com giro', price: 550, level: 3 }],
+  tat: [{ id: 'none', name: 'Nenhuma', price: 0 }, { id: 'nome', name: 'Nome e número', price: 150 }, { id: 'estrelas', name: 'Estrelas', price: 200 }, { id: 'tribal', name: 'Tribal', price: 300 }, { id: 'ondas', name: 'Ondas', price: 400 }, { id: 'geometrica', name: 'Mandala', price: 500 }, { id: 'flores', name: 'Rosas', price: 500 }],
   ear: [{ id: 'none', name: 'Nenhum', price: 0 }, { id: 'brilhante', name: 'Brilhante', price: 150 }, { id: 'argola', name: 'Argola', price: 150 }],
   // uniforme e escudo
   collar: [{ id: 'redonda', name: 'Redonda', price: 0 }, { id: 'v', name: 'Gola V', price: 0 }, { id: 'padre', name: 'Padre', price: 120 }, { id: 'polo', name: 'Polo', price: 200 }],
@@ -50,33 +50,34 @@ export const SHOP = {
     { id: 'solid', name: 'Lisa', price: 0 }, { id: 'stripes', name: 'Listras', price: 0 }, { id: 'sash', name: 'Faixa diagonal', price: 150 },
     { id: 'hoops', name: 'Aros', price: 150 }, { id: 'half', name: 'Meio a meio', price: 200 }, { id: 'pin', name: 'Risca de giz', price: 250 },
     { id: 'chevron', name: 'Flecha', price: 300 }, { id: 'gradient', name: 'Degradê', price: 400 }, { id: 'check', name: 'Xadrez', price: 500 },
-    { id: 'wave', name: 'Calçadão', price: 800, level: 4 }, { id: 'bolt', name: 'Relâmpago', price: 1000, level: 7 },
+    { id: 'wave', name: 'Calçadão', price: 650, level: 4 }, { id: 'bolt', name: 'Relâmpago', price: 800, level: 7 },
   ],
   boots: [
     { id: 'preta', name: 'Preta clássica', price: 0, a: '#18181b', b: '#ffffff' }, { id: 'branca', name: 'Branca', price: 100, a: '#f4f4f2', b: '#1d3fc4' },
     { id: 'canario', name: 'Canário', price: 250, a: '#ffd21f', b: '#0f8a56' }, { id: 'vulcao', name: 'Vulcão', price: 350, a: '#ff4a1f', b: '#ffd21f' },
     { id: 'chiclete', name: 'Chiclete', price: 450, a: '#ff6fa8', b: '#19b3c4' },
-    { id: 'mata', name: 'Mata', price: 300, a: '#0f6b45', b: '#c6f032' }, { id: 'praia', name: 'Praia', price: 300, a: '#19b3c4', b: '#ffffff' }, { id: 'medida', name: 'Sob medida', price: 700, livre: true, a: '#1d3fc4', b: '#ffd21f' }, { id: 'ouro', name: 'Pé de ouro', price: 1500, level: 8, a: '#d9a520', b: '#fff3c9' },
+    { id: 'mata', name: 'Mata', price: 300, a: '#0f6b45', b: '#c6f032' }, { id: 'praia', name: 'Praia', price: 300, a: '#19b3c4', b: '#ffffff' }, { id: 'medida', name: 'Sob medida', price: 550, livre: true, a: '#1d3fc4', b: '#ffd21f' }, { id: 'ouro', name: 'Pé de ouro', price: 1000, level: 8, a: '#d9a520', b: '#fff3c9' },
     { id: 'relampago', name: 'Relâmpago', premio: SEMANA, a: '#f7e017', b: '#5b1fd6' }, { id: 'esmeralda', name: 'Esmeralda', premio: SEMANA, a: '#00a878', b: '#e9c46a' },
     { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', vai: 'chs', a: '#4b1fa8', b: '#ff8a1f', p: (s, t) => feitos(t, 18, 33) },
     { id: 'dourada', name: 'Chuteira dourada', premio: 'Tire 3 estrelas nos 18 gols dos Lances especiais', vai: 'lances3', a: '#eba312', b: '#fff0bd', lustro: true, p: (s, t) => [tres(t.lances), 18] },
+    { id: 'quente', name: 'Pé quente', premio: 'Jogue o desafio do dia 30 dias seguidos', vai: 'dia', a: '#d8260f', b: '#ffc21f', lustro: true, p: (s, t) => [t.dia?.rec || 0, 30] },
     { id: 'alada', name: 'Alada', premio: 'Faça 15 gols seguidos', vai: 'pen', a: '#f4f6fb', b: '#2f6bff', asa: true, p: (s) => [s.bestStreak, 15] },
   ],
   // g: grupo na loja; pren: prende enfeites; raspa: tem lateral baixa, onde cabe desenho
   hair: [
     { id: 'short', name: 'Curto', price: 0, g: 'c', raspa: 1 }, { id: 'buzz', name: 'Raspado', price: 0, g: 'c', raspa: 1 }, { id: 'none', name: 'Careca', price: 0, g: 'c' }, { id: 'calvo', name: 'Calvo', price: 0, g: 'c' },
     { id: 'degrade', name: 'Degradê na régua', price: 100, g: 'c', raspa: 1 }, { id: 'topete', name: 'Topete', price: 150, g: 'c', raspa: 1 }, { id: 'franja', name: 'Franja', price: 100, g: 'c' }, { id: 'flat', name: 'Topo reto', price: 250, g: 'c', raspa: 1 },
-    { id: 'mohawk', name: 'Moicano', price: 300, g: 'c' }, { id: 'triangle', name: 'Cascão 2002', price: 700, level: 5, g: 'c' },
+    { id: 'mohawk', name: 'Moicano', price: 300, g: 'c' }, { id: 'triangle', name: 'Cascão 2002', price: 550, level: 5, g: 'c' },
     { id: 'afro', name: 'Black power', price: 0, g: 'k' }, { id: 'cachos', name: 'Cacheado', price: 0, g: 'k' }, { id: 'cachosD', name: 'Cachos com degradê', price: 200, g: 'k', raspa: 1 }, { id: 'twists', name: 'Twists', price: 250, g: 'k', pren: 1, raspa: 1 },
     { id: 'dreads', name: 'Dreads', price: 200, g: 'd', pren: 1 }, { id: 'dreadsC', name: 'Dreads curtos', price: 200, g: 'd', pren: 1 }, { id: 'dreadsG', name: 'Dreads grossos', price: 300, g: 'd', pren: 1 }, { id: 'dreadsP', name: 'Dreads presos', price: 300, g: 'd', pren: 1 },
-    { id: 'dreadsD', name: 'Dreads de lado', price: 400, g: 'd', pren: 1, raspa: 1 }, { id: 'dreadsM', name: 'Moicano de dreads', price: 600, level: 4, g: 'd', pren: 1, raspa: 1 },
+    { id: 'dreadsD', name: 'Dreads de lado', price: 400, g: 'd', pren: 1, raspa: 1 }, { id: 'dreadsM', name: 'Moicano de dreads', price: 500, level: 4, g: 'd', pren: 1, raspa: 1 },
     { id: 'trancas', name: 'Tranças nagô', price: 250, g: 't', pren: 1 }, { id: 'trancasZ', name: 'Nagô zigue-zague', price: 350, g: 't', pren: 1 }, { id: 'trancasP', name: 'Nagô com rabo', price: 350, g: 't', pren: 1 },
     { id: 'boxeadora', name: 'Boxeadora', price: 300, g: 't', pren: 1 }, { id: 'box', name: 'Box braids', price: 400, g: 't', pren: 1 },
     { id: 'long', name: 'Comprido', price: 100, g: 'l' }, { id: 'solto', name: 'Ondulado', price: 150, g: 'l' }, { id: 'pony', name: 'Rabo de cavalo', price: 0, g: 'l' }, { id: 'bun', name: 'Coque', price: 100, g: 'l' }, { id: 'mullet', name: 'Mullet', price: 200, g: 'l', raspa: 1 }, { id: 'anos70', name: 'Anos 70', price: 200, g: 'l' },
   ],
   tinta: [
     { id: 'none', name: 'Uma cor só', price: 0 }, { id: 'pontas', name: 'Pontas', price: 100 }, { id: 'luzes', name: 'Luzes', price: 150 }, { id: 'mechas', name: 'Mechas largas', price: 150 }, { id: 'degrade', name: 'Degradê', price: 200 }, { id: 'raiz', name: 'Raiz escura', price: 150 },
-    { id: 'frente', name: 'Só a frente', price: 150 }, { id: 'metade', name: 'Meio a meio', price: 250 }, { id: 'reflexo', name: 'Reflexo alinhado', price: 300 }, { id: 'onca', name: 'Oncinha', price: 600, level: 3 }, { id: 'arco', name: 'Arco-íris', price: 1000, level: 6 },
+    { id: 'frente', name: 'Só a frente', price: 150 }, { id: 'metade', name: 'Meio a meio', price: 250 }, { id: 'reflexo', name: 'Reflexo alinhado', price: 300 }, { id: 'onca', name: 'Oncinha', price: 500, level: 3 }, { id: 'arco', name: 'Arco-íris', price: 800, level: 6 },
   ],
   enf: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'aneis', name: 'Anéis de metal', price: 150 }, { id: 'contas', name: 'Miçangas', price: 150 }, { id: 'fio', name: 'Linha colorida', price: 100 }],
   risco: [{ id: 'none', name: 'Nenhum', price: 0 }, { id: 'um', name: 'Um risco', price: 50 }, { id: 'dois', name: 'Dois riscos', price: 80 }, { id: 'raio', name: 'Raio', price: 150 }, { id: 'onda', name: 'Onda', price: 150 }, { id: 'tribal', name: 'Tribal', price: 200 }, { id: 'estrela', name: 'Estrela', price: 200 }],
@@ -87,7 +88,7 @@ export const SHOP = {
   beard: [{ id: 'none', name: 'Sem barba', price: 0 }, { id: 'goatee', name: 'Cavanhaque', price: 0 }, { id: 'mustache', name: 'Bigode', price: 50 }, { id: 'full', name: 'Barba cheia', price: 50 }],
   acc: [
     { id: 'none', name: 'Nada', price: 0 }, { id: 'band', name: 'Faixa na testa', price: 120, lugar: ['testa'] }, { id: 'glasses', name: 'Óculos esportivos', price: 250, lugar: ['rosto'] }, { id: 'lupa', name: 'Óculos espelhados', price: 500, lugar: ['rosto'] },
-    { id: 'mask', name: 'Máscara de proteção', price: 400, lugar: ['rosto'] }, { id: 'fita', name: 'Fita no nariz', price: 60 }, { id: 'tiara', name: 'Tiara', price: 80, lugar: ['testa', 'topo'] }, { id: 'cap', name: 'Boné', price: 200, lugar: ['testa', 'topo'] }, { id: 'bucket', name: 'Chapéu de pescador', price: 250, lugar: ['testa', 'topo'] }, { id: 'durag', name: 'Durag', price: 200, lugar: ['testa', 'topo'] }, { id: 'crown', name: 'Coroa', price: 3000, level: 10, lugar: ['topo'] },
+    { id: 'mask', name: 'Máscara de proteção', price: 400, lugar: ['rosto'] }, { id: 'fita', name: 'Fita no nariz', price: 60 }, { id: 'tiara', name: 'Tiara', price: 80, lugar: ['testa', 'topo'] }, { id: 'cap', name: 'Boné', price: 200, lugar: ['testa', 'topo'] }, { id: 'bucket', name: 'Chapéu de pescador', price: 250, lugar: ['testa', 'topo'] }, { id: 'durag', name: 'Durag', price: 200, lugar: ['testa', 'topo'] }, { id: 'crown', name: 'Coroa', price: 2100, level: 10, lugar: ['topo'] },
     { id: 'louros', name: 'Coroa de louros', premio: 'Ganhe a Copa do Mundo', vai: 'copa', lugar: ['testa', 'topo'], p: (s, t) => [copas(t), 1] }, { id: 'aureola', name: 'Auréola', premio: 'Faça as 8 defesas históricas', vai: 'defesas', p: (s, t) => [Object.values(t.defesas || {}).filter((n) => n > 0).length, 8] },
   ],
   extra: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'wrist', name: 'Munhequeiras', price: 80 }, { id: 'captain', name: 'Braçadeira de capitão', price: 200, lugar: ['braco'] }, { id: 'sleeves', name: 'Manga térmica', price: 250 }, { id: 'pulseiras', name: 'Pulseiras', price: 100 }, { id: 'dedos', name: 'Fita nos dedos', price: 60 }, { id: 'dourada', name: 'Braçadeira de ouro', premio: 'Vença 25 disputas de pênaltis', vai: 'pen', lugar: ['braco'], p: (s) => [s.wins, 25] }],
@@ -95,32 +96,32 @@ export const SHOP = {
   colar: [{ id: 'none', name: 'Nada', price: 0 }, { id: 'ouro', name: 'Corrente de ouro', price: 400 }, { id: 'prata', name: 'Corrente de prata', price: 250 }, { id: 'cruz', name: 'Crucifixo', price: 350 }, { id: 'bola', name: 'Pingente de bola', price: 500 }, { id: 'contas', name: 'Colar de contas', price: 100 }, { id: 'medalha', name: 'Medalha de campeão', premio: 'Ganhe um título: copa, liga ou carreira', vai: 'mata', p: (s, t) => [titulos(s, t), 1] }],
   ball: [
     { id: 'classica', name: 'Clássica 70', price: 0 }, { id: 'capotao', name: 'Capotão', price: 200 }, { id: 'canarinho', name: 'Canarinho', price: 300 },
-    { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 600 },
-    { id: 'neon', name: 'Vaga-lume', price: 900, level: 5 }, { id: 'galaxia', name: 'Galáxia', price: 1200, level: 7 }, { id: 'ouro', name: 'Bola de ouro', price: 3500, level: 11 },
+    { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 500 },
+    { id: 'neon', name: 'Vaga-lume', price: 700, level: 5 }, { id: 'galaxia', name: 'Galáxia', price: 800, level: 7 }, { id: 'ouro', name: 'Bola de ouro', price: 2400, level: 11 },
     { id: 'vitral', name: 'Vitral', premio: SEMANA }, { id: 'onca', name: 'Onça-pintada', premio: SEMANA },
     { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda', vai: 'chs', p: (s, t) => feitos(t, 33, 48) },
     { id: 'praia', name: 'Bola de praia', premio: 'Faça 40 embaixadinhas sem deixar cair', vai: 'emba', p: (s, t) => [t.emba?.v === 2 ? t.emba.rec : 0, 40] }, { id: 'lata', name: 'Lataria', premio: 'Acerte 12 no mesmo desafio do travessão', vai: 'trave', p: (s, t) => [t.trave?.rec || 0, 12] },
-    { id: 'duelo', name: 'Olho no olho', premio: 'Vença 5 disputas ao vivo contra amigos', vai: 'vivo', p: (s, t) => [t.vivo?.v || 0, 5] }, { id: 'milesimo', name: 'Milésimo', premio: 'Faça 1.000 gols', vai: 'serie', p: (s) => [s.goals, 1000] },
+    { id: 'duelo', name: 'Olho no olho', premio: 'Vença 5 disputas ao vivo contra amigos', vai: 'vivo', p: (s, t) => [t.vivo?.v || 0, 5] }, { id: 'chamas', name: 'Em chamas', premio: 'Jogue o desafio do dia 7 dias seguidos', vai: 'dia', p: (s, t) => [t.dia?.rec || 0, 7] }, { id: 'milesimo', name: 'Milésimo', premio: 'Faça 1.000 gols', vai: 'serie', p: (s) => [s.goals, 1000] },
   ],
   trail: [
     { id: 'none', name: 'Sem rastro', price: 0 }, { id: 'vento', name: 'Vento', price: 0, c: ['#ffffff', '#cfe6ff'] }, { id: 'fogo', name: 'Fogo', price: 400, c: ['#ffd21f', '#ff3a12'] },
-    { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 550, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1500, level: 8, c: ['rainbow', 'rainbow'] },
+    { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 450, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1000, level: 8, c: ['rainbow', 'rainbow'] },
     { id: 'aurora', name: 'Aurora', premio: SEMANA, c: ['#b6ffd9', '#e0359b'] }, { id: 'ouropo', name: 'Ouro em pó', premio: SEMANA, c: ['#fff6c8', '#e09a00'] },
     { id: 'raio', name: 'Raio roxo', premio: 'Passe da rodada 10 na Sobrevivência', vai: 'sobre', c: ['#f3e2ff', '#8a2bff'], p: (s, t) => [t.sobre?.rec || 0, 10] },
     { id: 'estrelas', name: 'Poeira de estrelas', premio: 'Junte 60 estrelas nos Desafios', vai: 'chs3', c: ['#ffffff', '#ffcf4a'], brilha: true, p: (s, t) => [Object.values(t.challenges).reduce((a, v) => a + v, 0), 60] },
   ],
   grass: [
     { id: 'listrado', name: 'Listrado', price: 0 }, { id: 'xadrez', name: 'Xadrez', price: 200 }, { id: 'diagonal', name: 'Diagonal', price: 250 },
-    { id: 'circulos', name: 'Círculos', price: 400 }, { id: 'terrao', name: 'Terrão', price: 500 }, { id: 'azul', name: 'Sintético azul', price: 900, level: 6 },
+    { id: 'circulos', name: 'Círculos', price: 400 }, { id: 'terrao', name: 'Terrão', price: 500 }, { id: 'azul', name: 'Sintético azul', price: 700, level: 6 },
   ],
   stadium: [
     { id: 'maraca', name: 'Maracanã', price: 0, bio: 'Rio de Janeiro. Casa do Flamengo, redondo e com a cobertura branca.' },
     { id: 'vila', name: 'Vila Belmiro', price: 0, bio: 'Santos. Arquibancada colada no campo e refletor em torre.' },
     { id: 'varzea', name: 'Campão do Morro', price: 500, bio: 'Várzea raiz, com as casas do morro olhando o jogo.' },
-    { id: 'bombonera', name: 'La Bombonera', price: 1000, bio: 'Buenos Aires. Arquibancada quase em pé, que treme quando a torcida pula.' },
-    { id: 'arena', name: 'Santiago Bernabéu', price: 1500, level: 4, bio: 'Madri. Casa do Real Madrid, todo coberto e com telão.' },
-    { id: 'orla', name: 'Camp Nou', price: 2200, level: 7, bio: 'Barcelona. Um dos maiores do mundo, aberto para a cidade e o mar.' },
-    { id: 'wembley', name: 'Wembley', price: 3000, level: 9, bio: 'Londres. Cadeiras vermelhas e o arco que se vê de longe.' },
+    { id: 'bombonera', name: 'La Bombonera', price: 800, bio: 'Buenos Aires. Arquibancada quase em pé, que treme quando a torcida pula.' },
+    { id: 'arena', name: 'Santiago Bernabéu', price: 1000, level: 4, bio: 'Madri. Casa do Real Madrid, todo coberto e com telão.' },
+    { id: 'orla', name: 'Camp Nou', price: 1500, level: 7, bio: 'Barcelona. Um dos maiores do mundo, aberto para a cidade e o mar.' },
+    { id: 'wembley', name: 'Wembley', price: 2100, level: 9, bio: 'Londres. Cadeiras vermelhas e o arco que se vê de longe.' },
   ],
   gloves: [
     { id: 'classica', name: 'Branca', price: 0, a: '#f2f2ee', b: '#1d3fc4' }, { id: 'laranja', name: 'Laranja', price: 120, a: '#ff7a1f', b: '#17171c' },
@@ -132,12 +133,12 @@ export const SHOP = {
     { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 }, { id: 'joelhos', name: 'De joelhos', price: 300 },
     { id: 'protesto', name: 'Protesto', price: 0 },
     { id: 'silencio', name: 'Pedindo silêncio', price: 0 }, { id: 'aviao', name: 'Aviãozinho', price: 200 }, { id: 'nana', name: 'Embala o bebê', price: 300 },
-    { id: 'medita', name: 'Meditação', price: 400 }, { id: 'giro', name: 'Salto com giro', price: 700 }, { id: 'peixinho', name: 'Peixinho', price: 800 },
-    { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'mortal', name: 'Mortal para trás', price: 1200, level: 6 },
+    { id: 'medita', name: 'Meditação', price: 400 }, { id: 'giro', name: 'Salto com giro', price: 550 }, { id: 'peixinho', name: 'Peixinho', price: 650 },
+    { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'mortal', name: 'Mortal para trás', price: 800, level: 6 },
     { id: 'ceu', name: 'Aponta para o céu', price: 0 }, { id: 'escudo', name: 'Bate no escudo', price: 100 }, { id: 'orelha', name: 'Não estou ouvindo', price: 200 }, { id: 'continencia', name: 'Continência', price: 200 },
     { id: 'coracao', name: 'Coração com as mãos', price: 250 }, { id: 'frio', name: 'Que frio', price: 300 }, { id: 'mascara', name: 'Máscara', price: 350 }, { id: 'dab', name: 'Dab', price: 300 },
-    { id: 'arqueiro', name: 'Arco e flecha', price: 500 }, { id: 'robo', name: 'Robô', price: 500 }, { id: 'passinho', name: 'Passinho', price: 600 }, { id: 'lua', name: 'Passo da lua', price: 700, level: 3 },
-    { id: 'flexao', name: 'Flexões', price: 600 }, { id: 'estrelinha', name: 'Estrelinha', price: 900, level: 4 }, { id: 'erguer', name: 'Ergue a taça', premio: 'Ganhe 3 títulos: copas, ligas ou carreira', vai: 'mata', p: (s, t) => [titulos(s, t), 3] },
+    { id: 'arqueiro', name: 'Arco e flecha', price: 500 }, { id: 'robo', name: 'Robô', price: 500 }, { id: 'passinho', name: 'Passinho', price: 500 }, { id: 'lua', name: 'Passo da lua', price: 550, level: 3 },
+    { id: 'flexao', name: 'Flexões', price: 500 }, { id: 'estrelinha', name: 'Estrelinha', price: 700, level: 4 }, { id: 'erguer', name: 'Ergue a taça', premio: 'Ganhe 3 títulos: copas, ligas ou carreira', vai: 'mata', p: (s, t) => [titulos(s, t), 3] },
   ],
 };
 export const TIMES = [{ id: 'dia', name: 'Tarde de sol' }, { id: 'poente', name: 'Fim de tarde' }, { id: 'noite', name: 'Noite' }];
@@ -169,19 +170,19 @@ export const CHALLENGES = [
 ];
 
 export const MISSIONS = [
-  { id: 'gols', ev: 'goal', n: 8, t: 'Faça 8 gols', c: 80 }, { id: 'pen', ev: 'goalPen', n: 5, t: 'Faça 5 gols de pênalti', c: 70 },
-  { id: 'fk', ev: 'goalFk', n: 4, t: 'Faça 4 gols de falta', c: 90 }, { id: 'gav', ev: 'gaveta', n: 2, t: 'Coloque 2 bolas na gaveta', c: 100 },
-  { id: 'curva', ev: 'type:curva', n: 3, t: 'Marque 3 vezes com chute de curva', c: 90 }, { id: 'folha', ev: 'type:folha', n: 2, t: 'Marque 2 vezes de folha seca', c: 100 },
-  { id: 'cava', ev: 'type:cavadinha', n: 1, t: 'Marque de cavadinha', c: 90 }, { id: 'def', ev: 'mySave', n: 3, t: 'Defenda 3 cobranças', c: 80 },
-  { id: 'vit', ev: 'win', n: 1, t: 'Vença uma disputa de pênaltis', c: 100 }, { id: 'alvo', ev: 'target', n: 6, t: 'Acerte 6 alvos', c: 70 },
-  { id: 'over', ev: 'over', n: 2, t: 'Faça 2 gols por cima da barreira', c: 100 }, { id: 'chutes', ev: 'kick', n: 20, t: 'Bata 20 cobranças', c: 60 },
+  { id: 'gols', ev: 'goal', n: 8, t: 'Faça 8 gols', c: 120 }, { id: 'pen', ev: 'goalPen', n: 5, t: 'Faça 5 gols de pênalti', c: 100 },
+  { id: 'fk', ev: 'goalFk', n: 4, t: 'Faça 4 gols de falta', c: 140 }, { id: 'gav', ev: 'gaveta', n: 2, t: 'Coloque 2 bolas na gaveta', c: 150 },
+  { id: 'curva', ev: 'type:curva', n: 3, t: 'Marque 3 vezes com chute de curva', c: 140 }, { id: 'folha', ev: 'type:folha', n: 2, t: 'Marque 2 vezes de folha seca', c: 150 },
+  { id: 'cava', ev: 'type:cavadinha', n: 1, t: 'Marque de cavadinha', c: 140 }, { id: 'def', ev: 'mySave', n: 3, t: 'Defenda 3 cobranças', c: 120 },
+  { id: 'vit', ev: 'win', n: 1, t: 'Vença uma disputa de pênaltis', c: 150 }, { id: 'alvo', ev: 'target', n: 6, t: 'Acerte 6 alvos', c: 100 },
+  { id: 'over', ev: 'over', n: 2, t: 'Faça 2 gols por cima da barreira', c: 150 }, { id: 'chutes', ev: 'kick', n: 20, t: 'Bata 20 cobranças', c: 90 },
 ];
 // Missões da semana: uma de cada grupo (bater, defender, disputar), iguais para todo mundo. A última coluna é o grupo.
 export const SEMANAIS = [
-  ['gols', 'goal', 30, 'Faça 30 gols', 200, 0], ['gav', 'gaveta', 8, 'Coloque 8 bolas na gaveta', 260, 0], ['fk', 'goalFk', 15, 'Faça 15 gols de falta', 240, 0], ['longe', 'longe', 5, 'Faça 5 gols a mais de 25 metros', 260, 0],
-  ['veneno', 'veneno', 5, 'Faça 5 gols com 1 metro de curva', 260, 0], ['cab', 'cab', 8, 'Faça 8 gols de cabeça', 250, 0], ['trave', 'trave', 10, 'Acerte o travessão 10 vezes', 250, 0], ['over', 'over', 8, 'Faça 8 gols por cima da barreira', 260, 0],
-  ['def', 'mySave', 20, 'Defenda 20 cobranças', 220, 1], ['rast', 'rasteira', 12, 'Defenda 12 bolas rasteiras', 240, 1], ['dfk', 'defFalta', 6, 'Defenda 6 cobranças de falta', 240, 1], ['cra', 'craque', 2, 'Pare o craque 2 vezes no modo goleiro', 260, 1], ['agar', 'agarrou', 8, 'Agarre 8 bolas sem dar rebote', 240, 1],
-  ['vit', 'win', 4, 'Vença 4 disputas', 240, 2], ['sel', 'winSel', 2, 'Vença 2 disputas por uma seleção', 240, 2], ['lig', 'winLig', 3, 'Vença 3 partidas da temporada', 260, 2], ['copa', 'winCopa', 3, 'Vença 3 fases da copa', 260, 2], ['chs', 'chs', 3, 'Complete 3 desafios', 220, 2],
+  ['gols', 'goal', 30, 'Faça 30 gols', 300, 0], ['gav', 'gaveta', 8, 'Coloque 8 bolas na gaveta', 360, 0], ['fk', 'goalFk', 15, 'Faça 15 gols de falta', 340, 0], ['longe', 'longe', 5, 'Faça 5 gols a mais de 25 metros', 360, 0],
+  ['veneno', 'veneno', 5, 'Faça 5 gols com 1 metro de curva', 360, 0], ['cab', 'cab', 8, 'Faça 8 gols de cabeça', 350, 0], ['trave', 'trave', 10, 'Acerte o travessão 10 vezes', 350, 0], ['over', 'over', 8, 'Faça 8 gols por cima da barreira', 360, 0],
+  ['def', 'mySave', 20, 'Defenda 20 cobranças', 320, 1], ['rast', 'rasteira', 12, 'Defenda 12 bolas rasteiras', 340, 1], ['dfk', 'defFalta', 6, 'Defenda 6 cobranças de falta', 340, 1], ['cra', 'craque', 2, 'Pare o craque 2 vezes no modo goleiro', 360, 1], ['agar', 'agarrou', 8, 'Agarre 8 bolas sem dar rebote', 340, 1],
+  ['vit', 'win', 4, 'Vença 4 disputas', 340, 2], ['sel', 'winSel', 2, 'Vença 2 disputas por uma seleção', 340, 2], ['lig', 'winLig', 3, 'Vença 3 partidas da temporada', 360, 2], ['copa', 'winCopa', 3, 'Vença 3 fases da copa', 360, 2], ['chs', 'chs', 3, 'Complete 3 desafios', 320, 2],
 ].map(([id, ev, n, t, c, g]) => ({ id: 's_' + id, ev, n, t, c, g }));
 // Como cumprir cada missão, pelo que ela conta. O caminho até o jogo está em atalhos.js
 export const COMO = {
@@ -231,11 +232,12 @@ export const ACHIEVEMENTS = [
   { id: 'a37', vai: 'defesas', name: 'Milagreiro', desc: 'Faça as 8 defesas históricas', p: (s, st) => [Object.values(st.defesas || {}).filter((n) => n > 0).length, 8], c: 800 },
   { id: 'a38', vai: 'defesas3', name: 'Santo do gol', desc: 'Tire 3 estrelas nas 8 defesas históricas', p: (s, st) => [Object.values(st.defesas || {}).filter((n) => n === 3).length, 8], c: 2500 },
   { id: 'a34', vai: 'copa', name: 'A taça é nossa', desc: 'Ganhe a Copa do Mundo', p: (s, st) => [(st.copa?.hist || []).some((h) => h.f === 5) ? 1 : 0, 1], c: 3000 },
+  { id: 'a39', vai: 'lendario', name: 'Derrubou a lenda', desc: 'Vença uma disputa no nível Lendário', p: (s) => [s.lenda || 0, 1], c: 800 },
   { id: 'a31', vai: 'liga', name: 'Campeão do mundo', desc: 'Ganhe o Mundial de Clubes na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => !h.div && h.pos === 1) ? 1 : 0, 1], c: 2500 },
 ];
 
 // Peças com `p` não se vendem: saem sozinhas quando a conta fecha. A ordem é a da lista em Conquistas, da mais fácil para a mais difícil.
-export const PREMIOS = [['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo']];
+export const PREMIOS = [['ball', 'chamas'], ['boots', 'quente'], ['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo']];
 
 // Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.
 // Dois itens com o mesmo `lugar` não cabem juntos: o que entra tira o outro.

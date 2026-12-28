@@ -1,0 +1,4 @@
+// Dificuldade de cada nível: quanto cada tipo de pessoa faz de pênalti, faz de falta e defende. Uso: node test/nivel-taxa.mjs [cobranças por caso]
+process.argv[4] = 'nada'; const { J, GENTE, bate, defende } = await import('./temporada-taxa.mjs'); const { LEVELS, ponto } = J, N = +(process.argv[2] || 400), T = (f) => { let k = 0; for (let i = 0; i < N; i++) k += f(); return String(Math.round(k / N * 100)).padStart(3) + '%'; }, GK = ['tiao', 'polvo', 'aurea'];
+const onde = () => ponto((Math.random() * 1e9) | 0, 1, (Math.random() * 5) | 0), gk = () => GK[(Math.random() * 3) | 0];
+for (const L of LEVELS) console.log(L.name.padEnd(13), Object.entries(GENTE).map(([n, p]) => `${n}: pênalti ${T(() => bate(p, L.id, gk()))}, falta ${T(() => bate(p, L.id, gk(), onde()))}, defesa ${T(() => defende(p, L.id))}`).join(' | '));

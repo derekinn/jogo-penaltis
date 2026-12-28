@@ -17,7 +17,7 @@ const fresh = () => ({
     face: 'oval', nose: 'medio', mouth: 'medio', brow: 'normal', eye: '', size: 'medio', build: 'medio', stance: 'cintura', corrida: 'normal', tat: 'none', tatE: 'none', armC: '', ear: 'none', tinta: 'none', tintaC: '#e6c66e', beardC: '', browC: '', enf: 'none', enfC: '#e8b71c', risco: 'none', pint: 'none', pintC: '', colar: 'none', perna: 'none', collar: 'redonda', slv: 'curta', slvP: 'auto', lace: '', bootA: '#1d3fc4', bootB: '#ffd21f',
     clube: '', club: '', sig: '', cForma: 'classico', cDiv: 'faixa', cSimb: 'bola', cA: '#1533b5', cB: '#ffd21f', cS: '#ffffff' },
   set: { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, musicOn: true, mute: false, quality: 'auto', assist: 'full', replay: 'best', defend: true, shake: true, silent: true, vib: true, narra: true, inst: false, fps: false, teto: 0, av: {} },
-  st: { goals: 0, kicks: 0, penN: 0, penG: 0, fkN: 0, fkG: 0, fkGoals: 0, saved: 0, posts: 0, outs: 0, walls: 0, streak: 0, bestStreak: 0, farGoal: 0, topSpeed: 0, topBend: 0, gaveta: 0, qSum: 0, onTarget: 0, mySaves: 0, conceded: 0, wins: 0, losses: 0, cups: 0, bestSeries: 0, bestScore: 0, targets: 0, points: 0, byType: Object.fromEntries(SHOT_IDS.map((k) => [k, { n: 0, g: 0 }])) },
+  st: { goals: 0, kicks: 0, penN: 0, penG: 0, fkN: 0, fkG: 0, fkGoals: 0, saved: 0, posts: 0, outs: 0, walls: 0, streak: 0, bestStreak: 0, farGoal: 0, topSpeed: 0, topBend: 0, gaveta: 0, qSum: 0, onTarget: 0, mySaves: 0, conceded: 0, wins: 0, losses: 0, cups: 0, lenda: 0, bestSeries: 0, bestScore: 0, targets: 0, points: 0, byType: Object.fromEntries(SHOT_IDS.map((k) => [k, { n: 0, g: 0 }])) },
   daily: { day: '', list: [] }, sem: { w: '', list: [], p: null, got: false },
 });
 const DIAMS = 864e5, SEM_MOEDAS = 1500;   // moedas para quem já tem todos os prêmios da semana
@@ -40,7 +40,7 @@ export const store = {
   // ───── nuvem: o que viaja, sem os ajustes do aparelho ─────
   pacote() { const { set, cfg, ...d } = this.s; return JSON.parse(JSON.stringify(d)); },
   // assinatura do que importa: missões sorteadas e dicas já vistas mudam sozinhas e não contam como progresso novo
-  marca() { const { set, cfg, daily, sem, tut, tutD, tutC, tend, ...d } = this.s; return resumo(ordenado(d)); },
+  marca() { const { set, cfg, daily, sem, tut, tutD, tutC, tutI, tend, ...d } = this.s; return resumo(ordenado(d)); },
   temProgresso(s = this.s) { return s.st.kicks > 0 || s.st.mySaves > 0 || s.coins !== 150 || Object.values(s.owned).some((l) => l.length); },
   // tudo que vem de fora é remontado campo a campo: nada desconhecido entra no jogo
   limpo(x) {
@@ -70,14 +70,14 @@ export const store = {
     if (x.defesas) for (const d of DEFESAS) { const n = int(obj(x.defesas)[d.id], 0, 0, 3); if (n) (o.defesas ||= {})[d.id] = n; }
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
     if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }
-    if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC']) if (x[k]) o[k] = int(x[k]); return o;
+    if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC', 'tutI']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.semanal(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
   // itens apenas experimentados na loja não ficam equipados
   vestir() { const e = this.s.equip, d = fresh().equip; for (const k of [...Object.keys(SHOP), ...Object.keys(CATDE)]) { const cat = CATDE[k] || k; if (SOMA.includes(k)) e[k] = confere(k, e[k], (id) => this.has(k, id)); else if (!SHOP[cat].some((i) => i.id === e[k]) || !this.has(cat, e[k])) e[k] = d[k]; } if (!this.has('keeper', e.keeper)) this.setKeeper('tiao'); },
   // níveis
   level(xp = this.s.xp) { let l = 1, need = 120, x = xp; while (x >= need) { x -= need; l++; need = 120 + (l - 1) * 55; } return { l, x, need }; },
-  add(coins, xp) { const a = this.level().l; this.s.coins += Math.round(coins); this.s.xp += Math.round(xp); const b = this.level().l, ev = []; for (let l = a + 1; l <= b; l++) { const c = 40 + l * 10; this.s.coins += c; ev.push({ kind: 'level', l, c }); } this.save(); return ev; },
+  add(coins, xp) { const a = this.level().l; this.s.coins += Math.round(coins); this.s.xp += Math.round(xp); const b = this.level().l, ev = []; for (let l = a + 1; l <= b; l++) { const c = 50 + l * 15; this.s.coins += c; ev.push({ kind: 'level', l, c }); } this.save(); return ev; },
   // aviso de nível novo do batedor ou do goleiro. n: o nível de antes
   evoluiu(q, n) { const d = evolucao.nivel(q).n - n; return d > 0 ? [{ kind: 'info', t: `${EVO[q].nome} no nível ${n + d}: ${d * POR_NIVEL} pontos para evoluir` }] : []; },
   // loja
@@ -127,11 +127,12 @@ export const store = {
     if (k.target) { S.targets++; add(80, 'Alvo'); ev.push(...this.track('target')); }
     ev.push(...this.track('kick'));
     const combo = k.goal ? 1 + Math.min(S.streak - 1, 10) * 0.1 : 1; pts = Math.round(pts * mult * combo); S.points += pts;
-    const coins = Math.max(1, Math.round(pts / 13)); ev.push(...this.add(coins, pts / 5 + 3));
+    const coins = Math.max(1, Math.round(pts / 12)); ev.push(...this.add(coins, pts / 5 + 3));
     if (Math.abs(k.aimX) > 0.01) { const i = k.aimX < -1.1 ? 0 : k.aimX > 1.1 ? 2 : 1; this.s.tend = this.s.tend.map((v) => v * 0.85); this.s.tend[i] += 0.6; }
     this.s.history.unshift({ d: Date.now(), t: k.type, r: k.goal ? 'gol' : k.saved ? 'defesa' : k.wall ? 'barreira' : k.post ? 'trave' : 'fora', m: Math.round(k.dist * 10) / 10, v: Math.round(k.kmh), fk: fk ? 1 : 0, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100 }); this.s.history.length = Math.min(this.s.history.length, 60);
     ev.push(...this.achieve(), ...this.evoluiu('b', nb)); this.save(); return { pts, coins, parts, combo, ev };
   },
   setKeeper(id) { const k = keeperById(id), e = this.s.equip; e.keeper = id; e.gkPat = k.kit.pat; e.gkA = k.kit.a; e.gkB = k.kit.b; this.save(); },
   keepers: KEEPERS,
+  catalogo: () => ({ ...SHOP, keeper: KEEPERS }),
 };

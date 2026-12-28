@@ -30,6 +30,9 @@ export function doDia(d) {
   return { d, n, nome: t.nome, desc: t.desc, nivel: t.nivel, spots, keeper: KEEPERS[(((n * 5) % 6) + 6) % 6].id, team: TEAMS[((n % TEAMS.length) + TEAMS.length) % TEAMS.length], env: { time: t.time, weather: t.weather, stadium: SHOP.stadium[(r() * SHOP.stadium.length) | 0].id } };
 }
 
+// prêmio de cada marca da sequência: moedas, e a peça que vem junto (ela sai sozinha da loja, pela melhor sequência). Depois dos 30, as moedas voltam a cada 30 dias
+export const MARCOS = [{ q: 3, c: 150 }, { q: 7, c: 300, i: ['ball', 'chamas'] }, { q: 14, c: 600 }, { q: 30, c: 1500, i: ['boots', 'quente'] }];
+export const marco = (q) => MARCOS.find((m) => m.q === q) || (q > 30 && q % 30 === 0 ? { q, c: 1500 } : null);
 const vazio = () => ({ meio: null, hist: [], rec: 0, n: 0 });
 export const dia = {
   hoje(t = Date.now()) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(t).map((x) => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}`; },
@@ -40,10 +43,12 @@ export const dia = {
   meio(d = this.hoje()) { const m = this.s().meio; return m && m.d === d ? m : null; },
   // dias seguidos até hoje. Quem jogou ontem ainda não perdeu a sequência
   seq(d = this.hoje()) { let n = 0, x = this.feito(d) ? d : somaDias(d, -1); while (this.feito(x)) { n++; x = somaDias(x, -1); } return n; },
+  // a próxima marca e quantos dias faltam para ela
+  proximo(d = this.hoje()) { const q = this.seq(d), m = MARCOS.find((x) => x.q > q) || { q: (Math.floor(q / 30) + 1) * 30, c: 1500 }; return { ...m, falta: m.q - q }; },
   anota(s) { (store.s.dia ||= vazio()).meio = { d: s.dd.d, l: s.eu, p: Math.round(s.points) }; store.save(); },
   // guarda o resultado e devolve o prêmio em moedas
   conclui(s) {
     const o = (store.s.dia ||= vazio()), d = s.dd.d; o.meio = null; if (this.feito(d)) return 0;
-    o.hist = [{ d, l: s.eu, p: Math.round(s.points) }, ...o.hist].sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 400); o.n++; const q = this.seq(d); o.rec = Math.max(o.rec, q); store.save(); return 50 + 10 * Math.min(q, 10);
+    o.hist = [{ d, l: s.eu, p: Math.round(s.points) }, ...o.hist].sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 400); o.n++; const q = this.seq(d); o.rec = Math.max(o.rec, q); store.save(); return 80 + 10 * Math.min(q, 10) + (marco(q)?.c || 0);
   },
 };

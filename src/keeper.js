@@ -10,7 +10,10 @@ export const LEVELS = [
   { id: 1, name: 'Normal', react: 0.32, noise: 0.55, speed: 4.2, guess: 0.58, read: 0.5, spin: 0.25, err: 0.09, late: 0.08, posErr: 0.3, mult: 1.4 },
   { id: 2, name: 'Difícil', react: 0.255, noise: 0.32, speed: 4.75, guess: 0.68, read: 0.6, spin: 0.55, err: 0.045, late: 0.03, posErr: 0.14, mult: 1.9 },
   { id: 3, name: 'Profissional', react: 0.205, noise: 0.19, speed: 5.25, guess: 0.74, read: 0.7, spin: 0.85, err: 0.02, late: 0, posErr: 0.05, mult: 2.6 },
+  { id: 4, name: 'Lendário', react: 0.18, noise: 0.2, speed: 5.45, guess: 0.6, read: 0.95, spin: 0.6, err: 0.012, late: 0, posErr: 0.02, mult: 3.4 },
 ];
+// o desafio entre amigos fica nos quatro primeiros: é o que o banco aceita, e quem recebe o link pode estar com o jogo antigo
+export const LEVELS_AMIGO = LEVELS.slice(0, 4);
 
 // nível quebrado (1,4) fica entre os dois vizinhos: na temporada e na Copa, a dificuldade sobe aos poucos
 export const entre = (L, n) => { const i = Math.min(L.length - 2, Math.max(0, Math.floor(n))), k = n - i, a = L[i], b = L[i + 1]; if (Number.isInteger(n)) return L[n]; return Object.fromEntries(Object.keys(a).map((c) => [c, typeof a[c] === 'number' ? lerp(a[c], b[c], k) : a[c]])); };
@@ -21,6 +24,7 @@ export const DEFEND = [
   { slow: 0.33, pace: 1.55, help: 0.62, rad: 1.5, noise: 0.14, see: 0.03 },
   { slow: 0.36, pace: 1.45, help: 0.52, rad: 1.3, noise: 0.22, see: 0.045 },
   { slow: 0.4, pace: 1.38, help: 0.44, rad: 1.15, noise: 0.3, see: 0.06 },
+  { slow: 0.42, pace: 1.35, help: 0.4, rad: 1.08, noise: 0.34, see: 0.068 },
 ];
 // Ponto em que a bola cruza a linha do goleiro, já contando o efeito
 export function arrival(b, z = 0.3) {
