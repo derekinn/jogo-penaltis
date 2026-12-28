@@ -25,10 +25,15 @@ const F = {
   subita: ['Morte súbita! Quem piscar, perde.', 'Agora é um de cada vez.'], abre: ['{t} contra {r}!', 'Bola na marca. Começou!'], abreFora: ['Estádio cheio contra você.', 'Casa do adversário. Cale essa torcida!'], perderam: ['Tremeram na hora!', 'Sentiram a pressão.'],
 };
 // as últimas frases ditas não voltam enquanto houver outra
-let ditas = []; const diz = (k, nomes = {}) => { const L = F[k].filter((t) => !/\{t\}/.test(t) || nomes.t), l = L.filter((t) => !ditas.includes(t)), u = l.length ? l : L, f = u[(Math.random() * u.length) | 0]; ditas = [f, ...ditas].slice(0, 12); return f.replace(/\{(\w)\}/g, (_, c) => nomes[c]); };
+// O narrador não gravou nome de time: essas frases têm uma irmã sem nome, que é a que ele fala
+const IRMA = { viradaT: F.virada, frenteT: F.frente, acabouT: F.acabou, caiuT: F.caiu, delesFrente: ['Eles passaram na frente.'], delesEmpata: ['Eles buscaram o empate.'], abre: ['Bola na marca. Começou!'] }, irmas = new Map();
+export const vozDe = (t) => irmas.get(t) || t;
+let ditas = []; const diz = (k, nomes = {}) => { const L = F[k].filter((t) => !/\{t\}/.test(t) || nomes.t), l = L.filter((t) => !ditas.includes(t)), u = l.length ? l : L, f = u[(Math.random() * u.length) | 0]; ditas = [f, ...ditas].slice(0, 12); if (!f.includes('{')) return f; const t = f.replace(/\{(\w)\}/g, (_, c) => nomes[c]), i = IRMA[k]; if (i) { if (irmas.size > 40) irmas.clear(); irmas.set(t, i[(Math.random() * i.length) | 0]); } return t; };
 // só diz o nome do time se a pessoa escolheu um
 const nomes = (g) => ({ t: g.time().name || '', r: g.ses.vv?.nome || g.ses.team?.name || 'Adversário' }), disputam = (s) => s.kind === 'pen' || s.kind === 'vivo', comNome = (k, N) => diz(N.t ? k + 'T' : k, N);
 const POR = ['', '', '', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez'];
+// tudo o que o narrador pode dizer: usado para montar o pacote de voz (voz/monta.mjs)
+export const frases = () => [...new Set([...Object.values(F).flat().filter((t) => !t.includes('{')), ...POR.slice(3).flatMap((n) => [...(n === 'Quatro' ? [] : [`${n} gols seguidos!`, `${n} defesas seguidas!`]), `${n} seguidas no travessão!`])])];
 
 // O que esta cobrança mudou na disputa de pênaltis: virada, empate, fim. `forte` é o que merece tela e torcida especiais.
 export function disputa(g, def, marcou) {

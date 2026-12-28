@@ -293,6 +293,18 @@ Nada sai entre 22h e 9h. São no máximo oito por dia, uma mensagem por hora de 
 
 `node test/avisos-banco.mjs` confere a cifra com o exemplo do padrão e as regras da fila; `node test/avisos.mjs [LxA]`, as telas e o aviso chegando, com `dist/` montado. Os dois usam `PG=pasta`. A entrega pela Apple só dá para ver no aparelho.
 
+## Narração com voz
+
+O narrador fala as mesmas frases da narração em texto, com a voz Felipe Leão, do ElevenLabs. As gravações ficam em `voz/` e `node voz/monta.mjs` (precisa do ffmpeg) corta, iguala o volume e junta tudo em `public/voz.bin`, dizendo o que falta gravar. Os lotes que faltam estão em `voz/lotes.md`.
+
+- O pacote só é baixado na primeira partida com a voz ligada, e fica guardado no aparelho separado do jogo: uma atualização não baixa as falas de novo.
+- Gols, defesas e títulos têm grito. Nem todo gol grita, para não cansar, e o mesmo grito não sai duas vezes seguidas. A frase espera o grito acabar; se passar da hora, não sai.
+- Enquanto ele fala, a torcida e a música baixam (`locutor` em `src/audio.js`).
+- O narrador não fala nome de time: a frase com nome tem uma irmã sem nome, que é a falada (`vozDe` em `src/narra.js`). Frase sem gravação aparece só no texto.
+- Ajustes > Som liga, desliga e muda o volume do narrador.
+- O plano gratuito do ElevenLabs só permite uso sem fins comerciais e exige crédito, que fica em Ajustes > Som. Não tire a linha.
+- Teste: `node test/voz.mjs`, depois de `node build.mjs site`.
+
 ## Embaixadinhas
 
 Tocar no jogador do menu abre o jogo de embaixadinhas: um toque na tela é um toque do pé na bola. O tempo da bola e a folga do toque estão em `src/emba.js` (a folga e o tempo da bola diminuem, a altura varia mais, toque torto sai baixo e o aro some até o toque 25), as telas em `src/emba-tela.js`. O recorde fica em `store.s.emba`. `node test/embaixada.mjs jogo|pausa|telas [390x780]` testa, junto com os ajustes abertos na pausa; `node test/embaixada-taxa.mjs 200` simula jogadores e mostra a dificuldade.

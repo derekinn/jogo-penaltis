@@ -9,7 +9,7 @@ const viaGlobal = { name: 'three-global', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'tg' }, () => ({ contents: 'module.exports = THREELIB;', loader: 'js' }));
 } };
 const site = process.argv[2] === 'site', entry = (!site && process.argv[2]) || 'src/main.js';
-const game = await build({ entryPoints: [root + entry], bundle: true, format: 'iife', write: false, plugins: [viaGlobal], charset: 'utf8', target: 'es2022' });
+const game = await build({ entryPoints: [root + entry], bundle: true, format: 'iife', write: false, plugins: [viaGlobal], charset: 'utf8', target: 'es2022', define: { __VOZ__: JSON.stringify(createHash('sha256').update(readFileSync(root + 'public/voz.bin')).digest('hex').slice(0, 10)) } });
 const font = (f) => readFileSync(root + f).toString('base64');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 let html = readFileSync(root + 'src/index.html', 'utf8');

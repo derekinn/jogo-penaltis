@@ -1,6 +1,6 @@
-// Áudio 100% sintetizado com Web Audio API.
+// Áudio sintetizado com Web Audio API. Só a voz do narrador é gravada (src/voz.js).
 import { rand, clamp } from './util.js';
-let C = null, saida = null, bus = {}, noise = null, vol = { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, mute: false, silent: true }, amb = null, mus = null, batida = 0, clima = 0.05;
+let C = null, saida = null, bus = {}, noise = null, vol = { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, vozVol: 0.9, mute: false, silent: true }, amb = null, mus = null, batida = 0, clima = 0.05;
 
 // iPhone: sem isto, a chave de silencioso do aparelho cala o jogo inteiro
 function sessao() { const S = navigator.audioSession; if (S) try { S.type = vol.mute || !vol.silent ? 'ambient' : 'playback'; } catch { /* navegador antigo */ } }
@@ -8,7 +8,7 @@ function init() {
   if (C) return; sessao(); const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   try { C = new A(); } catch { return; }
   const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(C.destination); saida = cp;
-  bus.master = C.createGain(); bus.master.connect(cp); for (const k of ['sfx', 'crowd', 'music']) { bus[k] = C.createGain(); bus[k].connect(bus.master); }
+  bus.master = C.createGain(); bus.master.connect(cp); for (const k of ['sfx', 'crowd', 'music']) { bus[k] = C.createGain(); bus[k].connect(bus.master); } bus.voz = C.createGain(); bus.voz.connect(bus.master); falando = null;
   noise = C.createBuffer(1, C.sampleRate * 4, C.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * 0.6 + w * 0.4; d[i] = b * 1.4; }
   apply(); ambience(); if (music.on) music.start();
 }
@@ -27,7 +27,19 @@ export function trilha() { if (!C || C.state !== 'running') return null; const o
 export function medidor() { const a = C.createAnalyser(); a.fftSize = 2048; saida.connect(a); return a; }   // só para os testes
 export const som = () => (C ? C.state : 'nada');
 export function setVol(v) { Object.assign(vol, v); sessao(); apply(); }
-function apply() { if (!C) return; const t = C.currentTime; bus.master.gain.setTargetAtTime(vol.mute ? 0 : vol.master, t, 0.03); for (const k of ['sfx', 'crowd', 'music']) bus[k].gain.setTargetAtTime(vol[k], t, 0.03); }
+function apply() { if (!C) return; const t = C.currentTime; bus.master.gain.setTargetAtTime(vol.mute ? 0 : vol.master, t, 0.03); for (const k of ['sfx', 'crowd', 'music']) bus[k].gain.setTargetAtTime(vol[k] * (falando ? BAIXA[k] : 1), t, 0.03); bus.voz.gain.setTargetAtTime(vol.vozVol * 1.5, t, 0.03); }
+// O narrador: enquanto ele fala, a torcida e a música baixam e depois voltam devagar
+const BAIXA = { sfx: 0.8, crowd: 0.42, music: 0.5 };
+let falando = null;
+function cede(sim) { const t = C.currentTime; for (const k in BAIXA) bus[k].gain.setTargetAtTime(vol[k] * (sim ? BAIXA[k] : 1), t, sim ? 0.05 : 0.35); }
+export const locutor = {
+  abre(b) { return C ? C.decodeAudioData(b) : Promise.reject(new Error('sem som')); },
+  toca(b) {
+    if (!ok()) return false; this.para(); const s = C.createBufferSource(), g = C.createGain(), eu = (falando = { s, g, c: C }); s.buffer = b; s.connect(g); g.connect(bus.voz); cede(true);
+    s.onended = () => { if (falando === eu) { falando = null; if (C === eu.c) cede(false); } }; s.start(); return true;
+  },
+  para() { const f = falando; if (!f) return; falando = null; if (f.c !== C) return; try { f.g.gain.setTargetAtTime(0, C.currentTime, 0.02); f.s.stop(C.currentTime + 0.12); } catch { /* já parou */ } cede(false); },
+};
 
 const env = (g, t, a, peak, d, s = 1e-4) => { g.gain.setValueAtTime(1e-4, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(s, t + a + d); };
 function osc(type, f, t, d, peak, out, f2, a = 0.004) { const o = C.createOscillator(), g = C.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); env(g, t, a, peak, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + a + 0.05); return o; }

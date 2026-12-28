@@ -9,7 +9,7 @@ import { store } from './store.js';
 import { nuvem } from './nuvem.js';
 import { UI } from './ui.js';
 import { Game } from './game.js';
-import { setVol, music, sfx, medidor } from './audio.js';
+import { setVol, music, sfx, medidor, trilha } from './audio.js';
 import { vibra } from './vibra.js';
 import { gente } from './gente.js';
 import { amigo } from './amigo.js';
@@ -26,6 +26,7 @@ import * as evo from './evolucao.js';
 import { Gesture } from './shots.js';
 import { CLUBES } from './clubes.js';
 import * as narra from './narra.js';
+import { voz } from './voz.js';
 import { reserva } from './reserva.js';
 import { dureza } from './goleiro.js';
 import { KEEPERS } from './data.js';
@@ -39,7 +40,7 @@ async function boot() {
   const bar = $('#load i'), step = async (p) => { bar.style.width = p + '%'; await nextFrame(); };
   const s = store.load();
   store.vestir();
-  setVol(s.set); vibra.ligada = s.set.vib; music.on = s.set.musicOn;
+  setVol(s.set); vibra.ligada = s.set.vib; music.on = s.set.musicOn; voz.ligada = s.set.voz;
   await step(20); try { await Promise.all(['900 40px Saira', '800 40px Saira', '700 16px Saira'].map((f) => document.fonts.load(f))); } catch { /* usa a fonte reserva */ }
   await step(45); const ui = new UI(); let game;
   try { game = new Game($('#c'), ui); } catch (err) { console.error(err); $('#load').innerHTML = '<p>Este navegador não abriu o modo 3D (WebGL).<br>Ative a aceleração de hardware ou tente em outro navegador.</p>'; return; }
@@ -50,6 +51,6 @@ async function boot() {
   const loop = (t) => { requestAnimationFrame(loop); game.ritmoTela(t - pediu); pediu = t; if (game.limite()) { if (t < vez - 2) return; vez = Math.max(vez + 1000 / 60, t); } else vez = t; const dt = Math.max(0.001, (t - last) / 1000); last = t; const c = performance.now(); game.frame(Math.min(dt, 0.5)); if (!game.medindo) ui.tick(t); if (game.pintou >= c) game.cpu = (game.cpu || 0) * 0.97 + (performance.now() - c) * 0.03; }; requestAnimationFrame(loop);
   addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.aoVivo) game.cancel(); else if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
   for (const n of ['touchmove', 'gesturestart']) document.addEventListener(n, (ev) => { if (!ev.target.closest?.('.pb,.tabs,.box')) ev.preventDefault(); }, { passive: false });
-  if (location.hash.startsWith('#debug')) Object.assign(window, { game, ui, store, nuvem, amigo, gente, aovivo, linha, dia, turma, ranking, album: Object.assign(album, { FIGS, PAGINAS }), trocas, avisos, copaTurma: Object.assign(copaTurma, { faseCopa }), eventos: Object.assign(eventos, { EVENTOS, pascoa, rivalDe }), temporada, copa, carreira, lances, defesas, data: { PREMIOS, ACHIEVEMENTS, MISSIONS, SEMANAIS, COMO }, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx } });
+  if (location.hash.startsWith('#debug')) Object.assign(window, { voz, game, ui, store, nuvem, amigo, gente, aovivo, linha, dia, turma, ranking, album: Object.assign(album, { FIGS, PAGINAS }), trocas, avisos, copaTurma: Object.assign(copaTurma, { faseCopa }), eventos: Object.assign(eventos, { EVENTOS, pascoa, rivalDe }), temporada, copa, carreira, lances, defesas, data: { PREMIOS, ACHIEVEMENTS, MISSIONS, SEMANAIS, COMO }, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx }, audioT: { sfx, music, medidor, setVol, faixa: trilha } });
 }
 boot();

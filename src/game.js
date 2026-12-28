@@ -28,6 +28,7 @@ import { jogoFesta } from './festa.js';
 import { jogoJogadas } from './jogadas-jogo.js';
 import { aovivo } from './aovivo.js';
 import { jogoAoVivo } from './aovivo-jogo.js';
+import { voz } from './voz.js';
 import { momento, antes, depois, defesa, raspou, disputa, porUmFio } from './narra.js';
 import { SHOTS, SHOT_IDS, Gesture, bowToSpin, quality, spread, buildShot, applyError, aiShot, envDe, desvioDe } from './shots.js';
 import { meuTime, clubePor, SEL } from './clubes.js';
@@ -167,6 +168,7 @@ export class Game {
 
   // ───── sessões ─────
   start(cfg) {
+    if (!store.s.set.mute) voz.baixa();
     this.festaFim();
     this.ses = { goals: 0, kicks: 0, points: 0, coins: 0, xp0: store.s.xp, best: null, keeperOn: true, level: 1, log: [], ...cfg }; const s = this.ses; this.paused = false; this.spinY = 0; sfx.drums = true;
     if (s.kind === 'pen') { s.team = s.team || TEAMS[0]; s.keeper = s.keeper || s.team.k; s.so = s.so || { me: [], op: [] }; }
@@ -466,7 +468,7 @@ export class Game {
     if (pegou) {
       const n = s.nv, T0 = store.s.defesas || {}, old = T0[id] || 0, ng = evolucao.nivel('g').n; let c = 0; s.goals++; s.left--; s.est = Math.max(s.est, n); store.s.st.mySaves++; ev.push(...store.defendeu({ y: k.y, agarrou: this.ball.held }));
       if (n > old) { c = PREMIO[n]; store.s.defesas = { ...T0, [id]: n }; s.coins += c; ev.push(...store.add(c, c * 0.8)); } else ev.push(...store.add(5, 8)); ev.push(...store.evoluiu('g', ng), ...store.achieve()); store.save(); if (n === 3) s.over = 'win'; else { s.nv = n + 1; if (s.left < 1) s.over = 'win'; }
-      sfx.paredao(); vibra.faz('vitoria'); this.world.excite(1); this.fx.confetti([this.time().a, this.time().b, '#fff'], 260); this.world.board({ big: 'DEFENDEU!', flash: true }); [T, sub] = this.ui.dfNota(s, n, como);
+      voz.grito('#defendeu'); sfx.paredao(); vibra.faz('vitoria'); this.world.excite(1); this.fx.confetti([this.time().a, this.time().b, '#fff'], 260); this.world.board({ big: 'DEFENDEU!', flash: true }); [T, sub] = this.ui.dfNota(s, n, como);
     } else if (goal) { s.left--; if (s.left < 1) s.over = s.est ? 'win' : 'lose'; sfx.groan(); vibra.faz('errou'); T = 'Gol'; } else T = k.post ? 'Na trave' : 'Para fora', sub = 'Essa não conta. Vem de novo';
     this.ui.narra(defesa(this.done, goal, 0, k), 450, pegou); this.ui.splash(T, sub, pegou ? 'good' : 'bad'); this.ui.hud(this); if (ev.length) setTimeout(() => this.ui.toasts(ev), 1100);
   }
@@ -477,6 +479,7 @@ export class Game {
     else {
       s.goals++; s.stage++; s.seq = (s.seq || 0) + 1; s.seco = 0; vida = s.seq % VOLTA_G === 0 && s.lives < VIDAS_G; if (vida) s.lives++;
       r = goleiro.conta({ kmh: k.kmh, voo: Math.abs(K.hip.x - K.home), agarrou: this.ball.held, aposta: this.aposta && this.done === 'save', falta: c.falta, craque: c.craque, seq: s.seq, y: k.y, pegou: this.done === 'save' }); s.points += r.pts; s.coins += r.coins; const g = c.craque || s.seq % 5 === 0;
+      if (this.done === 'save' && (lance || c.craque || Math.random() < 0.35)) voz.grito('#defendeu');
       if (lance || c.craque) sfx.paredao(); else { sfx.cheer(g ? 1.1 : 0.8); if (s.seq > 1) sfx.palmas(1.8); } vibra.faz(g ? 'vitoria' : 'gol'); this.world.excite(1); this.fx.confetti([store.s.equip.gkA, store.s.equip.gkB, '#fff'], g ? 240 : 90); this.world.board({ big: 'DEFENDEU!', flash: true }); this.telaoLater = 2;
     }
     this.ui.narra(lance?.fala || defesa(this.done, goal, s.seq, k, c), 450, lance?.forte); const como = `${Math.round(k.kmh)} km/h, ${SHOTS[k.type].name.toLowerCase()}`;
@@ -484,7 +487,8 @@ export class Game {
   }
   // o grito da torcida combina com o que aconteceu; fora de casa, só a minoria comemora
   grita(l, k, big) {
-    const s = this.ses, t = l?.som; if (s.fora && !['decide', 'virada'].includes(t)) { sfx.cheer(0.5); if (k) sfx.vaia(0.7); else sfx.gasp(); return; }
+    const s = this.ses, t = l?.som; if (!k) { if (this.done === 'save' && (l || Math.random() < 0.5)) voz.grito('#defendeu'); } else if (k.gaveta) voz.grito('#gaveta', '#golaco'); else if (big) voz.grito('#golaco', '#gol2'); else if (Math.random() < 0.6) voz.grito('#gol', '#gol2');   // nem todo gol tem grito: cansa
+    if (s.fora && !['decide', 'virada'].includes(t)) { sfx.cheer(0.5); if (k) sfx.vaia(0.7); else sfx.gasp(); return; }
     if (t) sfx[t](); else if (!k) { sfx.cheer(1); sfx.palmas(2); } else if (k.type === 'cavadinha') sfx.ole(); else if (k.gaveta) sfx.gaveta(); else sfx.cheer(big ? 1.15 : 0.95);
   }
   // Travessão: `k.goal` quer dizer que acertou, para a câmera, a comemoração e o placar seguirem o mesmo caminho

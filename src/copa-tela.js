@@ -7,6 +7,7 @@ import { store } from './store.js';
 import { SHOP } from './data.js';
 import { escudoImg } from './temporada-tela.js';
 import { $ } from './util.js';
+import { voz } from './voz.js';
 
 export const est = (id) => { const s = SHOP.stadium.find((x) => x.id === id); return `${{ vila: 'na', bombonera: 'em', wembley: 'em' }[id] || 'no'} ${s.name}`; };
 const COMO = ['Parou nos grupos', 'Oitavas', 'Quartas', 'Semifinal', 'Vice', 'Campeão'], img = (id, n = 52) => escudoImg(copa.time(id), n);
@@ -63,6 +64,7 @@ export const telaCopa = {
   // fim da partida, na janela ao lado do jogador
   copaFim(s, win) {
     const f = s.fimLig, [a, b] = [s.so.me, s.so.op].map((l) => l.filter(Boolean).length), sub = s.so.me.length > 5 || s.so.op.length > 5, pos = !f.fase && copa.tabela(copa.grupo).findIndex((x) => x.id === copa.t.eu) + 1, fimG = !f.fase && copa.t.r === 3;
+    if (f.campeao) voz.grito('#campeao');
     const t = f.campeao ? 'Campeão do mundo!' : !f.fase ? (win ? 'Vitória' : 'Derrota') : win ? { 1: 'Está nas quartas', 2: 'Está na semifinal', 3: 'Está na final' }[f.fase] : f.fase === 4 ? 'Vice da Copa' : 'Fora da Copa';
     const x = f.campeao ? `${s.eu.name} é campeão da Copa do Mundo.` : f.fase ? (win ? `${s.team.name} está fora.` : `${s.team.name} passou. O resto da Copa já aconteceu: veja quem foi campeão.`) : fimG ? (f.dentro ? `Terminou em ${pos}º no grupo e está nas oitavas.` : `Terminou em ${pos}º no grupo e não passou.`) : `Você está em ${pos}º no Grupo ${LETRA[copa.grupo]}.`;
     return `<h2>${t}</h2><div class="vs p"><img src="${escudoImg(s.eu, 132)}" alt=""><b>${a} a ${b}</b><img src="${escudoImg(s.team, 132)}" alt=""></div><p>${sub ? 'Decidido na morte súbita. ' : ''}${x}</p>`;

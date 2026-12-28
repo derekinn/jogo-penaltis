@@ -35,7 +35,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 ## Testes
 
 - Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
-- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`.
 - Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
 - Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
 - Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
@@ -62,8 +62,8 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - Outra conversa acrescentou no mesmo dia o botão Jogar com todos os modos, o tutorial, o nível Lendário, prêmios de sequência, preços menores e a recuperação da tela branca no computador (`src/queda.js`).
 - Goleiros com jeito próprio (`src/jeito.js`), ranking da semana (`src/ranking.js`) e eventos por tempo limitado (`src/eventos.js`) estão no ar desde 28/12/2026, com a migração do ranking já aplicada no banco. **Falta a opinião de quem joga** sobre a dificuldade dos eventos e dos pontos fracos. O nome no ranking não passa por moderação.
 - Se ainda oscilar, o próximo passo é aliviar mais a grama e, depois, a torcida no modo goleiro.
-- Álbum de figurinhas com troca entre amigos, copa da turma e avisos no celular estão prontos na branch `claude/jolly-mayer-f2ceud`. **Falta aprovação** para aplicar no banco as três migrações de 29/12/2026, publicar a função `avisos` (passos no README) e mandar para a `main`. A chegada do aviso no iPhone nunca foi testada: aqui a Apple é simulada.
-- Narração com voz: foi pedida, e as vozes feitas no computador foram recusadas (sotaque de Portugal). Há três amostras do ElevenLabs esperando escolha. **Não grave as frases do jogo antes de a voz ser aprovada.**
+- Álbum de figurinhas com troca entre amigos, copa da turma e avisos no celular estão prontos na branch `claude/jolly-mayer-f2ceud`. As três migrações de tabelas de 29/12/2026 já estão no banco de verdade. **Falta aprovação** para publicar a função `avisos`, aplicar `20261229150000_liga_o_envio.sql` (passos no README) e mandar para a `main`. A chegada do aviso no iPhone nunca foi testada: aqui a Apple é simulada.
+- Narração com voz: a voz escolhida é a do Felipe (ElevenLabs). Funciona na mesma branch com 49 das 153 frases e 6 gritos. Faltam os lotes de `voz/lotes.md`; o plano gratuito recusa vários ao mesmo tempo.
 - Ideias oferecidas e ainda não pedidas: dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.

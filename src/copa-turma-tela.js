@@ -6,6 +6,7 @@ import { nuvem } from './nuvem.js';
 import { keeperById, SHOP } from './data.js';
 import { LEVELS } from './keeper.js';
 import { sfx } from './audio.js';
+import { voz } from './voz.js';
 import { $, esc, fmt } from './util.js';
 
 const cor = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#1533b5'), bolas = (l) => `<span class="dots">${Array.from({ length: N }, (_, i) => `<i class="${l?.[i] === '1' ? 'g' : l?.[i] === '0' ? 'x' : ''}"></i>`).join('')}</span>`;
@@ -54,7 +55,7 @@ export const telaCopaTurma = {
   // copa que acabou enquanto eu estava fora
   cmFim() {
     if (this.g?.ses || !$('#modal').hidden || !$('#pacote').hidden || !copaTurma.fins.length) return; const { t, copa: c, lugar, ev, ...P } = copaTurma.fins.shift(), n = turma.lista.find((x) => x.codigo === t)?.nome || '', camp = copaTurma.quem(c, c.jogos.find((j) => j.f === c.fases)?.v); this.cmT = t; this.wallet();
-    if (lugar === 1) { sfx.cheer(1); sfx.canto(1); }
+    if (lugar === 1) { sfx.cheer(1); sfx.canto(1); voz.baixa().then(() => voz.grito('#campeao')); }
     this.modal(`<h2>${lugar === 1 ? 'Campeão da turma!' : lugar === 2 ? 'Vice da turma' : 'A copa acabou'}</h2><p>${lugar === 1 ? `Você ganhou a copa de <strong>${esc(n)}</strong>.` : camp ? `<strong>${esc(camp.nome)}</strong> ganhou a copa de ${esc(n)}.` : `A copa de ${esc(n)} acabou sem campeão.`}</p><div class="gain"><span><i class="coin"></i>+${fmt(P.c)} moedas</span></div>${P.p ? this.alFim({ pacotes: P.p }) : ''}<div class="acts"><button class="btn" data-act="cmVe">Ver a copa</button><button class="btn alt" data-act="closeModal">Fechar</button></div>`, () => this.closeModal()); if (ev?.length) this.toasts(ev);
   },
   cmVe() { this.closeModal(); this.stack = ['amigo']; this.sel.aba = 'turma'; this.open('copat'); },

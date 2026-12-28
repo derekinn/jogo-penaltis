@@ -3,6 +3,7 @@ import { gente, arroba, serve } from './gente.js';
 import { nuvem } from './nuvem.js';
 import { store } from './store.js';
 import { setVol, music } from './audio.js';
+import { voz } from './voz.js';
 import { $, esc } from './util.js';
 
 const ERRO = {
@@ -55,5 +56,5 @@ export const telaConta = {
     if (nuvem.pendente() || nuvem.conflito || nuvem.d.saiu) { b.disabled = false; b.textContent = 'Sair'; $('#ctE').textContent = nuvem.conflito ? 'Há dois progressos diferentes. Escolha qual fica antes de sair.' : 'O progresso ainda não subiu para a nuvem. Tente de novo com internet.'; return; }
     const c = nuvem.d.codigo; gente.larga(c); this.zera(false); this.toasts([{ kind: 'info', t: 'Você saiu da conta' }]);
   },
-  zera(nuv) { gente.esquece(); nuvem.soltar(nuv); store.reset(); this.closeModal(); this.recarregar(); setVol(store.s.set); music.set(store.s.set.musicOn); this.setScreen(); },
+  zera(nuv) { gente.esquece(); nuvem.soltar(nuv); store.reset(); this.closeModal(); this.recarregar(); setVol(store.s.set); music.set(store.s.set.musicOn); voz.liga(store.s.set.voz); this.setScreen(); },
 };
