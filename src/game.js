@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { Cena, Brilho, Acabamento } from './saida.js';
 import { World } from './world.js';
 import { jogoAvancado } from './avancado.js';
+import { jogoQueda, jaCaiu } from './queda.js';
 import { FX } from './fx.js';
 import { Kicker, KeeperRig, WallMan, RUN, placa, sombraLeve } from './human.js';
 import { Keeper, LEVELS, DEFEND, arrival, entre } from './keeper.js';
@@ -55,7 +56,7 @@ const DURA = { protesto: 5.5, silencio: 5, medita: 4.5, nana: 4, samba: 4, morta
 export class Game {
   constructor(canvas, ui) {
     this.canvas = canvas; this.ui = ui; this.ses = null; this.phase = 'menu'; this.t = 0; this.clock = 0; this.scale = 1; this.paused = false; this.shot = 'colocado'; this.contact = { x: 0, y: 0 }; this.spinY = 0;
-    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false /* a suavização é feita no alvo do composer; aqui seria paga duas vezes */, powerPreference: 'high-performance' })); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false /* a suavização é feita no alvo do composer; aqui seria paga duas vezes */, powerPreference: jaCaiu() ? 'default' : 'high-performance' })); this.vigia(); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(32, 1, 0.1, 1500); this.cs = { p: V(3, 1.6, 15), l: V(0, 1, 8), f: 34 }; this.ct = { p: V(3, 1.6, 15), l: V(0, 1, 8), f: 34, k: 4 }; this.shake = 0;
     placa.r = r; sombraLeve(r); this.world = new World(this.scene, r); this.fx = new FX(this.scene);
     this.keeper = new Keeper(); this.bp = { x: 0, y: R, z: 11 }; this.ball = makeBall(this.bp); this.bq = new THREE.Quaternion(); this.men = []; this.wall = [];
@@ -68,7 +69,7 @@ export class Game {
   aquece() { if (!this.comp) return; this.r.setRenderTarget(this.comp.renderTarget1); this.r.compile(this.scene, this.cam); this.r.setRenderTarget(null); }
   // as fotos do vestiário e da carta vão direto para a tela, com outros programas: prepara quando o menu está parado
   aquece2() { if (this.phase !== 'menu' || !document.getElementById('panel').hidden) return; const sc = this.scene, n = sc.fog; sc.fog = null; this.r.setRenderTarget(null); this.r.compile(this.me.group, this.cam, sc); sc.fog = n; (this.ui.mini ||= new Mini(this)).aquece(); }
-  pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
+  pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return this.teto3d(touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'); }
   gfx() { const q = (this.q = this.receita()); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.eu?.h.dress(this.myLook(this.hosp || undefined), this.myKit(this.hosp || undefined)); } this.gfx(); this.applyEnv(); this.resize(); }
   // A tela continua do mesmo tamanho; muda o tamanho da imagem em que a cena é desenhada, e o acabamento amplia.
@@ -575,7 +576,7 @@ export class Game {
     this.ft += dt; this.kt += dt; this.acc += dt; const b = this.ball, K = this.keeper; let n = 0; while (this.acc >= DT * 2 && n++ < 60) { this.acc -= DT * 2; const h = DT * 2; if (!def || K.state !== 'none') K.update(h, b); const live = this.ses.willJump && (!def || !!this.ses.cob); this.jt = (this.jt || 0); for (const m of this.wall) { const t = this.ft - this.acc - m.delay; m.y = (live || m.marca) && !m.para && t > 0 ? Math.max(0, 3.05 * t - 4.9 * t * t) : 0; } step(b, DT, this.W); step(b, DT, this.W); if (b.held) { const H = K.hl, G = K.hr; b.p.x = (H.x + G.x) / 2; b.p.y = Math.max(R, (H.y + G.y) / 2); b.p.z = (H.z + G.z) / 2 + 0.08; } } this.spin(dt);
   }
   frame(raw) {
-    if (this.medindo) return;
+    if (this.medindo || this.caiu) return;
     if (this.grava) { raw = this.grava.passo(raw); if (!raw) return; }   // gravando, o jogo anda no ritmo do vídeo
     const real = Math.min(raw, 0.05); this.adapt(raw); if (this.paused) { this.render(real); return; } if (this.slow > 0) { this.slow -= real; if (this.slow <= 0 && this.scale < 1) this.scaleT = 1; } if (this.scaleT) { this.scale = damp(this.scale, 1, 5, real); if (this.scale > 0.97) { this.scale = 1; this.scaleT = 0; } }
     const dt = real * this.scale; this.clock += dt; this.t += dt; const ph = this.phase;
@@ -655,4 +656,4 @@ const liga = (s) => (s.copa ? copa : temporada);   // quem guarda a partida: a t
 const Q1 = new THREE.Quaternion(), A1 = new THREE.Vector3(), E1 = new THREE.Euler();
 for (const m of [jogoJogadas, jogoFesta, jogoAoVivo]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(m));
 export { SHOTS, SHOT_IDS, WINDS };
-Object.assign(Game.prototype, ritmo, jogoAvancado);
+Object.assign(Game.prototype, ritmo, jogoAvancado, jogoQueda);

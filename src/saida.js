@@ -30,7 +30,8 @@ function solta(r, rt) {
 // nem todo navegador trata bem esse aviso: testa uma vez, com uma imagem pequena, se a cor continua lá depois dele
 let pode = null;
 export function podeSoltar(r) {
-  if (pode !== null) return pode; pode = true; const antes = r.getRenderTarget(), cor = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(), rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false }), sc = new THREE.Scene(), px = new Uint16Array(4); let bom = true;
+  if (pode !== null) return pode; if (!matchMedia('(pointer:coarse)').matches) return (pode = false);   // só a placa de celular ganha com isso; no computador é um risco à toa com o driver
+  pode = true; const antes = r.getRenderTarget(), cor = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(), rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false }), sc = new THREE.Scene(), px = new Uint16Array(4); let bom = true;
   try { for (const c of ['#ffffff', '#000000', '#ffffff']) { r.setRenderTarget(rt); r.setClearColor(c, 1); r.clear(); r.render(sc, new THREE.Camera()); solta(r, rt); r.readRenderTargetPixels(rt, 8, 8, 1, 1, px); const v = THREE.DataUtils.fromHalfFloat(px[0]); if (Math.abs(v - (c === '#ffffff' ? 1 : 0)) > 0.02) bom = false; } if (r.getContext().getError()) bom = false; } catch { bom = false; }
   rt.dispose(); r.setRenderTarget(antes); r.setClearColor(cor, al); return (pode = bom);
 }

@@ -202,6 +202,8 @@ Gravando, o jogo inteiro anda a 30 quadros por segundo em passos iguais (`Gravad
 - `resize` só troca o tamanho dos alvos; montar os passes de novo recompila os shaders e trava um quadro. `aquece` compila o que está escondido antes de o jogo começar.
 - `node test/fps.mjs` confere o peso por quadro e simula aparelhos folgados, no limite, quentes e em pouca energia. Quadros por segundo de verdade só medindo no celular.
 
+- `src/queda.js` cuida de quando a placa de vídeo derruba o 3D (tela branca e fotos pretas no vestiário): avisa, refaz tudo num gráfico mais leve quando ela volta e, se não voltar em cinco segundos, oferece abrir no Leve. A queda fica anotada no aparelho por 30 dias e limita o Automático, que também olha o nome da placa. `node test/queda.mjs volta|jogo|fim|placas` provoca a queda e confere.
+
 ## Aplicativo
 
 `node build.mjs site` gera `dist/` com ícones, imagem do link e `sw.js`, que guarda o jogo para abrir sem internet. Os ícones e a imagem saem de `node arte/gera.mjs`. No iPhone, o aplicativo da tela inicial tem memória separada do Safari, então a instalação leva a chave do progresso no endereço.

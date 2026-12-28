@@ -148,6 +148,7 @@ output.cod{background:var(--ink);color:var(--can);border-radius:4px;padding:11px
 
 /* modais */
 #modal{position:absolute;inset:0;display:grid;place-items:center;background:#0b144599;padding:16px}
+#queda{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:var(--cob);padding:16px}#queda .sub{margin:0;font-size:14px}
 #modal.side{place-items:center end;background:none;pointer-events:none}#modal.side .box{pointer-events:auto;margin-right:max(3vw,var(--sr))}
 .box{background:var(--chalk);border-radius:6px;width:min(430px,100%);max-height:100%;overflow:auto;padding:24px;display:grid;gap:14px;animation:pop2 .3s cubic-bezier(.2,1.2,.3,1)}@keyframes pop2{from{transform:translateY(24px);opacity:0}}
 .box h2{font-size:42px}.box>p{font-weight:550;font-size:17px}.box .acts{display:grid;gap:8px}.res{display:flex;gap:20px;align-items:baseline;flex-wrap:wrap}.res b{font-size:62px;font-weight:900;font-stretch:62%;line-height:.9}.gain{display:flex;gap:16px;font-weight:750;font-size:19px;align-items:center;flex-wrap:wrap}.gain span{display:flex;gap:7px;align-items:center}.box .stars svg{width:46px;height:46px}
