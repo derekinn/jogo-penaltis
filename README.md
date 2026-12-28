@@ -39,6 +39,24 @@ O tutorial (`src/tutorial.js`) tem seis aulas em `AULAS`: chutar, defender, falt
 
 `node test/tutorial.mjs pergunta|aulas|real|menu [390x780]` testa; `real` joga as seis aulas com gestos de verdade.
 
+## Goleiros com jeito próprio
+
+Cada um dos seis goleiros tem um hábito que aparece no corpo antes do chute e um ponto fraco que vem com ele (`jeito` em `src/data.js`, textos e regra em `src/jeito.js`, movimento em `src/keeper.js`, procurando por `jt`).
+
+| Goleiro | Hábito | Ponto fraco |
+| --- | --- | --- |
+| Taffarel | espera até o fim, braços baixos | forte no canto |
+| Casillas | quica e pula antes | bola no meio; na falta, o canto sem barreira |
+| Dida | braços abertos no alto | rasteira |
+| Buffon | vai para o canto do seu último chute | trocar de canto |
+| Neuer | sai da linha | por cima |
+| Lev Yashin | oferece um canto, e pula nele | o canto em que ele está |
+
+- O hábito é anunciado uma vez por jogo. Defesa dá uma dica. Dois gols no ponto fraco anotam no caderno (Jogar > Goleiros), pagam 100 moedas e o placar passa a lembrar.
+- O jeito não entra no desafio entre amigos, ao vivo, nos lances históricos, nas jogadas ensaiadas e no tutorial (`comJeito`). O goleiro de quem joga também não tem.
+- Nos níveis altos o hábito manda menos, para o Lendário continuar o mais difícil.
+- `node test/jeitos.mjs` confere tudo na tela. `node test/jeitos-taxa.mjs` mede quanto entra em cada ponto fraco, ao lado do mesmo goleiro sem jeito.
+
 ## Dificuldade
 
 Os cinco níveis do goleiro estão em `LEVELS` e a ajuda para defender em `DEFEND` (`src/keeper.js`). O Lendário lê o chute em vez de adivinhar, por isso quase não erra o canto. Os desafios entre amigos usam só os quatro primeiros (`LEVELS_AMIGO`), porque o banco recusa nível acima de 3.

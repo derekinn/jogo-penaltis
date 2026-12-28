@@ -1,4 +1,5 @@
 // Progresso salvo em localStorage: moedas, XP, itens, estatísticas, missões e conquistas.
+import { PROVAS, PREMIO_FRACO } from './jeito.js';
 import { SHOP, MISSIONS, SEMANAIS, DA_SEMANA, PREMIOS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
 import { SHOT_IDS } from './shots.js';
 import { clubePor } from './clubes.js';
@@ -67,6 +68,7 @@ export const store = {
     { const T = x.temp && temporada.limpa(x.temp); if (T) o.temp = T; const C = x.copa && copa.limpa(x.copa); if (C) o.copa = C; }
     if (x.lances) for (const l of LANCES) { const n = int(obj(x.lances)[l.id], 0, 0, 3); if (n) (o.lances ||= {})[l.id] = n; }
     if (x.vivo) { const T = obj(x.vivo); o.vivo = { n: int(T.n, 0, 0, 1e6), v: int(T.v, 0, 0, 1e6), d: int(T.d, 0, 0, 1e6) }; }
+    for (const k of KEEPERS) { const n = int(obj(x.fracos)[k.id], 0, 0, PROVAS); if (n) (o.fracos ||= {})[k.id] = n; }
     if (x.defesas) for (const d of DEFESAS) { const n = int(obj(x.defesas)[d.id], 0, 0, 3); if (n) (o.defesas ||= {})[d.id] = n; }
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
     if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }
@@ -132,6 +134,10 @@ export const store = {
     this.s.history.unshift({ d: Date.now(), t: k.type, r: k.goal ? 'gol' : k.saved ? 'defesa' : k.wall ? 'barreira' : k.post ? 'trave' : 'fora', m: Math.round(k.dist * 10) / 10, v: Math.round(k.kmh), fk: fk ? 1 : 0, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100 }); this.s.history.length = Math.min(this.s.history.length, 60);
     ev.push(...this.achieve(), ...this.evoluiu('b', nb)); this.save(); return { pts, coins, parts, combo, ev };
   },
+  // caderno dos goleiros: gols no ponto fraco de cada um
+  fraco(id) { return this.s.fracos?.[id] || 0; },
+  fracos() { return KEEPERS.filter((k) => this.fraco(k.id) >= PROVAS).length; },
+  achouFraco(id) { const n = this.fraco(id) + 1; if (n > PROVAS) return null; this.s.fracos = { ...this.s.fracos, [id]: n }; const ev = n === PROVAS ? [...this.add(PREMIO_FRACO, 60), ...this.achieve()] : []; this.save(); return { n, ev }; },
   setKeeper(id) { const k = keeperById(id), e = this.s.equip; e.keeper = id; e.gkPat = k.kit.pat; e.gkA = k.kit.a; e.gkB = k.kit.b; this.save(); },
   keepers: KEEPERS,
   catalogo: () => ({ ...SHOP, keeper: KEEPERS }),

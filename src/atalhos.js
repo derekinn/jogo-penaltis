@@ -33,7 +33,7 @@ export const telaAtalhos = {
       tipos: () => this.ir(['colocado', 'forte', 'curva', 'cavadinha', 'rasteiro', 'folha'].find((k) => !store.s.st.byType[k].g) || 'pen'),
       liga: () => liga(temporada, 'temp'), copa: () => liga(copa, 'copa'), selecao: () => (clubePor(store.s.equip.clube)?.div === SEL ? pen() : liga(copa, 'copa')), mata: () => { this.sel.mode = 'copa'; this.playPen(); },
       chs: () => this.playCh(novo >= 0 ? novo : Math.max(0, tres)), chs3: () => this.playCh(Math.max(0, tres)),   // nunca passa do próximo da lista, que está sempre aberto
-      dia: () => this.open('dia'), lendario: () => { this.sel.level = 4; this.sel.mode = 'amistoso'; pen(); },
+      dia: () => this.open('dia'), caderno: () => this.open('caderno'), lendario: () => { this.sel.level = 4; this.sel.mode = 'amistoso'; pen(); },
       lances: () => this.lcJoga(falta(LANCES, store.s.lances, 1)), lances3: () => this.lcJoga(falta(LANCES, store.s.lances, 3)), defesas: () => this.dfJoga(falta(DEFESAS, store.s.defesas, 1)), defesas3: () => this.dfJoga(falta(DEFESAS, store.s.defesas, 3)),
     })[v]();
   },

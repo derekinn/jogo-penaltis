@@ -3,12 +3,12 @@ import { MAIS } from './desafios.js';
 import { GRUPOS, daDiv } from './clubes.js';
 // Homenagem a goleiros históricos. Os ids são os da primeira versão: os salvos dependem deles.
 export const KEEPERS = [
-  { id: 'tiao', name: 'Taffarel', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Brasil. Frio na hora dos pênaltis.', look: { skin: 0, hair: 'short', hairC: '#8a6236', beard: 'none', acc: 'none' }, kit: { a: '#2f8f6b', b: '#ffd21f', pat: 'chevron', shorts: '#17171c', socks: '#17171c' } },
-  { id: 'iara', name: 'Casillas', reflex: 88, reach: 54, pos: 60, price: 500, bio: 'Espanha. Reage antes de todo mundo.', look: { skin: 1, hair: 'short', hairC: '#2a1a12', beard: 'goatee', acc: 'none' }, kit: { a: '#e6d21c', b: '#17171c', pat: 'solid', shorts: '#17171c', socks: '#e6d21c' } },
-  { id: 'beto', name: 'Dida', reflex: 60, reach: 92, pos: 52, price: 700, bio: 'Brasil. Braço comprido que chega na gaveta.', look: { skin: 4, hair: 'none', hairC: '#17100d', beard: 'none', acc: 'none' }, kit: { a: '#5d6773', b: '#17171c', pat: 'gradient', shorts: '#17171c', socks: '#5d6773' } },
-  { id: 'valdir', name: 'Buffon', reflex: 56, reach: 66, pos: 95, price: 1000, bio: 'Itália. Já sabe onde a bola vai.', look: { skin: 1, hair: 'short', hairC: '#1c1310', beard: 'full', acc: 'none' }, kit: { a: '#d9a520', b: '#17171c', pat: 'pin', shorts: '#17171c', socks: '#d9a520' } },
-  { id: 'polvo', name: 'Neuer', reflex: 82, reach: 86, pos: 74, price: 1800, level: 6, bio: 'Alemanha. Sai do gol e fecha o ângulo.', look: { skin: 0, hair: 'short', hairC: '#cfa75c', beard: 'none', acc: 'none' }, kit: { a: '#28b9b0', b: '#0d3b4f', pat: 'bolt', shorts: '#0d3b4f', socks: '#28b9b0' } },
-  { id: 'aurea', name: 'Lev Yashin', reflex: 95, reach: 90, pos: 95, price: 3500, level: 12, bio: 'União Soviética. O Aranha Negra, o maior de todos.', look: { skin: 0, hair: 'short', hairC: '#3a2618', beard: 'none', acc: 'cap', accC: '#17171c' }, kit: { a: '#17171c', b: '#3a3d46', pat: 'solid', shorts: '#17171c', socks: '#17171c' } },
+  { id: 'tiao', jeito: 'calmo', name: 'Taffarel', reflex: 58, reach: 62, pos: 62, price: 0, bio: 'Brasil. Frio na hora dos pênaltis.', look: { skin: 0, hair: 'short', hairC: '#8a6236', beard: 'none', acc: 'none' }, kit: { a: '#2f8f6b', b: '#ffd21f', pat: 'chevron', shorts: '#17171c', socks: '#17171c' } },
+  { id: 'iara', jeito: 'apressado', name: 'Casillas', reflex: 88, reach: 54, pos: 60, price: 500, bio: 'Espanha. Reage antes de todo mundo.', look: { skin: 1, hair: 'short', hairC: '#2a1a12', beard: 'goatee', acc: 'none' }, kit: { a: '#e6d21c', b: '#17171c', pat: 'solid', shorts: '#17171c', socks: '#e6d21c' } },
+  { id: 'beto', jeito: 'braco', name: 'Dida', reflex: 60, reach: 92, pos: 52, price: 700, bio: 'Brasil. Braço comprido que chega na gaveta.', look: { skin: 4, hair: 'none', hairC: '#17100d', beard: 'none', acc: 'none' }, kit: { a: '#5d6773', b: '#17171c', pat: 'gradient', shorts: '#17171c', socks: '#5d6773' } },
+  { id: 'valdir', jeito: 'leitor', name: 'Buffon', reflex: 56, reach: 66, pos: 95, price: 1000, bio: 'Itália. Já sabe onde a bola vai.', look: { skin: 1, hair: 'short', hairC: '#1c1310', beard: 'full', acc: 'none' }, kit: { a: '#d9a520', b: '#17171c', pat: 'pin', shorts: '#17171c', socks: '#d9a520' } },
+  { id: 'polvo', jeito: 'adiantado', name: 'Neuer', reflex: 82, reach: 86, pos: 74, price: 1800, level: 6, bio: 'Alemanha. Sai do gol e fecha o ângulo.', look: { skin: 0, hair: 'short', hairC: '#cfa75c', beard: 'none', acc: 'none' }, kit: { a: '#28b9b0', b: '#0d3b4f', pat: 'bolt', shorts: '#0d3b4f', socks: '#28b9b0' } },
+  { id: 'aurea', jeito: 'isca', name: 'Lev Yashin', reflex: 95, reach: 90, pos: 95, price: 3500, level: 12, bio: 'União Soviética. O Aranha Negra, o maior de todos.', look: { skin: 0, hair: 'short', hairC: '#3a2618', beard: 'none', acc: 'cap', accC: '#17171c' }, kit: { a: '#17171c', b: '#3a3d46', pat: 'solid', shorts: '#17171c', socks: '#17171c' } },
 ];
 export const keeperById = (id) => KEEPERS.find((k) => k.id === id) || KEEPERS[0];
 
@@ -232,6 +232,7 @@ export const ACHIEVEMENTS = [
   { id: 'a37', vai: 'defesas', name: 'Milagreiro', desc: 'Faça as 8 defesas históricas', p: (s, st) => [Object.values(st.defesas || {}).filter((n) => n > 0).length, 8], c: 800 },
   { id: 'a38', vai: 'defesas3', name: 'Santo do gol', desc: 'Tire 3 estrelas nas 8 defesas históricas', p: (s, st) => [Object.values(st.defesas || {}).filter((n) => n === 3).length, 8], c: 2500 },
   { id: 'a34', vai: 'copa', name: 'A taça é nossa', desc: 'Ganhe a Copa do Mundo', p: (s, st) => [(st.copa?.hist || []).some((h) => h.f === 5) ? 1 : 0, 1], c: 3000 },
+  { id: 'a40', vai: 'caderno', name: 'Olheiro', desc: 'Descubra o ponto fraco dos seis goleiros', p: (s, st) => [Object.values(st.fracos || {}).filter((n) => n > 1).length, 6], c: 600 },
   { id: 'a39', vai: 'lendario', name: 'Derrubou a lenda', desc: 'Vença uma disputa no nível Lendário', p: (s) => [s.lenda || 0, 1], c: 800 },
   { id: 'a31', vai: 'liga', name: 'Campeão do mundo', desc: 'Ganhe o Mundial de Clubes na temporada', p: (s, st) => [(st.temp?.hist || []).some((h) => !h.div && h.pos === 1) ? 1 : 0, 1], c: 2500 },
 ];

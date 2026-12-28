@@ -47,7 +47,7 @@ export class Keeper {
   setup(attr, level, ev) {
     this.lv = level; this.ev = ev; const alc = ev?.alc || 1;
     const L = entre(LEVELS, level), q = (a) => (a - 60) / 40;     // -1..1 em torno da média
-    this.level = L; this.attr = attr;
+    this.level = L; this.attr = attr; this.jt = attr.jeito || '';   // jeito de jogar (jeito.js); vazio para quem é controlado por uma pessoa
     this.react = L.react * (1 - 0.16 * q(attr.reflex));
     this.speed = L.speed * (1 + 0.07 * q(attr.reflex));
     this.L = 1.2 * alc * (1 + 0.075 * q(attr.reach));
@@ -58,14 +58,16 @@ export class Keeper {
     this.handR = 0.135 * (1 + 0.1 * q(attr.reach));
   }
   // Posiciona o goleiro antes da cobrança.
-  reset({ mode, ball, wall, tendency }) {
+  // memo: lado do último chute, -1, 0 ou 1
+  reset({ mode, ball, wall, tendency, memo = 0 }) {
     this.mode = mode; this.tendency = tendency || [1, 1, 1];
-    let x = 0, z = 0.28;
+    let x = 0, z = 0.28; const J = this.jt; this.memo = memo; this.isca = J === 'isca' ? (Math.random() < 0.5 ? -1 : 1) : 0; this.bs = 0;
     if (mode === 'fk') {
       // fica no lado que a barreira deixa aberto, na bissetriz do ângulo da bola
       const side = wall && wall.length ? Math.sign(wall.reduce((s, m) => s + (m.x - ball.x * (m.z / ball.z)), 0)) : 0;
-      x = clamp(ball.x * 0.06 - side * 0.55, -1.3, 1.3) + gauss() * this.posErr; z = 0.55;
+      this.bs = side; x = clamp(ball.x * 0.06 - side * 0.55, -1.3, 1.3) + gauss() * this.posErr; z = 0.55;
     } else x = gauss() * this.posErr * 0.25;
+    if (J === 'leitor') x += memo * 0.34; if (J === 'isca') x += this.isca * (mode === 'fk' ? 0.5 : 0.62); if (J === 'adiantado') z = mode === 'fk' ? 1.45 - 0.2 * this.lv : 0.45;
     this.home = x; this.x = x;
     this.hip = v3(x, 0.84, z); this.vel = v3(); this.z = z;
     this.phi = 0; this.state = 'ready'; this.t = 0; this.k = -1; this.dive = null; this.est = null; this.tr = 0;
@@ -83,14 +85,23 @@ export class Keeper {
     this.tr = Math.max(0.12, this.react + rand(-0.03, 0.04) + Math.random() * this.level.late + (fk ? 0.16 : 0) + this.atraso);
     this.pace = fk ? 0.77 : cab ? 1.38 - 0.06 * this.lv : 1.06 + 0.05 * this.lv;
     this.tim = fk ? gauss() * 0.085 * (1.15 - 0.2 * this.lv) : 0;
-    this.guess = null;
-    if (this.mode === 'pen' && !this.manual && (this.cai || Math.random() < this.level.guess)) {
+    this.guess = null; const J = this.manual || cab ? '' : this.jt; let g = this.level.guess, vai = 0; this.pende = 0;   // vai: lado em que o hábito manda pular. pende: na falta, o lado para onde ele já saiu
+    const alto = Math.max(0, this.lv - 1);   // esperar e ver a bola é a melhor escolha de um goleiro rápido: nos níveis altos, o calmo paga com o tempo
+    const w = 1 - 0.22 * Math.max(0, this.lv - 2);   // quanto o hábito manda: os melhores se controlam mais
+    if (J === 'calmo') { g *= 0.12; this.tr += slow ? 0 : fk ? 0.05 + 0.02 * alto : 0.005 + 0.036 * alto; this.tim -= fk ? 0.05 : 0.02; }
+    if (J === 'apressado') { g = lerp(g, 1, 0.55 * w); this.pace *= 1.08; if (fk && this.bs) { this.home += this.bs * 1.1; this.pende = this.bs; } }
+    if (J === 'leitor' && this.memo) { if (fk) { this.home += this.memo * 0.35; this.pende = this.memo; } else { g = lerp(g, 1, 0.45 * w); vai = this.memo; } }
+    if (J === 'isca') { if (fk) { this.home -= this.isca * 0.9; this.pende = -this.isca; } else { g = lerp(g, 1, 0.5 * w); vai = -this.isca; } if (slow) g *= 0.45; }
+    if (J === 'leitor' && slow) g *= 0.45; this.firme = 1;
+    if (this.mode === 'pen' && !this.manual && (this.cai || Math.random() < g)) {
       const w = this.tendency, sum = w[0] + w[1] + w[2];
       let side;
       if (this.cai) side = this.cai === true ? (Math.random() < 0.5 ? -1 : 1) : this.cai;   // lances especiais: ele sempre escolhe um canto
-      else if (Math.random() < this.level.read && Math.abs(cueX) > 0.9) side = Math.sign(cueX);
+      else if (vai && Math.random() < 0.88) { side = vai; this.firme = 2.4; }   // sabia aonde ir: ajusta o voo com calma
+      else if (Math.random() < this.level.read * (J === 'apressado' ? 0.9 : 1) && Math.abs(cueX) > 0.9) side = Math.sign(cueX);
       else { const r = Math.random() * sum; side = r < w[0] ? -1 : r < w[0] + w[1] * 0.5 ? 0 : 1; }
       this.guess = { t: rand(0.0, 0.12), side, y: rand(0.35, 1.7), x: rand(2.1, 3.1) };
+      if (this.firme > 1) { this.guess.y = rand(0.75, 1.15); this.guess.x = rand(2.4, 2.8); } if (J === 'braco') this.guess.y = rand(1.3, 1.9); if (J === 'adiantado') this.guess.y = rand(0.3, 1);
       if (slow) this.guess.t *= 0.5;
     }
   }
@@ -113,8 +124,8 @@ export class Keeper {
     const lo = this.manual ? rente(ty) : 0;   // quem defende com o dedo se joga no chão: desce mais perto do corpo e sai mais rápido
     yh = Math.max(yh, dx < 0.6 ? 0.5 - 0.14 * lo : 0.3 - 0.06 * lo);
     const reach = Math.sin(phi) * L, xh = dx > reach ? tx - s * reach : x0;
-    const travel = Math.hypot(xh - x0, (yh - 0.84) * 0.7 * (1 - lo));
-    return { tx, ty, s, phi: phi * s, xh, yh, x0, y0: this.hip.y, dur: 0.11 - 0.025 * lo + travel / (this.speed * (this.pace || 1) * (1 + 0.24 * lo) * (1 + ((this.ev?.ras || 1) - 1) * lo)), t: 0 };
+    const travel = Math.hypot(xh - x0, (yh - 0.84) * 0.7 * (1 - lo)), jb = this.manual ? 1 : this.jt === 'braco' ? lerp(0.86, 1.75, rente(ty)) : this.jt === 'adiantado' ? lerp(0.86, this.mode === 'fk' ? 1.6 - 0.09 * this.lv : 1.6, smooth((ty - 1.25) / 0.45)) : 1;   // braços lá em cima: rápido no alto, atrasado no chão. Quem saiu da linha é o contrário
+    return { tx, ty, s, phi: phi * s, xh, yh, x0, y0: this.hip.y, dur: 0.11 - 0.025 * lo + jb * travel / (this.speed * (this.pace || 1) * (1 + 0.24 * lo) * (1 + ((this.ev?.ras || 1) - 1) * lo)), t: 0 };
   }
   commit(tx, ty) {
     if (this.state === 'dive') return;
@@ -150,6 +161,7 @@ export class Keeper {
         const e = this.look(b);
         if (e) {
           this.est = e;
+          if (this.pende) { if (Math.sign(e.x) === -this.pende && Math.abs(e.x) > 0.8) { this.tr = this.k + 0.12 + 0.012 * this.lv; this.pende = 0; return; } this.pende = 0; }   // pego no contrapé: demora a virar
           const wide = Math.abs(e.x) > GOAL.hw + 0.45 || e.y > GOAL.h + 0.5;
           if (!wide) {
             const p = this.plan(e.x, e.y);
@@ -159,15 +171,21 @@ export class Keeper {
         }
       }
     }
+    if (this.jt === 'adiantado' && this.mode === 'pen' && this.k >= 0 && !this.manual) this.z = this.hip.z = Math.min(1.15, this.z + dt * 3.2);   // o passo à frente na hora do chute
     const mv = this.k >= 0 ? (this.mode === 'fk' ? 1.25 : 2.2) : 1.2;
     this.shuffleV = lerp(this.shuffleV, clamp((want - this.hip.x) * 8, -mv, mv), 1 - Math.exp(-14 * dt));
     this.hip.x += this.shuffleV * dt;
-    const x = this.hip.x, bob = this.k < 0 ? Math.sin(this.t * 6) * 0.018 : -0.03;
+    const J = this.manual || this.mode === 'cab' ? '' : this.jt, x = this.hip.x, bob = this.k < 0 ? (J === 'apressado' ? Math.abs(Math.sin(this.t * 9)) * 0.075 : J === 'calmo' ? 0 : Math.sin(this.t * 6) * 0.018) : -0.03;
     this.hip.y = lerp(this.hip.y, 0.84 + bob, 1 - Math.exp(-12 * dt));
     const st = Math.sin(this.t * 13) * clamp(Math.abs(this.shuffleV) / 1.5) * 0.12;
     const z = this.z, sw = Math.sin(this.t * 3) * 0.02;
     Object.assign(this.hl, { x: x + 0.5, y: 0.92 + sw + bob, z: z + 0.36 });
     Object.assign(this.hr, { x: x - 0.5, y: 0.92 - sw + bob, z: z + 0.36 });
+    // o hábito aparece nos braços
+    if (J === 'calmo') { this.hl.x -= 0.14; this.hr.x += 0.14; this.hl.y = this.hr.y = 0.68; }
+    if (J === 'braco') { this.hl.x += 0.3; this.hr.x -= 0.3; this.hl.y = this.hr.y = 1.62 + sw; this.hl.z = this.hr.z = z + 0.12; }
+    if (J === 'adiantado') { this.hl.x += 0.16; this.hr.x -= 0.16; this.hl.y = this.hr.y = 1.12 + bob; }
+    const mostra = this.k < 0 ? (J === 'leitor' ? this.memo : J === 'isca' ? -this.isca : 0) : 0; if (mostra) { const h = mostra > 0 ? this.hl : this.hr; h.x = x + mostra * 0.86; h.y = 1.28 + sw; h.z = z + 0.16; }
     Object.assign(this.fl, { x: x + 0.3 + st * 0.4, y: 0.06 + Math.max(0, st), z });
     Object.assign(this.fr, { x: x - 0.3 + st * 0.4, y: 0.06 + Math.max(0, -st), z });
     this.phi = lerp(this.phi, 0, 1 - Math.exp(-10 * dt));
@@ -176,7 +194,7 @@ export class Keeper {
     const d = this.dive, H = this.hip; d.t += dt;
     if (b && !this.manual && this.k > this.tr && !b.scored && !b.out && !b.touchT) {
       const e = this.look(b);
-      if (e) this.steer(e.x, e.y, (this.mode === 'fk' ? 0.4 + this.lv * 0.22 : 0.7 + this.lv * 0.55) * dt);
+      if (e) this.steer(e.x, e.y, (this.mode === 'fk' ? 0.4 + this.lv * 0.22 : 0.7 + this.lv * 0.55) * (this.firme || 1) * dt);
     }
     const s = d.t / d.dur;
     if (s < 1) {
