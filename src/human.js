@@ -345,6 +345,7 @@ export class WallMan {
     const h = this.h, j = m.y || 0, k = clamp(j * 5);
     this.group.position.set(m.x, j, m.z); this.group.rotation.set(0, m.yaw || 0, 0); this.group.scale.setScalar(m.h || 1);
     if (m.corre) return h.set(runPose(clock * 10 + this.ph));
+    if (m.ginga != null) { const g = Math.sin(m.ginga), q = Math.abs(Math.cos(m.ginga)); return h.set({ hy: 0.92 + q * 0.03, spine: [0.05, 0, g * 0.12], chest: [0.05, g * 0.18, 0], head: [0, 0, -g * 0.12], armL: [-0.3, 0, 0.5 + g * 0.3], armR: [-0.3, 0, -0.5 + g * 0.3], foreL: [-1, 0, 0], foreR: [-1, 0, 0] }); }   // samba no Carnaval
     if (m.marca) { h.set({ ...idlePose(clock, this.ph), hy: 0.92, spine: [0.14, 0, 0], head: [-0.1 - k * 0.2, 0, 0], armL: [-0.25 - k * 0.5, 0, 0.45 + k * 0.4], armR: [-0.25 - k * 0.5, 0, -0.45 - k * 0.4], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0], thighL: [-0.2 - k * 0.1, 0, 0.14], thighR: [-0.1, 0, -0.14], shinL: [0.28 + k * 0.7, 0, 0], shinR: [0.24 + k * 0.6, 0, 0] }); if (!j) { const f = m.yaw || 0; h.flat('L', f + 0.2); h.flat('R', f - 0.2); } return; }
     h.set({ hy: 0.945 + Math.sin(clock * 1.7 + this.ph) * 0.004, spine: [0.06, 0, 0], chest: [0.05, 0, 0], head: [0.05 + k * 0.15, Math.sin(clock * 0.8 + this.ph) * 0.1, 0], armL: [-0.32, 0, -0.02], armR: [-0.32, 0, 0.02], foreL: [-0.62, 0, -0.72], foreR: [-0.62, 0, 0.72], thighL: [-0.04 - k * 0.12, 0, 0.05], thighR: [-0.04 - k * 0.12, 0, -0.05], shinL: [0.08 + k * 0.5, 0, 0], shinR: [0.08 + k * 0.5, 0, 0], footL: [k * 0.5, 0, 0], footR: [k * 0.5, 0, 0] });
   }

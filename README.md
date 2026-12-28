@@ -225,6 +225,35 @@ Uma turma junta até 50 aparelhos por link (`/#t=CÓDIGO`) ou código digitado; 
 
 `node test/turma.mjs ciclo|depois|fim|telas [390x780]` testa com um servidor de mentira (com `real` no fim, usa o Supabase e apaga o que criou; se for interrompido, sobra uma turma de teste no banco). `node test/turma-banco.mjs` testa as regras direto no banco.
 
+## Ranking da semana
+
+Soma os pontos do desafio do dia, de segunda a domingo (Brasília), contra todo mundo que joga. Quatro divisões: Bronze, Prata, Ouro e Craque. O cliente é `src/ranking.js`, as telas `src/ranking-tela.js` e as regras estão no banco, em `supabase/migrations/20261228130000_ranking_da_semana.sql`.
+
+- Só entra quem pede. Os outros veem o nome digitado, a cor da camisa e os pontos. Sair apaga tudo. **O nome não passa por moderação.**
+- Sobe o terço de cima, se jogou pelo menos 3 dias. Cai o terço de baixo. Quem não joga na semana fica onde está.
+- Não há tarefa agendada: o primeiro pedido da semana nova fecha a anterior.
+- Prêmio de segunda: 150, 250, 400 ou 700 moedas pela divisão, vezes 3, 2 e 1,5 para os três primeiros. Quem chega ao Craque ganha a bola Realeza.
+- Os pontos vêm do aparelho, como no ranking da turma; o banco limita o valor pelo número de gols e só aceita dias da semana corrente. Dificulta, mas não impede, quem quiser trapacear.
+- Sem a migração no banco, o jogo funciona e a tela avisa que não deu para falar com o ranking.
+
+`node test/ranking-banco.mjs` testa as regras e `node test/ranking.mjs [LxA]` as telas, os dois com `PG=pasta` do `test/banco-local.sh`.
+
+## Eventos por tempo limitado
+
+Saem da data, voltam todo ano e não usam internet (`src/eventos.js`, tela em `src/eventos-tela.js`). Cada um tem três fases em ordem, regra própria e uma peça que só se ganha enquanto ele dura.
+
+| Evento | Quando | Regra | Peça |
+| --- | --- | --- | --- |
+| Virada na gaveta | 26/12 a 06/01 | relógio, sete ondas e alvos no alto | rastro Fogos de artifício |
+| Carnaval | sexta antes do Carnaval, por 11 dias | a barreira samba e para no chute (`samba`) | bola Confete |
+| Semana do clássico | 09 a 18/04 e 03 a 12/09 | contra o rival do seu time; errou, zera | chuteira Dérbi |
+| Arraiá | 12 a 30/06 | pescaria, fogueira e balão | bola Retalhos |
+| Final de campeonato | 26/11 a 08/12 | a mira balança | luva Finalíssima |
+
+As fases usam o motor dos desafios, com `ch.ev`, e ficam em `store.s.evs`, sem contar nas estrelas dos Desafios. Quem começou antes da meia-noite do último dia termina valendo. Evento novo: uma entrada em `EVENTOS`, a peça em `SHOP` e em `PREMIOS` e a linha em `test/premios.mjs`.
+
+`node test/eventos.mjs [LxA]` confere calendário e telas. `node test/desafios.mjs eventos [id] [partidas]` mede a dificuldade com o robô.
+
 ## Embaixadinhas
 
 Tocar no jogador do menu abre o jogo de embaixadinhas: um toque na tela é um toque do pé na bola. O tempo da bola e a folga do toque estão em `src/emba.js` (a folga e o tempo da bola diminuem, a altura varia mais, toque torto sai baixo e o aro some até o toque 25), as telas em `src/emba-tela.js`. O recorde fica em `store.s.emba`. `node test/embaixada.mjs jogo|pausa|telas [390x780]` testa, junto com os ajustes abertos na pausa; `node test/embaixada-taxa.mjs 200` simula jogadores e mostra a dificuldade.

@@ -375,3 +375,7 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 .dvt{display:flex;gap:13px;align-items:center}.dvt h3{margin:0}.dvt p.sub{margin:2px 0 0}.dvv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.dvv div{display:grid;justify-items:center;gap:5px;background:#fff;border-radius:4px;padding:11px 2px 8px}
 .rk.rs li>span:last-child{min-width:84px}.rk.rs em{position:relative}.rk.rs .sobe em{color:var(--ok)}.rk.rs .cai em{color:var(--bad)}.rk.rs li.sobe{box-shadow:inset 4px 0 var(--ok)}.rk.rs li.cai{box-shadow:inset 4px 0 var(--bad)}#rsDia{display:grid;gap:10px}#rsDia p{margin:0}
 .kv b .coin{vertical-align:-3px}
+/* eventos por tempo limitado */
+.tpf,.tpt{color:var(--ink);border-radius:4px;background:linear-gradient(100deg,var(--a) 0 7px,transparent 7px),linear-gradient(100deg,var(--b) 0 14px,transparent 14px),linear-gradient(100deg,var(--c) 0 21px,transparent 21px),#fff;padding:12px 14px 13px 36px;text-align:left}
+.tpf{display:flex;align-items:center;gap:12px;justify-content:space-between;width:100%;min-height:66px}.tpf span{display:grid;min-width:0}.tpf b{font-size:25px;font-weight:850;font-stretch:72%;line-height:1.05}.tpf small{font-size:15px;font-weight:600;line-height:1.25}.tpf i{font-style:normal;font-weight:800;background:var(--can);padding:9px 15px;border-radius:4px}.tpf:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.tpt b{font-size:19px;font-weight:800}.tpt p{margin:3px 0 0}

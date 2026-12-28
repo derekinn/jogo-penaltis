@@ -60,6 +60,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 
 - A última atualização trouxe os ajustes avançados (`src/avancado.js`), a cor da grama calculada uma vez só e a detecção da tela de 120. **Falta o resultado no iPhone**, principalmente a linha "Alto como no jogo" do teste.
 - Outra conversa acrescentou no mesmo dia o botão Jogar com todos os modos, o tutorial, o nível Lendário, prêmios de sequência, preços menores e a recuperação da tela branca no computador (`src/queda.js`).
+- Goleiros com jeito próprio (`src/jeito.js`), ranking da semana (`src/ranking.js`) e eventos por tempo limitado (`src/eventos.js`) estão prontos. O ranking depende da migração `20261228130000_ranking_da_semana.sql` no banco de verdade: sem ela, a tela só avisa que não conseguiu falar com o ranking.
 - Se ainda oscilar, o próximo passo é aliviar mais a grama e, depois, a torcida no modo goleiro.
 - Ideias oferecidas e ainda não pedidas: copa da turma, dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, figurinha para compartilhar, narração com voz, mais clima e avisos no celular. Não comece nenhuma sem pedido.
 

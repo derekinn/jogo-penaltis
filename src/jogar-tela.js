@@ -16,6 +16,7 @@ const ICONE = {
   gol: svg('<path d="M9 28V17L6 12.500a2 2 0 0 1 3.400-2L11 13V6a2 2 0 0 1 4 0V4.500a2 2 0 0 1 4 0V6.500a2 2 0 0 1 4 0V9a2 2 0 0 1 4 0v10l-3 9z"/>'), train: svg('<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="6"/>' + BOLA(16, 16, 2.4)),
   carr: svg('<path d="M5 28V20h7v8M12 28V13h8v15M20 28V6h7v22"/>'), temp: svg('<path d="M10 5h12v8a6 6 0 0 1-12 0zM10 7H5c0 5 2 7 5 7M22 7h5c0 5-2 7-5 7M16 19v5M10 28h12"/>'),
   dia: svg('<path d="M5 8h22v19H5zM5 14h22M11 4v6M21 4v6"/>' + BOLA(16, 20.500, 3)), chs: svg('<path d="M16 4l3.600 7.700 8.400 1-6.200 5.800 1.600 8.300L16 22.700l-7.400 4.100 1.600-8.300L4 12.700l8.400-1z"/>'),
+  evento: svg('<path d="M6 29V4M6 5h19l-5 6 5 6H6"/>'),
   rank: svg('<path d="M4 28V18h8v10M12 28V9h8v19M20 28V14h8v14M3 28h26"/>'),
   trave: svg('<path d="M4 28V10h24v18"/>' + BOLA(16, 5, 3)), emba: svg('<path d="M16 30c-1-5 4-6 9-7M10 24c1-5 6-7 9-6"/>' + BOLA(14, 8, 4.5)), amigo: svg('<circle cx="11" cy="11" r="4.500"/><path d="M3 27c0-6 3-9 8-9s8 3 8 9"/><path d="M20 7a4.500 4.500 0 0 1 0 9M23 19c4 1 6 4 6 8"/>'),
   tuto: svg('<path d="M3 12l13-6 13 6-13 6zM8 15v7c4 4 12 4 16 0v-7M29 12v8"/>'),
@@ -32,7 +33,7 @@ export const telaJogar = {
     carr: () => { const c = carreira.c; return c ? `${clubePor(c.clube).name}, temporada ${c.ano}` : 'Do primeiro contrato à Bola de Ouro'; },
     temp: () => { const t = temporada.t; return copa.t && !copa.acabou ? 'Copa do Mundo em andamento' : t && !temporada.acabou ? `${DIVS[t.div].curto}, rodada ${t.r + 1}` : 'Tabela, rodadas e Copa do Mundo'; },
     dia: () => { const d = dia.hoje(), f = dia.feito(d); return f ? `Você fez ${gols(f.l)} de ${N}` : doDia(d).nome; },
-    rank() { return this.rsDiz(); },
+    rank() { return this.rsDiz(); }, evento() { return this.tpDiz(); },
     chs: () => { const n = CHALLENGES.filter((c) => store.s.challenges[c.id]).length; return n ? `${n} de ${CHALLENGES.length} completos` : 'Missões, lances históricos e chefes'; },
     trave: () => (store.s.trave?.rec ? rec(store.s.trave.rec, 'acerto', 'acertos') : 'Só vale bola na trave de cima'),
     emba: () => (store.s.emba?.v === 2 && store.s.emba.rec ? rec(store.s.emba.rec, 'toque', 'toques') : 'Não deixe a bola cair'),
@@ -41,6 +42,6 @@ export const telaJogar = {
   jgBotao(v, t, act = 'open') { return `<button class="modo" data-act="${act}" data-v="${v}"><i>${ICONE[v]}</i><span><b>${t}${v === 'chs' ? this.chSelo() : v === 'amigo' ? this.amSelo() : ''}</b><small>${act === 'open' ? this.jgDiz[v].call(this) : 'Chutar, defender e conhecer cada modo'}</small></span></button>`; },
   jogarScreen() {
     this.g.menu('stadium'); const G = (t, L) => `<div><h3>${t}</h3><div class="modos">${L.map(([v, n]) => this.jgBotao(v, n)).join('')}</div></div>`, novo = store.s.st.kicks < 10, T = `<div><h3>Aprender</h3><div class="modos um">${this.jgBotao('tuto', 'Tutorial', 'aulaComeca')}</div></div>`;
-    this.panel('Jogar', `${novo ? T : ''}${G('Jogo rápido', [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['gol', 'Goleiro'], ['train', 'Treino']])}${G('Campeonatos', [['carr', 'Modo carreira'], ['temp', 'Copa e liga']])}${G('Desafios', [['dia', 'Desafio do dia'], ['rank', 'Ranking da semana'], ['chs', 'Desafios'], ['trave', 'Travessão'], ['emba', 'Embaixadinhas']])}<div><h3>Com amigos</h3><div class="modos um">${this.jgBotao('amigo', 'Amigos')}</div></div><div><h3>Goleiros</h3>${this.cadBotao()}</div>${novo ? '' : T}`); $('.modo', $('#panel'))?.focus({ preventScroll: true });
+    this.panel('Jogar', `${novo ? T : ''}${this.tpFaixa()}${G('Jogo rápido', [['pen', 'Pênaltis'], ['fk', 'Faltas'], ['gol', 'Goleiro'], ['train', 'Treino']])}${G('Campeonatos', [['carr', 'Modo carreira'], ['temp', 'Copa e liga']])}${G('Desafios', [['dia', 'Desafio do dia'], ['rank', 'Ranking da semana'], ['chs', 'Desafios'], ['trave', 'Travessão'], ['emba', 'Embaixadinhas'], ['evento', 'Eventos']])}<div><h3>Com amigos</h3><div class="modos um">${this.jgBotao('amigo', 'Amigos')}</div></div><div><h3>Goleiros</h3>${this.cadBotao()}</div>${novo ? '' : T}`); $('.modo', $('#panel'))?.focus({ preventScroll: true });
   },
 };

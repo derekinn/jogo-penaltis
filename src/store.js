@@ -1,4 +1,5 @@
 // Progresso salvo em localStorage: moedas, XP, itens, estatísticas, missões e conquistas.
+import { eventos } from './eventos.js';
 import { PROVAS, PREMIO_FRACO } from './jeito.js';
 import { SHOP, MISSIONS, SEMANAIS, DA_SEMANA, PREMIOS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
 import { SHOT_IDS } from './shots.js';
@@ -70,6 +71,7 @@ export const store = {
     if (x.vivo) { const T = obj(x.vivo); o.vivo = { n: int(T.n, 0, 0, 1e6), v: int(T.v, 0, 0, 1e6), d: int(T.d, 0, 0, 1e6) }; }
     for (const k of KEEPERS) { const n = int(obj(x.fracos)[k.id], 0, 0, PROVAS); if (n) (o.fracos ||= {})[k.id] = n; }
     if (x.rank) { const T = obj(x.rank); o.rank = { on: T.on ? 1 : 0, max: int(T.max, 0, 0, 3), ...(/^20\d\d-[01]\d-[0-3]\d$/.test(T.pago) && { pago: T.pago }) }; }
+    { const T = x.evs && eventos.limpo(x.evs); if (T) o.evs = T; }
     if (x.defesas) for (const d of DEFESAS) { const n = int(obj(x.defesas)[d.id], 0, 0, 3); if (n) (o.defesas ||= {})[d.id] = n; }
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
     if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }

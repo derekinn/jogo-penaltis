@@ -25,6 +25,13 @@ if (PARTE === 'taxa') {
     console.log(r.id.padEnd(4), r.nome.padEnd(24), `ganha ${String(r.ganha).padStart(3)}%  (2ª metade ${String(r.depois).padStart(3)}%)  acerto ${String(r.acerto).padStart(3)}%  estrelas ${r.estrelas}`, JSON.stringify(r.w), r.erro);
   }
 }
+// eventos por tempo limitado, uma fase por vez: node test/desafios.mjs eventos [id] [partidas]
+if (PARTE === 'eventos') {
+  await p.evaluate(() => { let t = 1; performance.now = () => (t += 0.02); }); const so = process.argv[3], n = +(process.argv[4] || 12), E = await p.evaluate(() => eventos.EVENTOS.map((e) => e.id));
+  for (const id of E.filter((e) => !so || e === so)) for (let i = 0; i < 3; i++) {
+    const r = await p.evaluate(([id, i, n]) => { const e = eventos.EVENTOS.find((x) => x.id === id), c = { ...e.fases[i] }, t = e.rival ? ui.tpRival() : ui.outro(); if (e.rival) c.k = t.k; const S = []; let ks = 0, sv = 0, est = 0, erro = ''; try { for (let j = 0; j < n; j++) { ui.play({ kind: 'desafio', ch: c, edicao: '2027-01-01', team: t }); const s = game.ses; let r; while ((r = bate(c.id))) { ks++; if (r.serve) sv++; } S.push(s.over === 'win' ? 1 : 0); est += s.stars || 0; } } catch (x) { erro = x.message; } game.quit(); const q = (a) => Math.round(100 * a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)); return `${c.id.padEnd(10)} ${c.name.padEnd(24)} ganha ${q(S)}%  (2ª metade ${q(S.slice(S.length >> 1))}%)  acerto ${Math.round(100 * sv / ks)}%  estrelas ${(est / Math.max(1, S.reduce((a, b) => a + b, 0))).toFixed(1)} ${erro}`; }, [id, i, n]); console.log(r);
+  }
+}
 if (PARTE === 'sobre') {
   const n = +A || 10; const r = await p.evaluate((n) => { const out = [], fam = {}; let erro = ''; let esc = null; ui.sbEscolhe = (s, cb) => { esc = [s, cb]; }; try { for (let j = 0; j < n; j++) { ui.play({ kind: 'sobre' }); const s = game.ses; let r, k = 0; while (k++ < 600) { const c0 = game.ses.ch; r = bate(''); if (esc) { const [q, cb] = esc; esc = null; cb(q.escolha[0]); continue; } if (!r) break; const F = (fam[r.fam || 'tempo'] ||= [0, 0]); F[r.serve ? 0 : 1]++; } out.push(s.stage - 1); } } catch (e) { erro = e.stack.slice(0, 400); } return { out, fam, erro }; }, n);
   r.out.sort((a, b) => a - b); console.log('rodadas', r.out.join(' '), 'mediana', r.out[r.out.length >> 1]); for (const [f, [a, b]] of Object.entries(r.fam)) console.log(f.padEnd(9), Math.round(100 * a / (a + b)) + '%', a + b); console.log(r.erro);
