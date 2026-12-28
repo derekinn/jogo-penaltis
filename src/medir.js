@@ -1,35 +1,24 @@
-// Teste de desempenho: mede, no próprio aparelho, quanto custa cada parte do desenho e se o calor já cortou a velocidade dele.
-import * as THREE from 'three';
+// Teste de desempenho: roda a cena de verdade, no próprio aparelho, por tempo suficiente para o ritmo assentar, trocando uma peça de cada vez.
+// Medir em rajada enganava: nos primeiros segundos o celular acelera e tudo parece rápido; a queda só aparece depois de uns dez.
+const media = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 
-const espera = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-// o melhor tempo é deste aparelho: fica fora do progresso, que pode viajar para outro
-function guarda(v) { try { if (v) localStorage.setItem('gaveta-medida2', JSON.stringify(v)); return JSON.parse(localStorage.getItem('gaveta-medida2')) || {}; } catch { return v || {}; } }
-const meio = (a) => a.sort((x, y) => x - y)[a.length >> 1];
-// contas sempre iguais: se hoje demoram mais do que o melhor tempo já visto aqui, o aparelho está mais lento
-function contaCpu() { const t = performance.now(); let x = 1; for (let i = 0; i < 1.2e7; i++) x = Math.sqrt(x + i) * 1.0001; return performance.now() - t + (x < 0 ? 1 : 0); }
-function contaGpu(r) {
-  const rt = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false }), m = new THREE.ShaderMaterial({ depthTest: false, transparent: true, blending: THREE.AdditiveBlending, /* somando, para a placa não pular as camadas de baixo */ vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;void main(){vec2 p=u*4.-2.,z=p;for(int i=0;i<60;i++)z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)*.5+p+sin(z.yx)*.1;gl_FragColor=vec4(fract(z),0.,1.);}' }), g = new THREE.PlaneGeometry(2, 2), s = new THREE.Scene(), c = new THREE.Camera(), px = new Uint8Array(4), antes = r.getRenderTarget(), o = new THREE.Mesh(g, m); o.frustumCulled = false; s.add(o);
-  const uma = (n) => { const t = performance.now(); r.setRenderTarget(rt); for (let i = 0; i < n; i++) r.render(s, c); r.readRenderTargetPixels(rt, 0, 0, 1, 1, px); return (performance.now() - t) / n; }; let n = 4; while (n < 512 && uma(n) * n < 40) n *= 2; /* o relógio do navegador só conta de 1 em 1 ms: precisa de trabalho suficiente */ const v = meio([uma(n), uma(n), uma(n)]); r.setRenderTarget(antes); rt.dispose(); m.dispose(); g.dispose(); return v;
+// chama `pinta` a cada quadro que a tela pede e devolve quantos quadros por segundo saíram em cada trecho de `s` segundos
+function roda(pinta, trechos, s, para) {
+  return new Promise((ok) => {
+    const L = []; let t0 = 0, n = 0; const passo = (t) => { if (para()) return ok(L); if (!t0) t0 = t; else n++; pinta(Math.min(0.05, passo.u ? (t - passo.u) / 1000 : 0.016), t); passo.u = t; if (t - t0 >= s * 1000) { L.push(n / ((t - t0) / 1000)); t0 = t; n = 0; if (L.length >= trechos) return ok(L); } requestAnimationFrame(passo); }; requestAnimationFrame(passo);
+  });
 }
-// No ritmo da tela, um quadro por vez, como no jogo. Em rajada a placa acelera e tudo parece rápido; é aqui que aparece o que a pessoa vê.
-// Devolve quantos quadros por segundo a tela pediu e quantos foram desenhados
-function noRitmo(pinta, pode = () => true) { return new Promise((ok) => { let t0 = 0, n = 0, d = 0; const passo = (t) => { t0 ||= t; const conta = t - t0 > 400; if (conta && !n) { n = 1; d = 0; t0 = t - 400; passo.i = t; } else if (conta) n++; if (pode(t)) { pinta?.(); if (conta) d++; } if (conta && t - passo.i > 1200) { const s = (t - passo.i) / 1000; return ok([(n - 1) / s, (d - 1) / s]); } requestAnimationFrame(passo); }; requestAnimationFrame(passo); }); }
-export async function medir(g, passo) {
-  const r = g.r, gl = r.getContext(), px = new Uint8Array(4), W = g.world, S = g.scene, f = g.fps, antes = { ult: f.ult, pr: g.pr, tela: f.tela, freio: f.freio, cpu: g.cpu, hist: f.hist || [] }; g.medindo = true; const L = [];
-  const desfaz = []; try {
-    const corte = g.cena.corte; desfaz.push(() => { g.cena.corte = corte; g.nitidez(antes.pr); }); g.cena.corte = null; const R = [], pinta = () => g.desenha(), hora = () => { let v = 0; return (t) => { if (t < v - 2) return false; v = Math.max(v + 1000 / 60, t); return true; }; }, velho = () => { let u = 0; return (t) => { if (t - u < 12.5) return false; u = t; return true; }; }, amostras = (n) => { const c = g.comp, era = c.renderTarget1.samples, poe = (s) => { for (const x of [c.renderTarget1, c.renderTarget2]) { x.samples = s; x.dispose(); } }; poe(n); return () => poe(era); };
-    const prs = [['nada', 1, null], ['tudo', 1, pinta], ['segurando em 60', 1, pinta, hora], ['segurando do jeito antigo', 1, pinta, velho], ['nitidez 65%', 0.65, pinta], ['2 amostras', 1, pinta, null, () => amostras(2)]]; for (const [i, [n, k, f, p, muda]] of prs.entries()) { passo(i / prs.length * 0.5); g.nitidez(k); const volta = muda?.(); if (volta) desfaz.push(volta); R.push([n, ...(await noRitmo(f, p?.()))]); if (volta) desfaz.pop()(); }
-    g.nitidez(1); await espera(); const cpu = meio([contaCpu(), contaCpu(), contaCpu()]), gpu = contaGpu(r), M = guarda(), nova = !M.gpu; M.cpu = Math.min(M.cpu || 1e9, cpu); M.gpu = Math.min(M.gpu || 1e9, gpu); guarda(M);
-    r.shadowMap.autoUpdate = true;
-    const c = g.comp, cena = g.cena, r1 = c.renderTarget1, r2 = c.renderTarget2, alvo = (o) => { const era = [r1.samples, r1.texture.type, r1.texture.format], poe = ([s, t, f]) => { for (const x of [r1, r2]) { x.samples = s; x.texture.type = t; x.texture.format = f; x.dispose(); } }; poe([o.s ?? era[0], o.t ?? era[1], o.f ?? era[2]]); return () => poe(era); };
-    const uma = (n, f = () => c.render()) => { const t = performance.now(); for (let i = 0; i < n; i++) f(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
-    const mede = async (f) => { uma(2, f); const a = []; for (let i = 0; i < 3; i++) { await espera(); a.push(uma(8, f)); } return meio(a); };
-    const dentro = (o, p) => { for (; o; o = o.parent) if (o === p) return true; return false; }, some = (q) => { const l = []; S.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && !cena.marcas.includes(o) && q(o)) l.push([o, o.layers.mask]); }); l.forEach(([o]) => o.layers.disableAll()); return () => l.forEach(([o, m]) => { o.layers.mask = m; }); };
-    const gente = [g.me, g.eu, g.myK, g.opK, g.opp, ...g.men, ...(g.par || [])].filter(Boolean).map((o) => o.group), liga = (o, k, v) => { const era = o[k]; o[k] = v; return () => { o[k] = era; }; };
-    // cada linha: nome, o que mudar antes de medir (devolve como desfazer) e, se for o caso, o que desenhar no lugar do quadro inteiro
-    const T = [['sem folhas da grama', () => some((o) => o === W.blades)], ['sem estádio', () => some((o) => dentro(o, W.st))], ['sem jogadores', () => some((o) => gente.some((p) => dentro(o, p)))], ['sem sombras', () => liga(r.shadowMap, 'autoUpdate', false)], ['sem nada na cena', () => { const a = some(() => true), b = liga(r.shadowMap, 'autoUpdate', false); return () => { a(); b(); }; }], ['sem brilho', () => (g.bloom ? liga(g.bloom, 'enabled', false) : () => {})], ['nitidez 70%', () => { g.nitidez(0.7); return () => g.nitidez(1); }],
-      ['2 amostras', () => alvo({ s: 2 })], ['1 amostra', () => alvo({ s: 0 })], ['cor de 32 bits', () => alvo({ t: 35899, f: 1022 })], ['só a cena', () => () => {}, () => cena.render(r, null, c.readBuffer)], ['só brilho e acabamento', () => () => {}, () => { for (const p of c.passes) if (p !== cena && p.enabled) p.render(r, c.writeBuffer, c.readBuffer, 0, false); }]];
-    const tudo = await mede(); let i = 0; for (const [n, tira, f] of T) { passo(0.5 + ++i / (T.length + 2) * 0.5); const volta = tira(); desfaz.push(volta); const v = await mede(f); volta(); desfaz.pop(); L.push([n, v]); } const fim = await mede();
-    return { ritmo: R, telaR: g.telaR, nova, tudo, fim, partes: L, veloz: { cpu: M.cpu / cpu, gpu: M.gpu / gpu }, bruto: { cpu, gpu }, antes, cena: g.phase, tela: [r.domElement.width, r.domElement.height] };
-  } finally { while (desfaz.length) desfaz.pop()(); r.shadowMap.autoUpdate = true; g.medindo = false; g.pintou = 0; }
+export async function medir(g, passo, para = () => false, s = 3) {
+  const W = g.world, r = g.r, f = g.fps, antes = { ult: f.ult, pr: g.pr, tela: f.tela, freio: f.freio, cpu: g.cpu, hist: f.hist || [], tier: g.tier, fase: g.phase }, tempo = g.ses?.tempo, parado = g.paused, desfaz = [], R = []; g.medindo = true; g.adapt = () => {};
+  // o jogo andando de verdade (bonecos, som, textos) ou só o desenho da cena parada
+  const anda = (dt, t) => { g.medindo = g.paused = false; try { g.frame(dt); g.ui.tick(t); } finally { g.medindo = true; g.paused = true; } }, so = () => g.desenha();
+  const c = () => g.comp, amostras = (n) => () => { const era = c().renderTarget1.samples, poe = (s) => { for (const x of [c().renderTarget1, c().renderTarget2]) { x.samples = s; x.dispose(); } }; poe(n); return () => poe(era); };
+  const conta = (o, k, v) => { const era = o[k]; o[k] = v; return () => { o[k] = era; }; };
+  const torcida = () => { const L = []; W.st.traverse((o) => { if (o.isInstancedMesh && o.geometry.attributes.aS && o.count > 60) L.push(conta(o, 'count', Math.floor(o.count * 0.6))); }); return () => L.forEach((v) => v()); };
+  const T = [['Alto, jogo andando', anda, null, 6], ['Alto, só o desenho', so], ['Sem som', anda, () => { const s = g.ui.somPara?.(); return () => s?.(); }], ['Sem botões na tela', anda, () => { const h = document.getElementById('hud').style; h.display = 'none'; return () => { h.display = ''; }; }], ['Bordas 2x em vez de 4x', anda, amostras(2)], ['Sem suavizar bordas', anda, amostras(0)], ['Imagem interna menor', anda, () => { c().setPixelRatio(1.4); g.nitidez(1); return () => { c().setPixelRatio(r.getPixelRatio()); g.nitidez(1); }; }], ['Um terço das folhas', anda, () => (W.blades ? conta(W.blades.geometry, 'instanceCount', 9000) : () => {})], ['Torcida 60%', anda, torcida], ['Sem sombras', anda, () => { const l = W.sun, era = l.castShadow; l.castShadow = false; return () => { l.castShadow = era; }; }], ['Sem brilho', anda, () => (g.bloom ? conta(g.bloom, 'enabled', false) : () => {})], ['Médio', anda, () => { g.setTier('med'); return () => g.setTier('high'); }], ['Alto de novo', anda]];
+  try {
+    if (g.tier !== 'high') { g.setTier('high'); desfaz.push(() => g.setTier(antes.tier)); } g.nitidez(1); desfaz.push(() => g.nitidez(antes.pr));
+    for (const [i, [nome, pinta, muda, n = 3]] of T.entries()) { if (para()) break; passo(i / T.length, nome); const volta = muda?.(); if (volta) desfaz.push(volta); const L = await roda(pinta, n, s, para); if (volta) desfaz.pop()(); if (L.length) R.push([nome, L]); }
+    return { R, casos: T.length, antes, tela: [r.domElement.width, r.domElement.height], telaR: g.telaR, base: R[0] && media(R[0][1].slice(-2)) };
+  } finally { while (desfaz.length) desfaz.pop()(); delete g.adapt; g.medindo = false; g.paused = parado; if (g.ses) g.ses.tempo = tempo; g.pintou = 0; g.zeraRitmo(); }
 }

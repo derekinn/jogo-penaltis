@@ -296,7 +296,7 @@ export class UI {
   testa() { sfx.kick(0.8); setTimeout(() => { sfx.net(20); sfx.cheer(0.8); }, 350); vibra.faz('gol'); if (store.s.set.mute) this.toasts([{ kind: 'info', t: 'O som está silenciado aqui em cima.' }]); }
   tFps() { const s = store.s.set; s.fps = !s.fps; store.save(); this.setScreen(); }
   setTeto(v) { store.s.set.teto = +v; store.save(); this.g.zeraRitmo(); this.setScreen(); }
-  setAssist(v) { store.s.set.assist = v; store.save(); this.setScreen(); } setReplay(v) { store.s.set.replay = v; store.save(); this.setScreen(); } setQ(v) { store.s.set.quality = v; store.save(); this.g.setTier(this.g.pickTier()); this.setScreen(); }
+  setAssist(v) { store.s.set.assist = v; store.save(); this.setScreen(); } setReplay(v) { store.s.set.replay = v; store.save(); this.setScreen(); } setQ(v) { store.s.set.quality = v; store.save(); this.g.setTier(this.g.pickTier()); this.g.zeraRitmo(); this.setScreen(); }
   full() { const d = document, e = d.documentElement; try { (d.fullscreenElement ? d.exitFullscreen() : e.requestFullscreen()).catch(() => this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }])); } catch { this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }]); } }
   wipeSave() {
     const c = nuvem.d.codigo, { apelido: a, senha } = gente.d;

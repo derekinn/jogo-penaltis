@@ -343,3 +343,6 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 #fps{position:absolute;left:var(--sl);bottom:max(4px,calc(var(--sb) - 14px));z-index:60;background:#0b1445d9;color:#fff;border-radius:3px;padding:1px 7px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
 #fps[hidden]{display:none}
 .md{margin:0;padding:10px 12px;background:#e4e8e3;border-radius:3px;font:600 14px/1.5 inherit;font-family:inherit;white-space:pre-wrap;color:var(--tin,#14182b)}
+
+/* teste de desempenho: a tela fica igual à do jogo, só com um aviso pequeno em cima */
+.medindo #panel{visibility:hidden}.medindo #modal{background:none;place-items:start center;align-items:start;padding-top:calc(var(--st,0px) + 120px)}.medindo #modal .box{padding:12px 16px}.medindo #modal h2{font-size:20px;margin:0}.medindo #modal p{margin:4px 0;font-size:14px}

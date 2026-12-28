@@ -6,7 +6,7 @@ const novo = () => ({ n: 0, t: 0, r: 0, rel: 0 });
 export const ritmo = {
   zeraRitmo() { this.fps = { ...novo(), ult: this.fps?.ult, hist: this.fps?.hist, h: this.fps?.h }; },
   // limite de 60: escolhido nos ajustes ou posto pelo freio de calor
-  limite() { return !!store.s.set.teto || this.fps.freio > 0; },
+  limite() { return !!store.s.set.teto || (this.fps.freio > 0 && ['auto', 'high'].includes(store.s.set.quality)); },
   // de quanto em quanto tempo a tela pede um quadro, durante o jogo: vai para o teste de desempenho. Faixas: até 10, 14, 20, 28 ms e mais
   ritmoTela(ms) { if (ms > 400 || this.paused || this.phase === 'menu') return; const r = (this.telaR ||= [0, 0, 0, 0, 0]); r[ms < 10 ? 0 : ms < 14 ? 1 : ms < 20 ? 2 : ms < 28 ? 3 : 4]++; if (r[0] + r[1] + r[2] + r[3] + r[4] > 1500) for (let i = 0; i < 5; i++) r[i] /= 2; },
   adapt(dt) {

@@ -25,6 +25,8 @@ document.addEventListener('visibilitychange', () => { if (!C) return; pedido = 0
 // faixa com tudo o que o jogo toca, para o vídeo do replay
 export function trilha() { if (!C || C.state !== 'running') return null; const o = saida, d = C.createMediaStreamDestination(); o.connect(d); return { faixa: d.stream.getAudioTracks()[0], solta() { try { o.disconnect(d); } catch { /* o som foi refeito */ } } }; }
 export function medidor() { const a = C.createAnalyser(); a.fftSize = 2048; saida.connect(a); return a; }   // só para os testes
+// cala o motor de som inteiro por um tempo e devolve como religar: só para o teste de desempenho
+export function calado() { const c = C; if (!c) return () => {}; c.suspend().catch(() => {}); return () => c.resume().catch(() => {}); }
 export const som = () => (C ? C.state : 'nada');
 export function setVol(v) { Object.assign(vol, v); sessao(); apply(); }
 function apply() { if (!C) return; const t = C.currentTime; bus.master.gain.setTargetAtTime(vol.mute ? 0 : vol.master, t, 0.03); for (const k of ['sfx', 'crowd', 'music']) bus[k].gain.setTargetAtTime(vol[k], t, 0.03); }
