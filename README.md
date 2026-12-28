@@ -289,7 +289,7 @@ Nada sai entre 22h e 9h. São no máximo oito por dia, uma mensagem por hora de 
 
 **Chaves.** O par que assina os avisos nasce dentro da função, na primeira chamada, e fica só no banco (`private.segredo`), junto com a senha com que o banco chama a função. Ninguém precisa copiar nada. Trocar o par obriga todos a ligar os avisos de novo.
 
-**Pôr no ar:** aplicar a migração, publicar a função `avisos` com `verify_jwt` desligado (ela confere a senha sozinha) e esperar um minuto. `select public.avisos_chave()` deve devolver uma chave.
+**Pôr no ar:** aplicar a migração das tabelas, publicar a função `avisos` com `verify_jwt` desligado (ela confere a senha sozinha), aplicar `20261229150000_liga_o_envio.sql` e esperar um minuto. `select public.avisos_chave()` deve devolver uma chave.
 
 `node test/avisos-banco.mjs` confere a cifra com o exemplo do padrão e as regras da fila; `node test/avisos.mjs [LxA]`, as telas e o aviso chegando, com `dist/` montado. Os dois usam `PG=pasta`. A entrega pela Apple só dá para ver no aparelho.
 
