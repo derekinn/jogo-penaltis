@@ -43,7 +43,7 @@ import { ajudaDe, bolaD, chuteD, cruza, sessaoDefesa } from './defesas.js';
 import { CRAQUES, chuteira } from './craques.js';
 import { sessaoLance, lancePor, bolaDe, barreiraDe, chuteDe, guia, nota, prepara, PREMIO } from './lances.js';
 import { KEEPERS, keeperById, TEAMS, CUP, SKINS, SHOP, CHALLENGES, WINDS } from './data.js';
-import { ballCanvas, toTex, lum } from './tex.js';
+import { ballCanvas, toTex, lum, mix } from './tex.js';
 import { ritmo } from './ritmo.js';
 import { sfx } from './audio.js';
 import { store } from './store.js';
@@ -59,7 +59,7 @@ const PEN = { x: 0, z: 11 };
 const hinoDe = (t) => [...(t.id === 'eu' ? t.name || 'eu' : t.id)].reduce((a, c) => a + c.charCodeAt(0), 0);
 // Enquadramento do vestiário: altura que tem de caber (m), centro, largura e distância da câmera
 const DETALHES = ['tinta', 'tintaC', 'beardC', 'browC', 'enf', 'enfC', 'risco', 'pint', 'pintC', 'colar', 'perna'];
-const QUADRO = { body: [2.12, 0.96, 1.5, 6.4], acao: [2.15, 0.98, 1.5, 6.4], head: [0.52, 1.635, 0.5, 2.1], crest: [0.68, 1.33, 0.66, 2.3], arms: [1, 1.2, 1.35, 3.4], legs: [1.02, 0.5, 0.9, 3.4], neck: [0.52, 1.44, 0.6, 2.2], boots: [0.66, 0.24, 0.9, 3], ball: [0.4, 0.85, 0.4, 1.7], keeper: [2.2, 1.02, 1.7, 6.4] };
+const QUADRO = { body: [2.12, 0.96, 1.5, 6.4], acao: [2.15, 0.98, 1.5, 6.4], head: [0.52, 1.635, 0.5, 2.1], crest: [0.68, 1.33, 0.66, 2.3], arms: [1, 1.2, 1.35, 3.4], legs: [1.02, 0.5, 0.9, 3.4], meiao: [0.62, 0.27, 0.62, 2.8], neck: [0.52, 1.44, 0.6, 2.2], boots: [0.66, 0.24, 0.9, 3], ball: [0.4, 0.85, 0.4, 1.7], keeper: [2.2, 1.02, 1.7, 6.4] };
 const DURA = { protesto: 5.5, silencio: 5, medita: 4.5, nana: 4, samba: 4, mortal: 2.3, giro: 3, peixinho: 3, continencia: 4.2, coracao: 4, orelha: 4.5, mascara: 4.5, arqueiro: 4.6, robo: 4.8, passinho: 4.5, lua: 4.2, flexao: 5, estrelinha: 3.4, dab: 3.8, frio: 4 }, PERTO = { protesto: 1, silencio: 1, mascara: 1, orelha: 1, coracao: 1, continencia: 1 };
 export class Game {
   constructor(canvas, ui) {
@@ -117,7 +117,9 @@ export class Game {
   myLook(e = store.s.equip) { if (e === store.s.equip && this.craque) return this.craque.eu; return { skinC: SKINS[e.skin], hair: e.hair, hairC: e.hairC, beard: e.beard, acc: e.acc, accC: e.accC, extra: e.extra, face: e.face, nose: e.nose, mouth: e.mouth, brow: e.brow, eye: e.eye, ear: e.ear, build: e.build, size: SHOP.size.find((x) => x.id === e.size)?.k, tat: e.tat, tatE: e.tatE, armC: e.armC, ...Object.fromEntries(DETALHES.map((k) => [k, e[k]])), time: this.duasCores(e) }; }
   duasCores(e) { const t = this.time(e); return [t.a, t.b]; }
   meuEscudo() { return this.time().esc; }
-  myKit(e = store.s.equip) { const q = e === store.s.equip && this.craque, t = (e === store.s.equip && this.meuRes) || this.time(e), b0 = SHOP.boots.find((x) => x.id === e.boots), b = b0?.livre ? { a: e.bootA, b: e.bootB } : b0; if (q) return { ...this.vesteCraque(t), collar: 'redonda', slv: 'curta', boots: chuteira(q), number: this.ses.num, name: this.ses.camisa }; return { collar: e.collar, slv: e.slv, slvP: t.slvP, lace: e.lace, crest: t.esc, pat: t.pat, a: t.a, b: t.b, c: t.c, shorts: t.shorts, socks: t.socks, sockB: t.sockB, boots: b, number: (e === store.s.equip && this.ses?.num) || e.number, name: e.name }; }
+  myKit(e = store.s.equip) { const q = e === store.s.equip && this.craque, t = (e === store.s.equip && this.meuRes) || this.time(e), b0 = SHOP.boots.find((x) => x.id === e.boots), b = b0?.livre ? { a: e.bootA, b: e.bootB } : b0; if (q) return { ...this.vesteCraque(t), collar: 'redonda', slv: 'curta', boots: chuteira(q), number: this.ses.num, name: this.ses.camisa }; return { collar: e.collar, slv: e.slv, slvP: t.slvP, lace: e.lace, crest: t.esc, pat: t.pat, a: t.a, b: t.b, c: t.c, shorts: t.shorts, socks: t.socks, sockB: t.sockB, meia: this.meuMeiao(e, t), boots: b, number: (e === store.s.equip && this.ses?.num) || e.number, name: e.name }; }
+  // cor vazia é a do time; a da marca, sem escolha, é a que aparece sobre o meião
+  meuMeiao(e, t = this.time(e)) { const a = e.meiaA || t.socks, b = e.meiaB || (t.sockB && t.sockB !== a ? t.sockB : mix(a, lum(a) > 0.5 ? '#000000' : '#ffffff', 0.6)); return { h: e.meiaH, p: e.meia, m: e.marca, a, b, c: e.marcaC || (lum(a) > 0.5 ? '#14182b' : '#ffffff') }; }
   vesteCraque(t) { const { slvP, esc, pat, a, b, c, shorts, socks, sockB } = { ...t, ...this.ses?.lance?.cores }; return { slvP, crest: esc, pat, a, b, c, shorts, socks, sockB }; }
   // muda quando muda a camisa ou quem veste
   get trajeAtual() { return JSON.stringify([this.myKit(), this.ses?.lance?.id, this.vida?.q, this.ses?.dh?.id]); }
@@ -315,7 +317,7 @@ export class Game {
     const place = (dist, y, fov, ly) => { if (!wide) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * (T === 'home' ? 1.5 : 1.9)) * 180 / Math.PI; const hf = Math.tan(fov * Math.PI / 360) * dist, sx = wide ? -hf * asp * 0.42 * off : 0, sy = wide ? 0 : -hf * (T === 'home' ? 0.57 : 0.58); return [V(sx, y + sy, 14 + dist), V(sx, ly + sy, 14), fov]; };
     if (T === 'home') { const a = Math.sin(c * 0.1) * 0.5; [p, l, f] = place(4.6, 1.25 * H, 36, 1.12 * H); const q = p.clone().sub(V(0, 0, 14)); p = V(Math.cos(a) * q.x + Math.sin(a) * q.z, q.y, -Math.sin(a) * q.x + Math.cos(a) * q.z + 14); const m = l.clone().sub(V(0, 0, 14)); l = V(Math.cos(a) * m.x, m.y, -Math.sin(a) * m.x + 14); }
     else if (T === 'emba') { f = wide ? 34 : 44; p = V(0, 1.35, 18.6); l = V(0, wide ? 1.05 : 1.0, 14); }
-    else if (T === 'body') [p, l, f] = place(4.4, 1.1 * H + (H - 1) * 0.35, 32, H + (H - 1) * 0.35); else if (T === 'head') [p, l, f] = place(1.55, 1.66 * H, 28, 1.6 * H); else if (T === 'crest') [p, l, f] = place(1.7, 1.36 * H, 27, 1.31 * H); else if (T === 'arms') [p, l, f] = place(2.6, 1.42 * H, 27, 1.33 * H); else if (T === 'neck') [p, l, f] = place(1.6, 1.46 * H, 27, 1.42 * H); else if (T === 'legs') [p, l, f] = place(3, 0.7, 30, 0.5); else if (T === 'boots') [p, l, f] = place(2.4, 0.75, 28, 0.28); else if (T === 'ball') [p, l, f] = place(1.5, 0.95, 28, 0.85); else if (T === 'keeper') [p, l, f] = place(4.4, 1.1, 34, 1.0);
+    else if (T === 'body') [p, l, f] = place(4.4, 1.1 * H + (H - 1) * 0.35, 32, H + (H - 1) * 0.35); else if (T === 'head') [p, l, f] = place(1.55, 1.66 * H, 28, 1.6 * H); else if (T === 'crest') [p, l, f] = place(1.7, 1.36 * H, 27, 1.31 * H); else if (T === 'arms') [p, l, f] = place(2.6, 1.42 * H, 27, 1.33 * H); else if (T === 'neck') [p, l, f] = place(1.6, 1.46 * H, 27, 1.42 * H); else if (T === 'legs') [p, l, f] = place(3, 0.7, 30, 0.5); else if (T === 'meiao') [p, l, f] = place(2.4, 0.75, 28, 0.32); else if (T === 'boots') [p, l, f] = place(2.4, 0.75, 28, 0.28); else if (T === 'ball') [p, l, f] = place(1.5, 0.95, 28, 0.85); else if (T === 'keeper') [p, l, f] = place(4.4, 1.1, 34, 1.0);
     else if (T === 'cfg') { const b = this.bp, D = this.dist, ux = b.x / D, uz = b.z / D, h = 6.5 + D * 0.12, bk = 14; f = wide ? 44 : 74; p = V(b.x + ux * bk, h, b.z + uz * bk); l = V(b.x * 0.42, 0.4, b.z * 0.42); }
     else { const a = c * 0.05; p = V(Math.sin(a) * 9 + 7, 4.4, 36); l = V(wide ? -9 : 0, wide ? 5 : 1.5, -6); f = wide ? 50 : 62; }
     // com painel, a peça escolhida cabe inteira na área livre: o centro da câmera vai para o meio dela

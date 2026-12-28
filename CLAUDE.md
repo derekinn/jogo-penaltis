@@ -10,7 +10,7 @@ Jogo 3D de pênaltis e faltas em um único HTML, feito com Three.js e esbuild. N
 
 ## Decisões que valem sempre
 
-- Uso pessoal, sem fins comerciais, mas o site é aberto. Nomes, siglas, cores e desenho das camisas são reais; **escudos oficiais e marcas de patrocinador não entram**. Os escudos são desenhados no estilo do jogo (`src/escudo.js`).
+- Uso pessoal, sem fins comerciais, mas o site é aberto. Nomes, siglas, cores e desenho das camisas são reais; **escudos oficiais e marcas de patrocinador não entram**. Os escudos são desenhados no estilo do jogo (`src/escudo.js`). Exceção pedida por quem joga: o meião tem adidas, Nike e Puma, com o nome real e desenho próprio, sem copiar o logotipo.
 - Meta de desempenho: no mínimo 60 fps no modo Alto e, se der, 120. **O jogo não pode ficar mais feio para isso.** Compare imagens de antes e depois.
 - Amigos e conta usam apelido e senha opcional, sem e-mail. Para levar o progresso a outro aparelho, a conta é obrigatória.
 - O banco só aceita níveis de 0 a 3 no desafio entre amigos. O Lendário (4) fica fora dele.
@@ -35,7 +35,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 ## Testes
 
 - Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
-- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`.
 - Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
 - Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
 - Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
@@ -63,7 +63,8 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - Goleiros com jeito próprio (`src/jeito.js`), ranking da semana (`src/ranking.js`) e eventos por tempo limitado (`src/eventos.js`) estão no ar desde 28/12/2026, com a migração do ranking já aplicada no banco. **Falta a opinião de quem joga** sobre a dificuldade dos eventos e dos pontos fracos. O nome no ranking não passa por moderação.
 - Se ainda oscilar, o próximo passo é aliviar mais a grama e, depois, a torcida no modo goleiro.
 - Álbum de figurinhas com troca entre amigos, copa da turma e avisos no celular estão no ar desde 28/12/2026, com as quatro migrações de 29/12/2026 e a função `avisos` já no banco de verdade. **Falta confirmar no iPhone** que o aviso chega: aqui a Apple é simulada.
-- Narração com voz: a voz escolhida é a do Felipe (ElevenLabs), aprovada com a amostra. Está no ar com 49 das 153 frases e 6 gritos; as outras aparecem só no texto. Quem joga achou esse tom contido e aprovou uma amostra bem mais empolgada: **tudo vai ser regravado** com os lotes de `voz/lotes.md`, um de cada vez, porque o plano gratuito vive ocupado. Só publique com todos prontos.
+- Narração com voz: a voz escolhida é a do Felipe (ElevenLabs), aprovada com a amostra. Está no ar com 49 das 153 frases e 6 gritos; as outras aparecem só no texto. Quem joga achou esse tom contido e aprovou uma amostra bem mais empolgada: **tudo vai ser regravado** com os lotes de `voz/lotes.md`, um de cada vez, porque o plano gratuito vive ocupado. **Pausado a pedido em 28/12/2026**: prontos `gols` e `lances`; faltam `defesas`, `viradas`, `erros`, `tensao`, `antes` e `conta`. Só retome quando pedirem e só publique com todos prontos; até lá não rode `voz/monta.mjs`.
+- Meião com tamanho, desenho, cores e marca (28/12/2026): pronto e testado aqui. **Falta a opinião de quem joga.**
 - Ideias oferecidas e ainda não pedidas: dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.

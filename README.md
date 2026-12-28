@@ -69,7 +69,7 @@ Todo modo paga perto de 130 a 250 moedas por minuto, sem contar missões, conqui
 
 ## Personalização
 
-O vestiário tem onze abas. As opções ficam em `SHOP` (`src/data.js`), e o que o jogador veste, em `equip` (`src/store.js`).
+O vestiário tem doze abas. As opções ficam em `SHOP` (`src/data.js`), e o que o jogador veste, em `equip` (`src/store.js`).
 
 Cada aba tem um quadro em `QUADRO` (`src/game.js`): a altura que precisa caber, o centro e a distância da câmera. `livre()` mede o pedaço da tela que o painel não cobre, e a peça escolhida aparece inteira ali. Na aba Em campo, `mostraAcao` repete a postura, a corrida ou a comemoração, com a câmera andando junto. O botão no canto tira o painel da frente.
 
@@ -78,6 +78,7 @@ Cada aba tem um quadro em `QUADRO` (`src/game.js`): a altura que precisa caber, 
 - **Miniaturas:** `src/mini.js` desenha a cabeça do jogador com cada opção num canto da tela, uma a cada três quadros, só das que estão à vista.
 - **Uniforme:** gola, manga e cor da manga. Toda lista de cores termina com a paleta livre do aparelho (`paletas()` em `src/ui.js`).
 - **Escudo do clube:** desenhado em `src/escudo.js`. Aparece na camisa, no placar e, quando o clube tem nome, numa placa do estádio (`World.placa`).
+- **Meião:** tamanho (`meiaH`: baixo, médio ou alto), desenho (`meia`), marca (`marca`: adidas, Nike ou Puma) e três cores (`meiaA`, `meiaB` e `marcaC`; vazias, seguem o time). Vale com o time próprio e com clube real; nos lances históricos fica o uniforme da época. Desenho e marca vão numa película sobre a perna (`meiaGeo` em `src/body.js`, `meiaTex` em `src/tex.js`), que só existe quando há algum dos dois. O nome da marca é o real, mas as letras e o emblema são do jogo, sem copiar o logotipo. Quem usava o antigo item Meião baixo continua com ele (`antigo` em `src/store.js`). Teste: `node test/meiao.mjs [WxH]`.
 - **Tatuagens:** a arte está em `TAT` (`src/tex.js`) e vai numa película sobre o braço (`tatGeo`).
 - **Acessórios somados:** `extra`, `acc`, `ear`, `enf` e `perna` aceitam vários itens num texto só, como `wrist+captain` (`SOMA`, `alterna` e `confere` em `src/data.js`). Itens com o mesmo `lugar` não cabem juntos. Cada braço tem a sua tatuagem: `tat` é o direito e `tatE`, o esquerdo.
 - **Em campo:** postura e corrida (`STANCE` e `CORRE` em `src/human.js`) só mudam a animação. O tempo até a bola e a física do chute são os mesmos.

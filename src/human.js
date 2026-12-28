@@ -1,8 +1,8 @@
 // Personagem com esqueleto: poses, cinemática inversa e animações. A geometria fica em body.js.
 import * as THREE from 'three';
 import { lista } from './data.js';
-import { shirtTex, tatTex } from './tex.js';
-import { BONES, BI, bodyGeo, shirtGeo, headGeo, lidGeo, LID, charMats, tatGeo, tatMat } from './body.js';
+import { shirtTex, tatTex, meiaTex, temArte } from './tex.js';
+import { BONES, BI, bodyGeo, shirtGeo, headGeo, lidGeo, LID, charMats, tatGeo, tatMat, meiaGeo } from './body.js';
 import { clamp, lerp, smooth } from './util.js';
 import { fazTaca } from './taca.js';
 
@@ -52,6 +52,7 @@ export class Human {
     const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
     head.castShadow = true; head.position.set(0, -0.024, 0.004); this.bones.head.add(head); this.meshes = [body, shirt, head]; this.cheios = this.meshes.map((m) => m.geometry);
     const lg = !lod && lidGeo(look); this.lid = null; if (lg) { const l = (this.lid = new THREE.Mesh(lg, mats.head)); l.position.set(...LID); l.receiveShadow = true; head.add(l); const c = (this.lidC = new THREE.Mesh(lidGeo(look, true), mats.head)); c.position.copy(l.position); c.receiveShadow = true; c.visible = false; head.add(c); this.meshes.push(l, c); }
+    if (!lod && temArte(kit.meia)) { const t = mk(meiaGeo(look, kit.meia), tatMat(meiaTex(kit.meia))); t.material.polygonOffset = false; /* senão ela passa por cima do cano da chuteira */ t.castShadow = false; this.meshes.push(t); }
     if (!lod && kit.slv !== 'longa' && !lista(look.extra).includes('sleeves')) { // uma tatuagem por braço; iguais, dividem a mesma película
       const d = look.tat || 'none', e = look.tatE || 'none'; for (const [id, lados] of d === e ? [[d, 'LR']] : [[d, 'R'], [e, 'L']]) if (id !== 'none') { const t = mk(tatGeo(look, lados), tatMat(tatTex(id, kit, look.skinC))); t.castShadow = false; this.meshes.push(t); }
     }
