@@ -54,6 +54,7 @@ export const avisos = {
   // manda de novo se algo mudou: conta, escolha ou agenda. Com `sempre`, manda de qualquer jeito, porque abrir o jogo esvazia a fila
   confere(sempre, saindo) {
     if (!this.ligado()) return; if (saindo) { if (this.sub && JSON.stringify(this.corpo()) !== this.foi) this.manda(true).catch(() => {}); return; }
-    if (this.indo) return this.indo; return (this.indo = (async () => { try { if (!this.sub) await this.inscreve(); if (sempre || JSON.stringify(this.corpo()) !== this.foi) await this.manda(); } catch { /* sem internet: fica para a próxima */ } finally { this.indo = null; } })());
+    if (this.indo) return this.indo; return (this.indo = (async () => { await null; // sem isto, quando não há o que mandar, o `finally` corre antes de `indo` receber a promessa e ela fica presa
+      try { if (!this.sub) await this.inscreve(); if (sempre) await this.manda(); for (let i = 0; i < 4 && this.ligado() && JSON.stringify(this.corpo()) !== this.foi; i++) await this.manda(); /* de novo, se a pessoa mexeu enquanto ia */ } catch { /* sem internet: fica para a próxima */ } finally { this.indo = null; } })());
   },
 };

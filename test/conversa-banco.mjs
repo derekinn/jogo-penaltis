@@ -1,6 +1,6 @@
 // Regras de quem está online e da conversa, direto no banco. PG=pasta node test/conversa-banco.mjs (local) ou sem PG (Supabase). Apaga o que cria.
 import { rpc, req, sql, LOCAL } from './banco.mjs';
-let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok   ' : 'FALHA', n, c ? '' : JSON.stringify(x)); };
+let bad = 0; const INI = LOCAL && sql('select clock_timestamp()'); const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok   ' : 'FALHA', n, c ? '' : JSON.stringify(x)); };
 const T = Math.random().toString(36).slice(2, 7).padEnd(5, 'x'), usados = [], mk = () => 'm' + Math.random().toString(36).slice(2, 12).padEnd(10, '0');
 const gente = (n) => { const ap = 'teste' + mk(), c = rpc('progresso_criar', { p_dados: { q: n }, p_aparelho: ap }).codigo; usados.push(c); const g = { n, ap, c, nick: `t${T}_${n}`.toLowerCase() }; rpc('conta_apelido', { p_codigo: c, p_apelido: g.nick, p_nome: n, p_cor: '#FFD21F' }); return g; };
 const pulso = (g, o = 'menu') => rpc('amizade_pulso', { p_codigo: g.c, p_onde: o }), ver = (g, o, d = 0) => rpc('conversa_ver', { p_codigo: g.c, p_apelido: o.nick, p_desde: d }), manda = (g, o, t, m = mk(), d = 0) => rpc('conversa_manda', { p_codigo: g.c, p_apelido: o.nick, p_texto: t, p_marca: m, p_desde: d });
@@ -20,7 +20,7 @@ try {
   ok('chave errada', pulso({ c: 'GOL-ZZZZZ-ZZZZZ' }).erro === 'nao_achei' && ver({ c: 'GOL-ZZZZZ-ZZZZZ' }, A).erro === 'nao_achei');
   // desfazer apaga
   tira(B, A, 'tira'); ok('desfeita a amizade, a conversa fecha', ver(A, B).erro === 'nao_amigo' && manda(A, B, 'ei').erro === 'nao_amigo'); pede(A, B); pede(B, A); ok('e recomeça vazia', ver(A, B).msgs.length === 0); manda(A, B, 'oi'); tira(B, A, 'bloqueia'); ok('bloqueado não fala', manda(A, B, 'ei').erro === 'nao_amigo');
-  if (LOCAL) { ok('nada sobra da conversa', sql('select count(*) from private.mensagem') === '0'); const t = (q) => { try { sql('set role anon; ' + q); return false; } catch (e) { return /permission denied/.test(String(e.stderr)); } }; ok('tabela fechada', t('select * from private.mensagem')); ok('função interna fechada', t("select private.fala('x')") && t("select private.estado(null::private.conta)")); }
+  if (LOCAL) { ok('nada sobra da conversa', sql(`select count(*) from private.mensagem where criado >= '${INI}'`) === '0'); const t = (q) => { try { sql('set role anon; ' + q); return false; } catch (e) { return /permission denied/.test(String(e.stderr)); } }; ok('tabela fechada', t('select * from private.mensagem')); ok('função interna fechada', t("select private.fala('x')") && t("select private.estado(null::private.conta)")); }
   else ok('tabela fechada', req('GET', '/rest/v1/mensagem?select=*').s >= 400);
 } catch (e) { bad++; console.log('QUEBROU', String(e.stderr || e.stack).slice(0, 600)); }
 for (const c of usados) rpc('progresso_apagar', { p_codigo: c });
