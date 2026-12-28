@@ -17,7 +17,7 @@ O Vercel monta o jogo a partir de `vercel.json`. Todo commit na branch `main` at
 
 ## Progresso na nuvem
 
-O jogo salva no aparelho (`localStorage`) e envia uma cópia ao Supabase, projeto `na-gaveta`. O código do jogo está em `src/nuvem.js` e o do banco em `supabase/migrations/`. A chave em `src/nuvem.js` é a pública: só alcança as funções abertas do banco (`progresso_*`, `conta_*`, `amizade_*`, `conversa_*`, `desafio_*` e `turma_*`), nunca as tabelas.
+O jogo salva no aparelho (`localStorage`) e envia uma cópia ao Supabase, projeto `na-gaveta`. O código do jogo está em `src/nuvem.js` e o do banco em `supabase/migrations/`. A chave em `src/nuvem.js` é a pública: só alcança as funções abertas do banco (`progresso_*`, `conta_*`, `amizade_*`, `conversa_*`, `desafio_*`, `turma_*`, `ranking_*`, `album_*`, `copa_*` e as três dos avisos), nunca as tabelas.
 
 Para abrir o progresso em outro aparelho é preciso criar uma conta em Ajustes, com apelido e senha, sem e-mail. O banco guarda a senha com bcrypt, e cada aparelho que entra ganha uma chave própria. Trocar a senha tira os outros aparelhos da conta. Não há recuperação de senha esquecida: só dá para trocar num aparelho que ainda está na conta. Depois de 10 senhas erradas, a conta fica 15 minutos sem aceitar tentativas. O código interno do progresso não aparece mais no jogo; quem anotou um antes das contas ainda entra por "Tenho um código antigo". As telas estão em `src/conta-tela.js`.
 
@@ -253,6 +253,45 @@ Saem da data, voltam todo ano e não usam internet (`src/eventos.js`, tela em `s
 As fases usam o motor dos desafios, com `ch.ev`, e ficam em `store.s.evs`, sem contar nas estrelas dos Desafios. Quem começou antes da meia-noite do último dia termina valendo. Evento novo: uma entrada em `EVENTOS`, a peça em `SHOP` e em `PREMIOS` e a linha em `test/premios.mjs`.
 
 `node test/eventos.mjs [LxA]` confere calendário e telas. `node test/desafios.mjs eventos [id] [partidas]` mede a dificuldade com o robô.
+
+## Álbum de figurinhas
+
+Cem figurinhas em oito páginas (`src/album.js`, telas em `src/album-tela.js`, fotos geradas por `node arte/album.mjs`). Os pacotinhos têm três figurinhas e só se ganham jogando: um na primeira partida do dia, um a cada três partidas, um no desafio do dia, um por fase nova vencida, os da copa da turma e dois de boas-vindas. **Não se vendem**, nem por moedas. Cada página completa dá moedas e, em algumas, uma peça. Repetidas servem para pegar uma que falta ou para trocar.
+
+A simulação com 4 partidas por dia completa o álbum em cerca de 18 dias; com 2, em 34 a 38; com 10, em 11 ou 12.
+
+**Troca com amigos** (`src/trocas.js`): cada conta manda um espelho do álbum, um algarismo por figurinha, e o amigo escolhe entre as repetidas. A proposta vale 7 dias e cancela se a amizade acabar. O álbum que vale é o do progresso: a troca feita chega e é aplicada uma vez só. As regras estão em `supabase/migrations/20261229120000_troca_de_figurinhas.sql`.
+
+`node test/album.mjs [LxA]` testa as telas e a economia.
+
+## Copa da turma
+
+Mata-mata entre até 16 pessoas da mesma turma. O cliente é `src/copa-turma.js`, as telas `src/copa-turma-tela.js` e as regras estão em `supabase/migrations/20261229130000_copa_da_turma.sql`.
+
+- Uma pessoa abre, os outros entram até o fim do dia seguinte e o banco sorteia. Quem abriu pode sortear antes.
+- Cada fase são cinco cobranças, iguais para os dois lados, e uma tentativa só. Vai até o fim do dia seguinte ou até os dois baterem.
+- Passa quem fizer mais gols; depois valem os pontos e, por fim, quem bateu primeiro. O resultado do outro só aparece quando o jogo fecha.
+- O campeão leva 250 moedas por fase e até três pacotinhos; o vice, 100 por fase e um pacotinho; os outros, 60 moedas.
+- A copa anda quando alguém abre a turma e, com os avisos no ar, também sozinha, a cada dez minutos (`private.copas_andam`).
+
+`node test/copa-turma-banco.mjs` testa as regras da copa e das trocas; `node test/copa-turma.mjs [LxA]`, as telas. Os dois usam `PG=pasta`.
+
+## Avisos no celular
+
+Web Push, sem biblioteca. No iPhone só funciona com o jogo na tela inicial. O jogo convida uma vez quem já tem amigos ou turma, e o resto fica em Ajustes.
+
+1. `src/avisos.js` pede a permissão e manda o endereço do aparelho ao banco. A cada abertura manda também uma agenda com até oito lembretes: sequência que acaba hoje, evento começando ou acabando, ranking que fecha no domingo.
+2. Gatilhos no banco (`supabase/migrations/20261229140000_avisos_no_celular.sql`) põem na fila o que os outros fizeram: pedido de amizade, desafio, resposta, mensagem, troca, alguém passou você no desafio do dia e a copa da turma.
+3. A cada minuto o banco olha a fila. Se houver algo, chama a função `supabase/functions/avisos`, que cifra (`push.js`, RFC 8291 e 8292) e entrega à Apple, ao Google ou à Mozilla.
+4. `src/sw.js` mostra o aviso e, no toque, abre a tela certa (`#av=destino`).
+
+Nada sai entre 22h e 9h. São no máximo oito por dia, uma mensagem por hora de cada amigo, e nada para quem está com o jogo aberto. O convite da disputa ao vivo não vira aviso, porque dura só 45 segundos.
+
+**Chaves.** O par que assina os avisos nasce dentro da função, na primeira chamada, e fica só no banco (`private.segredo`), junto com a senha com que o banco chama a função. Ninguém precisa copiar nada. Trocar o par obriga todos a ligar os avisos de novo.
+
+**Pôr no ar:** aplicar a migração, publicar a função `avisos` com `verify_jwt` desligado (ela confere a senha sozinha) e esperar um minuto. `select public.avisos_chave()` deve devolver uma chave.
+
+`node test/avisos-banco.mjs` confere a cifra com o exemplo do padrão e as regras da fila; `node test/avisos.mjs [LxA]`, as telas e o aviso chegando, com `dist/` montado. Os dois usam `PG=pasta`. A entrega pela Apple só dá para ver no aparelho.
 
 ## Embaixadinhas
 
