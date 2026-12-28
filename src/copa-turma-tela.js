@@ -55,7 +55,7 @@ export const telaCopaTurma = {
   cmFim() {
     if (this.g?.ses || !$('#modal').hidden || !$('#pacote').hidden || !copaTurma.fins.length) return; const { t, copa: c, lugar, ev, ...P } = copaTurma.fins.shift(), n = turma.lista.find((x) => x.codigo === t)?.nome || '', camp = copaTurma.quem(c, c.jogos.find((j) => j.f === c.fases)?.v); this.cmT = t; this.wallet();
     if (lugar === 1) { sfx.cheer(1); sfx.canto(1); }
-    this.modal(`<h2>${lugar === 1 ? 'Campeão da turma!' : lugar === 2 ? 'Vice da turma' : 'A copa acabou'}</h2><p>${lugar === 1 ? `Você ganhou a copa de <strong>${esc(n)}</strong>.` : camp ? `<strong>${esc(camp.nome)}</strong> ganhou a copa de ${esc(n)}.` : `A copa de ${esc(n)} acabou sem campeão.`}</p><div class="gain"><span class="coin">+${fmt(P.c)} moedas</span></div>${P.p ? this.alFim({ pacotes: P.p }) : ''}<div class="acts"><button class="btn" data-act="cmVe">Ver a copa</button><button class="btn alt" data-act="closeModal">Fechar</button></div>`, () => this.closeModal()); if (ev?.length) this.toasts(ev);
+    this.modal(`<h2>${lugar === 1 ? 'Campeão da turma!' : lugar === 2 ? 'Vice da turma' : 'A copa acabou'}</h2><p>${lugar === 1 ? `Você ganhou a copa de <strong>${esc(n)}</strong>.` : camp ? `<strong>${esc(camp.nome)}</strong> ganhou a copa de ${esc(n)}.` : `A copa de ${esc(n)} acabou sem campeão.`}</p><div class="gain"><span><i class="coin"></i>+${fmt(P.c)} moedas</span></div>${P.p ? this.alFim({ pacotes: P.p }) : ''}<div class="acts"><button class="btn" data-act="cmVe">Ver a copa</button><button class="btn alt" data-act="closeModal">Fechar</button></div>`, () => this.closeModal()); if (ev?.length) this.toasts(ev);
   },
   cmVe() { this.closeModal(); this.stack = ['amigo']; this.sel.aba = 'turma'; this.open('copat'); },
 };

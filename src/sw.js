@@ -10,3 +10,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(Promise.race([rede.then((x) => (x.ok ? x : guardada().then((g) => g || x))), new Promise((ok) => setTimeout(ok, 4000)).then(guardada).then((g) => g || rede)]).catch(() => guardada().then((g) => g || Response.error())));
   } else if (FIXOS.includes(u.pathname)) e.respondWith(caches.match(r).then((g) => g || fetch(r)));
 });
+// aviso no celular (src/avisos.js). O navegador exige mostrar algo a cada aviso que chega
+self.addEventListener('push', (e) => { let d = {}; try { d = e.data.json(); } catch { /* aviso vazio */ } e.waitUntil(self.registration.showNotification(d.t || 'Na gaveta', { body: d.x || 'Tem novidade no jogo.', tag: d.k || 'jogo', data: { a: d.a || '' }, icon: '/icone-192.png', badge: '/icone-192.png', lang: 'pt-BR' })); });
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const a = e.notification.data?.a || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => { const c = l.find((x) => x.visibilityState === 'visible') || l[0]; if (!c) return self.clients.openWindow('/' + (a ? '#av=' + encodeURIComponent(a) : '')); c.postMessage({ av: a }); return c.focus(); }));
+});
