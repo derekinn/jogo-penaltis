@@ -276,6 +276,7 @@ export class World {
   // Monta o estádio escolhido
   build(id, q, colors) {
     const cfg = (this.cfg = STADIA[id] || STADIA.vila); this.q = q; this.id = id;
+    for (const [, g, lg] of this.setores || []) { g.dispose(); lg.dispose(); } this.setores = [];
     if (this.st) { this.st.traverse((o) => { o.geometry?.dispose(); if (o.material && !o.material.keep) o.material.dispose(); }); this.st.removeFromParent(); }
     const S = (this.st = new THREE.Group()); this.root.add(S); this.lamps = []; this.shafts = [];
     const r = mulberry(11), pos = [], nor = [], col = [], c = new THREE.Color(), seats = [];
@@ -323,6 +324,8 @@ export class World {
     const m = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uT: this.uT, uEx: this.uEx }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uEx;').replace('#include <begin_vertex>', 'vec3 transformed=position;transformed.y+=(sin(position.x*.9+uT*2.2)*.12+sin(position.x*.37-uT*1.3+position.y)*.14)*(1.+uEx*1.6);'); };
     S.add(new THREE.Mesh(pg, m)); m.addEventListener('dispose', () => t.dispose());
   }
+  // cada setor troca de molde conforme a distância do seu torcedor mais perto
+  deLonge(cam) { for (const [im, g, lg, bx] of this.setores || []) { const d = bx.distanceToPoint(cam.position) / Math.tan(cam.fov * Math.PI / 360); im.geometry = d > (im.geometry === lg ? 70 : 78) ? lg : g; } }
   buildCrowd(S, seats, cfg, q, colors, r) {
     // Torcedor em três moldes: 2 = primeiras filas atrás do gol, vistas de perto; 1 = resto do fundo; 0 = lados e fundo oposto, onde cada um ocupa poucos pixels.
     // São milhares por quadro: era a parte mais pesada do desenho no celular
@@ -332,7 +335,13 @@ export class World {
       prim(hi ? new THREE.SphereGeometry(0.112, hi > 1 ? 8 : 5, hi > 1 ? 6 : 3) : new THREE.SphereGeometry(0.12, 4, 3), 1, 0, 1.04, 0.005, 0.95, 1.2, 1.02); for (const s of [-1, 1]) prim(hi > 1 || (hi && q.crowd === 1) ? new THREE.CylinderGeometry(0.047, 0.036, 0.44, hi > 1 ? 5 : 4, 1, true) : new THREE.PlaneGeometry(0.085, 0.44), s < 0 ? 2 : 3, s * 0.232, 0.69, 0.015, 1, 1, 1);
       return mergeGeometries(parts);
     };
-    const M = [], C = [], Sd = [], c = new THREE.Color(), pal = [colors.a, colors.b, colors.a, colors.c || '#f2f2ee', colors.b, colors.a, '#f2f2ee', '#c9ced6', '#e8402f', '#ffd21f', '#28303f', '#1c86d1', '#dfe4ea', '#7a4a24', '#0f8a56'];
+    // de muito longe cada torcedor tem uns dez pontos de altura: a mesma silhueta com a metade dos vértices, dividindo os da emenda
+    const mini = () => { const p = [], n = [], a = [], i = [], anel = (y, x, z, k, ny) => { const b = p.length / 3; for (const [u, v] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { p.push(u * x, y, v * z); n.push(u * 0.7, ny, v * 0.7); a.push(k); } return b; }, liga = (A, B) => { for (let q = 0; q < 4; q++) { const w = (q + 1) % 4; i.push(A + q, B + w, B + q, A + q, A + w, B + w); } };
+      const c0 = anel(0.32, 0.134, 0.083, 0, 0), c1 = anel(0.77, 0.125, 0.076, 0, 0.35), t = p.length / 3; p.push(0, 0.92, 0); n.push(0, 1, 0); a.push(0); liga(c0, c1); for (let q = 0; q < 4; q++) i.push(c1 + q, c1 + (q + 1) % 4, t);
+      const e = anel(1.04, 0.081, 0.087, 1, 0), s = p.length / 3; p.push(0, 1.185, 0.005, 0, 0.9, 0.005); n.push(0, 1, 0, 0, -1, 0); a.push(1, 1); for (let q = 0; q < 4; q++) { const w = (q + 1) % 4; i.push(e + q, e + w, s, e + w, e + q, s + 1); }
+      for (const g of [-1, 1]) { const b = p.length / 3; for (const [x, y] of [[-0.0425, 0.47], [0.0425, 0.47], [0.0425, 0.91], [-0.0425, 0.91]]) { p.push(g * 0.232 + x, y, 0.015); n.push(0, 0, 1); a.push(g < 0 ? 2 : 3); } i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('aK', new THREE.Float32BufferAttribute(a, 1)); G.setIndex(i); return G; };
+    this.setores = []; const M = [], C = [], Sd = [], c = new THREE.Color(), pal = [colors.a, colors.b, colors.a, colors.c || '#f2f2ee', colors.b, colors.a, '#f2f2ee', '#c9ced6', '#e8402f', '#ffd21f', '#28303f', '#1c86d1', '#dfe4ea', '#7a4a24', '#0f8a56'];
     for (const s of seats) {
       const P = rrect(HX, HZ, CR, s.o);
       for (let i = 0; i < P.length - 1; i++) {
@@ -360,6 +369,7 @@ export class World {
     for (const [k, L] of Object.entries(sec)) {
       const g = person(k[0] !== 'f' ? 0 : Math.min(+k.at(-1), q.crowd > 0.5 ? 2 : 1)), im = new THREE.InstancedMesh(g, mat, L.length), col = new Float32Array(L.length * 3); g.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from(L, (i) => Sd[i]), 1));
       L.forEach((i, j) => { im.setMatrixAt(j, M[i]); col.set([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]], j * 3); }); im.instanceColor = new THREE.InstancedBufferAttribute(col, 3); im.computeBoundingSphere(); im.boundingSphere.radius += 1; S.add(im);
+      if (k[0] !== 'f') { const lg = mini(), bx = new THREE.Box3().setFromBufferAttribute(new THREE.Float32BufferAttribute(L.flatMap((i) => [M[i].elements[12], M[i].elements[13], M[i].elements[14]]), 3)); lg.setAttribute('aS', g.attributes.aS); this.setores.push([im, g, lg, bx]); }
     }
     this.crowdN = M.length;
     // flashes de câmera na torcida

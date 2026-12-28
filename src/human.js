@@ -13,6 +13,12 @@ const BLOB = {};
 // A pose vai para a placa assim que é calculada, antes de o desenho começar. Enviada no meio dele, obrigaria a placa a guardar e reler a imagem inteira, uma vez por jogador
 export const placa = { r: null };
 function envia() { THREE.Skeleton.prototype.update.call(this); if (!this.boneTexture) this.computeBoneTexture(); placa.r?.initTexture(this.boneTexture); }
+// Quem está longe e quem só faz sombra usa um boneco leve. O completo (o cabelo sozinho passa de 50 mil triângulos) fica para quando dá para ver.
+// A troca dura só o desenho: fora dele todos estão completos, e as fotos do vestiário e da carta nem ficam sabendo
+const vivos = new Set(), POS = new THREE.Vector3();
+const naCena = (h) => { for (let o = h.group; o; o = o.parent) { if (!o.visible) return false; if (o.isScene) return true; } return false; };
+export function deLonge(cam, alto) { const f = alto / 2 / Math.tan(cam.fov * Math.PI / 360), L = []; for (const h of vivos) { if (h.lod > 1 || !naCena(h)) continue; const px = 0.25 * f / Math.max(0.1, h.bones.head.getWorldPosition(POS).distanceTo(cam.position)); h.longe = px < (h.longe ? 38 : 32); if (h.longe) { h.usa(true); L.push(h); } } return () => { for (const h of L) h.usa(false); }; }
+export function sombraLeve(r) { const s = r.shadowMap, f = s.render; s.render = function (...a) { if (!s.enabled || (!s.autoUpdate && !s.needsUpdate)) return f.apply(s, a); const L = []; for (const h of vivos) if (h.lod < 2 && !h.leveOn && naCena(h)) { h.usa(true); L.push(h); } try { return f.apply(s, a); } finally { for (const h of L) h.usa(false); } }; }
 export class Human {
   constructor(look, kit, scale = 1) {
     this.group = new THREE.Group(); this.base = this.scale = scale; this.bones = {};
@@ -21,32 +27,37 @@ export class Human {
     this.rest = BONES.map((b, i) => list[i].position.clone());
     this.root = new THREE.Group(); this.root.scale.setScalar(scale); this.root.add(list[0]); this.group.add(this.root);
     this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(list); this.skeleton.update = envia; this.list = list;
-    this.dress(look, kit); this.pose = {};
+    this.dress(look, kit); this.pose = {}; vivos.add(this);
     const b = (this.blob = new THREE.Mesh(BLOB.g ||= new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 0.4 } }, vertexShader: 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying vec2 p;void main(){float d=1.-min(1.,length(p));gl_FragColor=vec4(0.,.015,0.,k*d*d*(3.-2.*d));}' }))); b.renderOrder = 1; this.group.add(b);
   }
   // sombra de contato sob o corpo: some no salto e alonga quando deita
   contact() { this.pisca(); const h = this.bones.hips.position, s = this.scale, y = h.y * s + this.group.position.y, f = 1 - smooth((y - 0.98) / 1.3), r = 0.42 + 0.4 * (1 - clamp(y / 0.95)); this.blob.position.set(h.x * s, 0.012 - this.group.position.y, h.z * s); this.blob.scale.set(r, 1, r); this.blob.material.uniforms.k.value = 0.5 * f; }
   // olhos: 0 abertos, 1 fechados. Aberto, pisca de vez em quando
   pisca() { if (!this.lid) return; const t = performance.now() / 1000 + (this.fase ??= Math.random() * 9), q = t % 3.7, p = q < 0.16 ? Math.sin(q / 0.16 * Math.PI) : 0; const f = Math.max(p, smooth(this.olhos || 0)); this.lid.rotation.x = 0.92 * f; this.lidC.visible = f > 0.8; }
+  usa(leve) {
+    if (this.leveOn === leve) return; this.leveOn = leve; if (leve && !this.leves) { const { look, kit } = this.veste; this.leves = [bodyGeo(look, kit, 2), shirtGeo(kit, 2, look), headGeo(look, 2)]; }
+    const G = leve ? this.leves : this.cheios; for (let i = 0; i < 3; i++) this.meshes[i].geometry = G[i]; if (this.lid) this.lid.visible = !leve;
+  }
   // fecha os dedos de uma mão: indicador, médio e os dois últimos (0 esticado, 1 fechado); pol: giro do polegar
   // abre: afasta o polegar da palma
   dedos(side, ind, mid, grip, pol, w, abre = 0) { const g = side === 'L' ? -1 : 1, B = this.bones; for (const [n, m, k] of [['ind', 'itip', ind], ['mid', 'mtip', mid], ['grip', 'tip', grip]]) { B[n + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.5 * k)), w); B[m + side].quaternion.slerp(Q.setFromEuler(E.set(0, 0, g * 1.6 * k)), w); } B['thumb' + side].quaternion.slerp(Q.setFromEuler(E.set(pol, 0, -g * abre)), w); }
   dress(look, kit) {
+    if (this.leveOn) this.usa(false); for (const g of this.leves || []) g.dispose(); this.leves = null; this.leveOn = false; this.veste = { look, kit };
     for (const m of this.meshes || []) { m.removeFromParent(); m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }
     this.scale = this.base * (look.size || 1); this.root.scale.setScalar(this.scale);
-    const lod = look.lod || 0, mats = charMats(shirtTex(kit, look));
+    const lod = (this.lod = look.lod || 0), mats = charMats(shirtTex(kit, look));
     const mk = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = this.bola; this.root.add(m); m.bind(this.skeleton, new THREE.Matrix4()); return m; };
     const saved = this.list.map((b) => [b.position.clone(), b.quaternion.clone()]);
     this.list.forEach((b, i) => { b.position.copy(this.rest[i]); b.quaternion.identity(); });
     const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
-    head.castShadow = true; head.position.set(0, -0.024, 0.004); this.bones.head.add(head); this.meshes = [body, shirt, head];
+    head.castShadow = true; head.position.set(0, -0.024, 0.004); this.bones.head.add(head); this.meshes = [body, shirt, head]; this.cheios = this.meshes.map((m) => m.geometry);
     const lg = !lod && lidGeo(look); this.lid = null; if (lg) { const l = (this.lid = new THREE.Mesh(lg, mats.head)); l.position.set(...LID); l.receiveShadow = true; head.add(l); const c = (this.lidC = new THREE.Mesh(lidGeo(look, true), mats.head)); c.position.copy(l.position); c.receiveShadow = true; c.visible = false; head.add(c); this.meshes.push(l, c); }
     if (!lod && kit.slv !== 'longa' && !lista(look.extra).includes('sleeves')) { // uma tatuagem por braço; iguais, dividem a mesma película
       const d = look.tat || 'none', e = look.tatE || 'none'; for (const [id, lados] of d === e ? [[d, 'LR']] : [[d, 'R'], [e, 'L']]) if (id !== 'none') { const t = mk(tatGeo(look, lados), tatMat(tatTex(id, kit, look.skinC))); t.castShadow = false; this.meshes.push(t); }
     }
     this.list.forEach((b, i) => { b.position.copy(saved[i][0]); b.quaternion.copy(saved[i][1]); });
   }
-  dispose() { this.group.removeFromParent(); this.skeleton.dispose(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
+  dispose() { vivos.delete(this); for (const g of this.leves || []) g.dispose(); this.group.removeFromParent(); this.skeleton.dispose(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
   // Aplica pose: { osso: [x,y,z] }, hy = altura do quadril; w mistura com a pose atual
   set(p, w = 1) {
     this.olhos = 0; if (this.copo) this.copo.visible = false; const pu = p.punho || 0;   // punho: quanto as mãos estão fechadas

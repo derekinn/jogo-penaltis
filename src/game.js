@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { Cena, Brilho, Acabamento } from './saida.js';
 import { World, QUALITY } from './world.js';
 import { FX } from './fx.js';
-import { Kicker, KeeperRig, WallMan, RUN, placa } from './human.js';
+import { Kicker, KeeperRig, WallMan, RUN, placa, sombraLeve } from './human.js';
 import { Keeper, LEVELS, DEFEND, arrival, entre } from './keeper.js';
 import { step, makeBall, preview, autoWall, regraArea, comGoleiro, foraDaArea, DT, R, GOAL } from './physics.js';
 import { vibra } from './vibra.js';
@@ -56,9 +56,9 @@ export class Game {
     this.canvas = canvas; this.ui = ui; this.ses = null; this.phase = 'menu'; this.t = 0; this.clock = 0; this.scale = 1; this.paused = false; this.shot = 'colocado'; this.contact = { x: 0, y: 0 }; this.spinY = 0;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false /* a suavização é feita no alvo do composer; aqui seria paga duas vezes */, powerPreference: 'high-performance' })); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(32, 1, 0.1, 1500); this.cs = { p: V(3, 1.6, 15), l: V(0, 1, 8), f: 34 }; this.ct = { p: V(3, 1.6, 15), l: V(0, 1, 8), f: 34, k: 4 }; this.shake = 0;
-    placa.r = r; this.world = new World(this.scene, r); this.fx = new FX(this.scene);
+    placa.r = r; sombraLeve(r); this.world = new World(this.scene, r); this.fx = new FX(this.scene);
     this.keeper = new Keeper(); this.bp = { x: 0, y: R, z: 11 }; this.ball = makeBall(this.bp); this.bq = new THREE.Quaternion(); this.men = []; this.wall = [];
-    this.bm = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshStandardMaterial({ roughness: 0.34, envMapIntensity: 0.75 })); this.bm.castShadow = true; this.scene.add(this.bm);
+    this.bm = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 40), new THREE.MeshStandardMaterial({ roughness: 0.34, envMapIntensity: 0.75 })); this.bm.castShadow = true; this.scene.add(this.bm);
     this.tier = this.pickTier(); this.fps = { n: 0, t: 0 }; this.pr = 1; this.envKey = ''; this.gfx();
     this.dress(); this.applyEnv(); this.resize(); this.input(); addEventListener('resize', () => this.resize()); new ResizeObserver(() => { if (this.canvas.clientWidth !== this.w || this.canvas.clientHeight !== this.h) this.resize(); }).observe(this.canvas);
   }
