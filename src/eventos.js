@@ -10,7 +10,7 @@ export function pascoa(a) { const g = a % 19, c = (a / 100) | 0, h = (c - ((c / 
 
 const pen = { x: 0, z: 11 }, gol = (k) => k.goal, alvo = (k) => k.target, novo = (k, s) => k.goal && !s.tipos.includes(k.type), noite = (weather = 'limpo') => ({ time: 'noite', weather }), tarde = { time: 'poente', weather: 'limpo' };
 export const EVENTOS = [
-  { id: 'virada', nome: 'Virada na gaveta', cores: ['#ffd21f', '#ffffff', '#ff7ab8'], regra: 'Noite de réveillon: contagem regressiva, sete ondas e alvos no céu.', peca: ['trail', 'fogos'], quando: (a) => [`${a}-12-26`, `${a + 1}-01-06`],
+  { id: 'virada', nome: 'Virada na gaveta', cores: ['#ffd21f', '#1533b5', '#ff7ab8'], regra: 'Noite de réveillon: contagem regressiva, sete ondas e alvos no céu.', peca: ['trail', 'fogos'], quando: (a) => [`${a}-12-26`, `${a + 1}-01-06`],
     fases: [
       { name: 'Contagem regressiva', desc: 'Faça 5 gols antes da meia-noite. O relógio corre enquanto você mira.', ball: pen, lv: 1, k: 'beto', tempo: 13, need: 5, ok: gol },
       { name: 'Sete ondas', desc: 'Faça 7 gols de falta. A cada gol, a bola vai mais para trás.', spots: [17, 18, 19.5, 21, 22.5, 24, 26].map((z, i) => ({ x: i % 2 ? 3 : -3, z })), wall: 3, lv: 1, k: 'tiao', tries: 14, need: 7, ok: gol },
@@ -22,7 +22,7 @@ export const EVENTOS = [
       { name: 'Paradinha da bateria', desc: 'Faça 3 gols de falta, cada um com um tipo de chute.', ball: { x: 3, z: 19 }, wall: 4, samba: { amp: 1.3, per: 2.7 }, tipos: true, lv: 1, k: 'beto', env: noite(), tries: 8, need: 3, ok: novo },
       { name: 'Apoteose', desc: 'Seis na barreira, sambando depressa. Faça 3 gols.', spots: [{ x: -4, z: 20 }, { x: 4, z: 20 }, { x: 0, z: 23 }], wall: 6, samba: { amp: 1.6, per: 2.3 }, lv: 2, k: 'iara', env: noite(), tries: 9, need: 3, ok: gol },
     ] },
-  { id: 'classico', nome: 'Semana do clássico', cores: ['#ffffff', '#ffd21f', '#c8102e'], regra: 'Contra o maior rival do seu time. Clássico não perdoa: errou, a conta volta a zero.', peca: ['boots', 'derbi'], quando: (a) => [`${a}-04-09`, `${a}-04-18`], outra: (a) => [`${a}-09-03`, `${a}-09-12`], rival: true,
+  { id: 'classico', nome: 'Semana do clássico', cores: ['#16161a', '#ffd21f', '#c8102e'], regra: 'Contra o maior rival do seu time. Clássico não perdoa: errou, a conta volta a zero.', peca: ['boots', 'derbi'], quando: (a) => [`${a}-04-09`, `${a}-04-18`], outra: (a) => [`${a}-09-03`, `${a}-09-12`], rival: true,
     fases: [
       { name: 'Aquecimento', desc: 'Faça 3 gols de pênalti seguidos.', ball: pen, lv: 1, row: true, tries: 9, need: 3, ok: gol },
       { name: 'Falta na entrada da área', desc: 'Faça 2 gols de falta seguidos.', ball: { x: 2.5, z: 19 }, wall: 4, lv: 1, row: true, env: tarde, tries: 10, need: 2, ok: gol },
@@ -34,7 +34,7 @@ export const EVENTOS = [
       { name: 'Pular a fogueira', desc: 'Faça 2 gols passando a bola por cima da barreira.', ball: { x: -2, z: 20 }, wall: 3, lv: 0, k: 'tiao', tries: 9, need: 2, ok: (k) => k.goal && k.over },
       { name: 'Olha o balão', desc: 'O vento muda a cada chute. Acerte 3 balões de longe.', ball: { x: 0, z: 18 }, lv: -1, rajada: 7, alvos: [[0, 1.8, 0.46, 2.2, 4.4], [0, 1.6, 0.44, 2.4, 4], [0, 1.9, 0.42, 2.4, 3.6]], tries: 10, need: 3, ok: alvo },
     ].map((f) => ({ env: noite(), ...f })) },
-  { id: 'final', nome: 'Final de campeonato', cores: ['#ffcf4a', '#ffffff', '#1533b5'], regra: 'Jogo grande faz a perna tremer: a mira balança em todas as fases.', peca: ['gloves', 'finalissima'], quando: (a) => [`${a}-11-26`, `${a}-12-08`],
+  { id: 'final', nome: 'Final de campeonato', cores: ['#ffcf4a', '#0b1445', '#1533b5'], regra: 'Jogo grande faz a perna tremer: a mira balança em todas as fases.', peca: ['gloves', 'finalissima'], quando: (a) => [`${a}-11-26`, `${a}-12-08`],
     fases: [
       { name: 'Jogo de ida', desc: 'Faça 3 gols de falta com a mira balançando.', ball: { x: -3, z: 19 }, wall: 4, bal: { amp: 0.45, per: 2.5 }, lv: 1, k: 'valdir', env: tarde, tries: 8, need: 3, ok: gol },
       { name: 'Jogo de volta', desc: 'Chuva e perna tremendo. Faça 4 gols de pênalti.', ball: pen, bal: { amp: 0.5, per: 2.2 }, lv: 2, k: 'iara', env: noite('chuva'), tries: 7, need: 4, ok: gol },

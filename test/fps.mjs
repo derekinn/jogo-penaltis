@@ -1,7 +1,7 @@
 // Peso do desenho no celular e a nitidez que se ajusta sozinha. node test/fps.mjs
 import { open } from './lib.mjs'; const T = await open({ w: 393, h: 852, quality: 'med', touch: true }), { p } = T; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok   ' : 'FALHA', n, c ? '' : x); };
 await p.evaluate(() => { store.s.tut = 9; ui.play({ kind: 'serie', team: { name: 'Serra Alta', pat: 'stripes', a: '#0f7a4a', b: '#ffffff' } }); }); await T.wait('aim');
-const peso = await p.evaluate(() => { game.adapt = () => {}; const i = game.r.info; i.autoReset = false; i.reset(); game.frame(1 / 60); i.autoReset = true; return [i.render.calls, i.render.triangles]; }); console.log('chamadas e triângulos por quadro', peso); ok('leve o bastante para o celular', peso[0] < 110 && peso[1] < 760000, peso);
+const peso = await p.evaluate(() => { game.adapt = () => {}; const i = game.r.info; i.autoReset = false; i.reset(); game.frame(1 / 60); game.frame(1 / 60); i.autoReset = true; return [i.render.calls / 2, i.render.triangles / 2]; });   /* média de dois quadros: a sombra só é refeita em um deles */ console.log('chamadas e triângulos por quadro', peso); ok('leve o bastante para o celular', peso[0] < 110 && peso[1] < 760000, peso);
 // aparelhos de mentira: quanto cada quadro demora conforme a nitidez
 const r = await p.evaluate(() => {
   delete game.adapt; store.s.set.quality = 'auto'; const rs = game.resize.bind(game), nt = game.nitidez.bind(game), out = {}; let n = 0; game.resize = () => {}; game.nitidez = (k) => { n++; game.pr = k; };
