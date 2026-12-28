@@ -1,15 +1,196 @@
-# Lotes que faltam gravar
+# Lotes no tom empolgado
 
-Voz `ZgmYvdcrNoefQ4HErYZN` (Felipe Leão, aprovada em 28/12/2026), modelo `eleven_v4`, uma geração por lote, um lote de cada vez: o plano gratuito recusa vários juntos. O serviço devolve o mp3 e o segundo de cada palavra. Guarde o mp3 aqui e um `.json` com `[segundo em que a frase começa, "frase como está em src/narra.js"]`, rode `node voz/monta.mjs` e confira se nada falta.
+A primeira gravação saiu contida ("sem animação, meio genérica"). Em 28/12/2026 foi aprovada uma amostra gritada, e **as 153 frases e os 6 gritos serão regravados** nesse tom: `[shouting]`, `[breathless]`, maiúsculas na palavra forte e vogais esticadas nos gritos.
 
-**viradas:** `[excited]` Pegou, ganhou! / Pegou e acabou! / A defesa da vitória! / Acabou! A vitória é sua! / Fim de papo! Você venceu! / Virou! Que disputa! / Estava perdendo, agora está na frente! / Tudo igual! / Buscou o empate! / Saiu na frente! / O goleiro buscou! / Voou e pegou. / Que reflexo! / Tremeram na hora! / Sentiram a pressão.
+Voz `ZgmYvdcrNoefQ4HErYZN` (Felipe Leão), modelo `eleven_v4`, uma geração por lote, um lote de cada vez: o plano gratuito recusa vários juntos. Mande cada bloco como está, com uma linha em branco entre as frases. Guarde o mp3 aqui com o nome do lote e um `.json` com `[segundo em que a frase começa, "frase como está em src/narra.js"]` (os seis primeiros do lote gols são `#gol #gol2 #golaco #gaveta #defendeu #campeao`). Só troque os antigos (`gol1`, `gol2`, `defesa1`) e publique quando todos estiverem prontos, para não misturar os dois tons. Depois: `node voz/monta.mjs`.
 
-**erros:** `[dramatically]` Nas mãos do goleiro. / Essa foi fácil para o goleiro. / A barreira fez o serviço. / Parou na barreira. / Caprichosa! / Faltou um dedo. / O poste salvou. / Passou raspando! / Por muito pouco! / Por um triz! / Essa foi parar na arquibancada. / Subiu demais. / Faltou direção. / Quis tirar demais do goleiro. / O travessão sentiu o vento. / Não deu para chegar. / Bateram bem essa. / Indefensável. / O craque não perdoa. / Não deu desta vez. / Acabou para você. / Eles passaram na frente. / Eles buscaram o empate.
+## gols
+```
+[excited] [shouting] GOOOOOOOL!
+É GOOOOOOOL!
+Que GOLAAAAÇO!
+Na GAVEEEETA!
+DEFENDEEEEU!
+É CAMPEÃÃÃO!
+[breathless] [shouting] Onde a CORUJA dorme!
+No ÂNGULO, sem CHANCE!
+O goleiro SÓ olhou!
+[excited] [shouting] Teve CORAGEM!
+Que CATEGORIA!
+A bola caiu de REPENTE!
+DANÇOU no ar e ENTROU!
+[breathless] [shouting] A barreira PULOU e a bola PASSOU!
+BEIJOU a trave e ENTROU!
+Que curva foi ESSA!
+Fez a volta e MORREU na rede!
+[excited] [shouting] Lá do MEIO da RUA!
+Que DISTÂNCIA!
+Um FOGUETE!
+Nem deu para VER!
+BOLA na REDE!
+Bateu com VONTADE!
+É FESTA na arquibancada!
+```
 
-**tensao:** `[excited]` Se fizer, acabou! / Um gol e a vitória é sua. / A torcida já está de pé. / `[dramatically]` Não pode errar agora. / Se errar, acabou. / Silêncio no estádio. / Uma defesa e a vitória é sua. / Só uma defesa salva. / Precisa pegar essa. / Mais um e é a sua melhor marca. / Esta vale recorde! / Última cobrança. / Esta é a saideira. / Só falta uma para fechar. / Mais uma e o desafio é seu. / A torcida está impaciente. / Está devendo um gol. / Respira e capriche nesta.
+## lances
+```
+[excited] [shouting] Subiu mais que TODO MUNDO!
+TESTADA firme, sem DEFESA!
+PAROU no ar!
+Jogada de TREINO!
+A barreira ficou OLHANDO!
+ENGANOU todo mundo!
+[breathless] [shouting] Que barulho BONITO!
+Bem no TRAVESSÃO!
+BALANÇOU a trave TODA!
+Em CHEIO! Nem ELE acredita!
+No MEIO do travessão!
+[excited] [shouting] Achou a ALTURA!
+Está CALIBRADO hoje!
+Pode dar AULA disso!
+[dramatically] Soltou no alto DEMAIS!
+Espere a mira descer!
+Entrou, mas aqui NÃO vale!
+Solte com a mira mais ALTA!
+Essa foi LONGE!
+Respire e tente de NOVO!
+```
 
-**antes:** `[excited]` Olha quem vai bater: é o craque deles. / Esse não costuma errar. / Falta! A barreira ajuda, mas a bola faz curva. / De falta agora. Olho na bola. / Morte súbita! Quem piscar, perde. / Agora é um de cada vez. / De longe! Tem que pegar em cheio. / Daqui, só com um chutaço. / Estádio cheio contra você. / Casa do adversário. Cale essa torcida! / Bola na marca. Começou! / Pé quente hoje! / Ninguém segura. / O goleiro já nem dorme. / Gramado molhado, a bola corre mais. / O vento empurra para a direita. / O vento empurra para a esquerda.
+## defesas
+```
+[excited] [shouting] CRESCEU na hora certa!
+FECHOU o gol!
+Leu TUDO!
+Hoje não passa NADA!
+[breathless] [shouting] Buscou RENTE à grama!
+No CANTINHO, e ele CHEGOU!
+RASPOU o chão e PEGOU!
+VOOU para tirar do ÂNGULO!
+Que PONTE!
+[excited] [shouting] Segurou um FOGUETE!
+Bola a mais de CEM, e ele PEGOU!
+O craque saiu de cabeça BAIXA!
+Nem o CRAQUE passa!
+[breathless] [shouting] Ainda está VIVO!
+Salvou na hora H!
+Na ÚLTIMA vida, e PEGOU!
+Por um FIO, mas CONTINUA!
+Na ÚLTIMA vida, e ENTROU!
+Aguentou a PRESSÃO!
+Sangue FRIO! Continua VIVO!
+```
 
-**travessao:** `[excited]` Achou a altura! / Está calibrado hoje. / Pode dar aula disso. / Soltou no alto demais. / Espere a mira descer. / Entrou, mas aqui não vale. / Solte com a mira mais alta. / Essa foi longe. / Respire e tente de novo.
+## viradas
+```
+[excited] [shouting] PEGOU, GANHOU!
+PEGOU e ACABOU!
+A defesa da VITÓRIA!
+ACABOU! A vitória é SUA!
+FIM de papo! Você VENCEU!
+[breathless] [shouting] VIROU! Que DISPUTA!
+Estava perdendo, agora está na FRENTE!
+Tudo IGUAL!
+BUSCOU o empate!
+SAIU na frente!
+[excited] [shouting] O goleiro BUSCOU!
+VOOU e PEGOU!
+Que REFLEXO!
+TREMERAM na hora!
+Sentiram a PRESSÃO!
+```
 
-**conta:** `[excited]` Três, Cinco, Seis, Sete, Oito, Nove e Dez gols seguidos! / os mesmos números com defesas seguidas! / de Três a Dez seguidas no travessão!
+## erros
+```
+[excited] [shouting] Passou RASPANDO!
+Por muito POUCO!
+Por um TRIZ!
+CAPRICHOSA!
+Faltou um DEDO!
+O poste SALVOU!
+O travessão sentiu o VENTO!
+Essa foi parar na ARQUIBANCADA!
+Subiu DEMAIS!
+[dramatically] [shouting] Faltou DIREÇÃO!
+Quis tirar DEMAIS do goleiro!
+Nas MÃOS do goleiro!
+Essa foi FÁCIL para o goleiro!
+A barreira fez o SERVIÇO!
+PAROU na barreira!
+Não deu para CHEGAR!
+Bateram BEM essa!
+INDEFENSÁVEL!
+O craque NÃO perdoa!
+[dramatically] Não deu desta vez!
+Acabou para você!
+Eles passaram na FRENTE!
+Eles BUSCARAM o empate!
+```
+
+## tensao
+```
+[excited] [shouting] Se fizer, ACABOU!
+Um GOL e a vitória é SUA!
+A torcida já está de PÉ!
+Uma DEFESA e a vitória é SUA!
+[nervous] [dramatically] Não pode errar AGORA!
+Se errar, ACABOU!
+SILÊNCIO no estádio...
+SÓ uma defesa salva!
+PRECISA pegar essa!
+[excited] [shouting] Mais um e é a sua MELHOR marca!
+Esta vale RECORDE!
+ÚLTIMA cobrança!
+Esta é a SAIDEIRA!
+SÓ falta uma para fechar!
+Mais UMA e o desafio é SEU!
+[dramatically] A torcida está IMPACIENTE!
+Está DEVENDO um gol!
+RESPIRA e capriche nesta!
+```
+
+## antes
+```
+[excited] [shouting] Olha QUEM vai bater: é o CRAQUE deles!
+Esse NÃO costuma errar!
+FALTA! A barreira ajuda, mas a bola faz CURVA!
+De FALTA agora! OLHO na bola!
+MORTE SÚBITA! Quem piscar, PERDE!
+Agora é UM de cada vez!
+De LONGE! Tem que pegar em CHEIO!
+Daqui, só com um CHUTAÇO!
+[breathless] [shouting] Estádio CHEIO contra você!
+Casa do adversário! CALE essa torcida!
+Bola na MARCA! COMEÇOU!
+Pé QUENTE hoje!
+NINGUÉM segura!
+O goleiro já NEM dorme!
+[excited] Gramado MOLHADO, a bola corre MAIS!
+O vento empurra para a DIREITA!
+O vento empurra para a ESQUERDA!
+```
+
+## conta
+```
+[excited] [shouting] TRÊS gols seguidos!
+CINCO gols seguidos!
+SEIS gols seguidos!
+SETE gols seguidos!
+OITO gols seguidos!
+NOVE gols seguidos!
+DEZ gols seguidos!
+[breathless] [shouting] TRÊS defesas seguidas!
+CINCO defesas seguidas!
+SEIS defesas seguidas!
+SETE defesas seguidas!
+OITO defesas seguidas!
+NOVE defesas seguidas!
+DEZ defesas seguidas!
+[excited] [shouting] TRÊS seguidas no travessão!
+QUATRO seguidas no travessão!
+CINCO seguidas no travessão!
+SEIS seguidas no travessão!
+SETE seguidas no travessão!
+OITO seguidas no travessão!
+NOVE seguidas no travessão!
+DEZ seguidas no travessão!
+```
