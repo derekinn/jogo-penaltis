@@ -1,0 +1,66 @@
+# Na gaveta: resumo para quem continuar
+
+Jogo 3D de pênaltis e faltas em um único HTML, feito com Three.js e esbuild. No ar em https://golnagaveta.vercel.app. O `README.md` explica cada modo em detalhe: leia a seção do que for mexer antes de começar.
+
+## Com quem e como falar
+
+- Responda em português do Brasil. Todo texto do jogo também é em pt-BR.
+- Quem pede joga num **iPhone 14 Pro** (393x852, tela de 120 Hz liberada no Safari), pelo site ou pelo ícone na tela inicial, quase sempre com o celular em pé. Não vê o código: explique em linguagem comum e diga o que testar.
+- Seja franco sobre o que foi medido e o que é suposição. O fps de verdade só aparece no iPhone; aqui o Chromium desenha por software.
+
+## Decisões que valem sempre
+
+- Uso pessoal, sem fins comerciais, mas o site é aberto. Nomes, siglas, cores e desenho das camisas são reais; **escudos oficiais e marcas de patrocinador não entram**. Os escudos são desenhados no estilo do jogo (`src/escudo.js`).
+- Meta de desempenho: no mínimo 60 fps no modo Alto e, se der, 120. **O jogo não pode ficar mais feio para isso.** Compare imagens de antes e depois.
+- Amigos e conta usam apelido e senha opcional, sem e-mail. Para levar o progresso a outro aparelho, a conta é obrigatória.
+- O banco só aceita níveis de 0 a 3 no desafio entre amigos. O Lendário (4) fica fora dele.
+- Dentro da área é pênalti, sem barreira. Fora dela é falta.
+
+## Trabalhar no código
+
+```
+git pull                  # pode haver mais de uma conversa mexendo no jogo
+npm ci
+node build.mjs            # gera na-gaveta.html, usado pelos testes
+node build.mjs site       # gera dist/, igual ao que o Vercel monta
+```
+
+- `na-gaveta.html` e `dist/` são gerados e não entram no git. Não monte de novo enquanto um teste roda.
+- Todo commit na `main` vai sozinho para o site em cerca de um minuto. Confira com `curl -s https://golnagaveta.vercel.app/ | cmp - dist/index.html`. Outras branches geram prévia.
+- Estilo: linhas densas, comentários em português que contam o porquê.
+- Símbolo novo do three precisa ser exportado em `src/three-lib.js`; sem isso ele chega como `undefined`, sem erro na montagem.
+- Telas ficam em arquivos `*-tela.js` e entram em `UI.prototype` por `Object.assign`, no fim de `src/ui.js`. Botões chamam métodos por `data-act` e `data-v`. O motor (`src/game.js`) recebe os outros módulos do mesmo jeito.
+- O endereço com `#debug` expõe `game`, `ui`, `store` e outros no console.
+
+## Testes
+
+- Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`.
+- Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
+- Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
+- Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
+
+## Banco
+
+- Supabase, projeto `na-gaveta`. No código só pode aparecer a chave pública. **Chave secreta nunca vai para o código, para o git nem para a conversa.**
+- Toda mudança vira um arquivo em `supabase/migrations/`. O jogo fala só com funções, nunca com as tabelas.
+
+## Desempenho: o que já se sabe
+
+Medido no iPhone com Ajustes > Avançado > Testar desempenho:
+
+- O aparelho tem dois ritmos. Depois de um tempo no máximo, tudo fica cerca de 2 vezes mais lento, até o Médio. Teste curto engana.
+- Antes: Alto em 34 a 40 fps. Depois de diminuir a imagem de verdade e descartar grama e torcida fora da tela: 85 a 118 na maior parte do tempo.
+- A grama alta é o que mais pesa: sem as folhas, 120 cravado. Som, botões e lógica do jogo não pesam.
+- Segurar em 60 fez o aparelho cair para 40, provavelmente por reduzir demais a própria velocidade. Por isso o freio de `src/ritmo.js` só entra abaixo de 72.
+- Usar só um pedaço da imagem cheia não alivia o iPhone: é preciso criar uma imagem menor (`nitidez` em `src/game.js`).
+- A cena tem de ser desenhada num passe só (`src/saida.js`), sem trocar de alvo no meio.
+
+## Onde paramos (28/12/2026)
+
+- A última atualização trouxe os ajustes avançados (`src/avancado.js`), a cor da grama calculada uma vez só e a detecção da tela de 120. **Falta o resultado no iPhone**, principalmente a linha "Alto como no jogo" do teste.
+- Outra conversa acrescentou no mesmo dia o botão Jogar com todos os modos, o tutorial, o nível Lendário, prêmios de sequência, preços menores e a recuperação da tela branca no computador (`src/queda.js`).
+- Se ainda oscilar, o próximo passo é aliviar mais a grama e, depois, a torcida no modo goleiro.
+- Ideias oferecidas e ainda não pedidas: copa da turma, dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, figurinha para compartilhar, narração com voz, mais clima e avisos no celular. Não comece nenhuma sem pedido.
+
+Mantenha esta última parte em dia ao terminar um trabalho.

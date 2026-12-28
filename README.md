@@ -220,7 +220,8 @@ Gravando, o jogo inteiro anda a 30 quadros por segundo em passos iguais (`Gravad
 ## Desempenho
 
 - A torcida tem três moldes, conforme a distância (`person` em `src/world.js`). Eram a maior parte dos triângulos da cena.
-- `adapt` (`src/game.js`) baixa a nitidez em passos pequenos quando o jogo sai dos 60 quadros por segundo e devolve quando sobra folga. Se o aparelho está preso em 30 (pouca energia), a nitidez volta e não muda mais.
+- `adapt` (`src/ritmo.js`) baixa a nitidez em passos pequenos quando o jogo perde velocidade e devolve quando sobra folga. A meta é 120 quadros por segundo em tela rápida e 60 nas outras. Se o aparelho está preso em 30 (pouca energia), a nitidez volta e não muda mais.
+- Ajustes > Avançado (`src/avancado.js`) muda grama, torcida, sombras, nitidez, bordas e brilho por cima do modo escolhido. Lá também fica o teste de desempenho (`src/medir.js`).
 - `resize` só troca o tamanho dos alvos; montar os passes de novo recompila os shaders e trava um quadro. `aquece` compila o que está escondido antes de o jogo começar.
 - `node test/fps.mjs` confere o peso por quadro e simula aparelhos folgados, no limite, quentes e em pouca energia. Quadros por segundo de verdade só medindo no celular.
 
