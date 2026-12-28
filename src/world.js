@@ -154,7 +154,7 @@ export class World {
     const g = new THREE.Mesh(new THREE.PlaneGeometry(260, 300), this.gMat); g.rotation.x = -Math.PI / 2; g.position.set(0, 0, 52.5); g.receiveShadow = true; this.root.add(g); this.ground = g;
   }
   setBlades(n) {
-    if (this.blades) { this.blades.removeFromParent(); this.blades.geometry.dispose(); this.blades.material.dispose(); this.blades = null; }
+    if (this.blades) { this.blades.removeFromParent(); for (const c of this.canteiros) { c.cheia.dispose(); c.fina.dispose(); } this.canteiros[0]?.m.material.dispose(); this.blades = null; } this.canteiros = [];
     if (!n) return;
     const g = new THREE.BufferGeometry(), w = 0.0065;
     g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, w * 0.6, 0.6, 0, -w * 0.6, 0.6, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(5).fill([0, 1, 0]).flat(), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
@@ -211,10 +211,17 @@ export class World {
         #include <fog_fragment>
         }`;
     };
-    const ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; ig.attributes = { ...g.attributes }; const a = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { const t = Math.pow(Math.random(), 0.75); a[i * 4] = (Math.random() * 2 - 1) * (1.3 + 3.2 * (1 - t) + 0.6); a[i * 4 + 1] = 5.2 - t * 8.2; a[i * 4 + 2] = Math.random(); a[i * 4 + 3] = Math.random(); }
-    ig.setAttribute('aB', new THREE.InstancedBufferAttribute(a, 4)); ig.instanceCount = n;
-    this.blades = new THREE.Mesh(ig, m); ig.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6.8); this.gramaOnde(); this.blades.receiveShadow = true; this.root.add(this.blades);
+    // Em canteiros de uns 2 metros: a câmera descarta os que não vê (numa falta com o celular em pé, metade das folhas ficava fora da tela e era calculada à toa).
+    // Longe da câmera a folha tem poucos pontos de largura: vira um triângulo só, com a mesma área
+    const longe = new THREE.Float32BufferAttribute([-w * 1.2, 0, 0, w * 1.2, 0, 0, 0, 1, 0], 3), L = {}, F = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { const t = Math.pow(Math.random(), 0.75), x = (Math.random() * 2 - 1) * (1.3 + 3.2 * (1 - t) + 0.6), z = 5.2 - t * 8.2, u = Math.random(), v = Math.random(); (L[Math.floor(x / 2.6 + 0.5) + '_' + Math.floor(z / 2.05)] ||= []).push(x, z, u, v); }
+    this.blades = new THREE.Group(); for (const l of Object.values(L)) {
+      const a = Float32Array.from(l), at = new THREE.InstancedBufferAttribute(a, 4), faz = (at2, ix) => { const ig = new THREE.InstancedBufferGeometry(); ig.index = ix; ig.attributes = { ...at2, aB: at }; ig.instanceCount = a.length / 4; ig.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0); return ig; }, cx = [1e9, -1e9, 1e9, -1e9];
+      for (let i = 0; i < a.length; i += 4) { cx[0] = Math.min(cx[0], a[i]); cx[1] = Math.max(cx[1], a[i]); cx[2] = Math.min(cx[2], a[i + 1]); cx[3] = Math.max(cx[3], a[i + 1]); }
+      const cheia = faz(g.attributes, g.index), fina = faz({ position: longe, normal: new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3) }, new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)), b = new THREE.Mesh(cheia, m); fina.boundingSphere = cheia.boundingSphere; cheia.boundingSphere.radius = Math.hypot(cx[1] - cx[0], cx[3] - cx[2]) / 2 + 0.08;
+      b.receiveShadow = true; this.blades.add(b); this.canteiros.push({ m: b, cheia, fina, n: a.length / 4, o: F.clone().set((cx[0] + cx[1]) / 2, 0, (cx[2] + cx[3]) / 2) });
+    }
+    this.gramaOnde(); this.root.add(this.blades);
   }
   buildGoal() {
     const G = (this.goal = new THREE.Group()), wm = new THREE.MeshStandardMaterial({ color: '#f7f8f6', roughness: 0.32, envMapIntensity: 0.8 }), gm = new THREE.MeshStandardMaterial({ color: '#cfd5da', roughness: 0.5, metalness: 0.3 });
@@ -325,7 +332,8 @@ export class World {
     S.add(new THREE.Mesh(pg, m)); m.addEventListener('dispose', () => t.dispose());
   }
   // cada setor troca de molde conforme a distância do seu torcedor mais perto
-  deLonge(cam) { for (const [im, g, lg, bx] of this.setores || []) { const d = bx.distanceToPoint(cam.position) / Math.tan(cam.fov * Math.PI / 360); im.geometry = d > (im.geometry === lg ? 70 : 78) ? lg : g; } }
+  deLonge(cam) { const zoom = Math.tan(cam.fov * Math.PI / 360) / 0.38; for (const c of this.canteiros || []) { const s = c.cheia.boundingSphere, d = (s.center.distanceTo(cam.position) - s.radius) * zoom; c.m.geometry = d > (c.m.geometry === c.fina ? 5.2 : 5.8) ? c.fina : c.cheia; }
+    for (const [im, g, lg, bx] of this.setores || []) { const d = bx.distanceToPoint(cam.position) / Math.tan(cam.fov * Math.PI / 360); im.geometry = d > (im.geometry === lg ? 70 : 78) ? lg : g; } }
   buildCrowd(S, seats, cfg, q, colors, r) {
     // Torcedor em três moldes: 2 = primeiras filas atrás do gol, vistas de perto; 1 = resto do fundo; 0 = lados e fundo oposto, onde cada um ocupa poucos pixels.
     // São milhares por quadro: era a parte mais pesada do desenho no celular
@@ -365,7 +373,7 @@ export class World {
           transformed.y+=on*abs(sin(ph*.5))*.22;transformed.x+=sin(uT*1.1+aS*30.)*.015*transformed.y+on*sin(ph*.25)*.05;`);
     };
     // um bloco por setor: a câmera descarta os que estão fora de vista
-    const sec = {}, perto = cfg.front + cfg.rise * 5, meio = cfg.front + cfg.rise * 15; M.forEach((m, i) => { const x = m.elements[12], z = m.elements[14]; (sec[z < 6 ? (x < -14 ? 'fe' : x > 14 ? 'fd' : 'f') + (m.elements[13] < perto ? 2 : m.elements[13] < meio ? 1 : 0) : z > 100 ? 'o' + (x > 0) : (x < 0 ? 'e' : 'd') + (z / 25 | 0)] ||= []).push(i); });
+    const sec = {}, perto = cfg.front + cfg.rise * 5, meio = cfg.front + cfg.rise * 15; M.forEach((m, i) => { const x = m.elements[12], z = m.elements[14]; (sec[z < 6 ? 'f' + Math.round(x / 9) + '_' + (m.elements[13] < perto ? 2 : m.elements[13] < meio ? 1 : 0) : z > 100 ? 'o' + (x > 0) : (x < 0 ? 'e' : 'd') + (z / 25 | 0)] ||= []).push(i); });
     for (const [k, L] of Object.entries(sec)) {
       const g = person(k[0] !== 'f' ? 0 : Math.min(+k.at(-1), q.crowd > 0.5 ? 2 : 1)), im = new THREE.InstancedMesh(g, mat, L.length), col = new Float32Array(L.length * 3); g.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from(L, (i) => Sd[i]), 1));
       L.forEach((i, j) => { im.setMatrixAt(j, M[i]); col.set([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]], j * 3); }); im.instanceColor = new THREE.InstancedBufferAttribute(col, 3); im.computeBoundingSphere(); im.boundingSphere.radius += 1; S.add(im);
@@ -459,7 +467,7 @@ export class World {
   }
   setShadow(size) { const s = this.sun.shadow; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; s.bias = -0.0009; s.normalBias = 0.034; s.radius = size > 1100 ? 1.8 : 1.3; }
   pontos(e) { this.uPt.value = e; if (this.glowMat) this.glowMat.size = (this.brilhoP || 11) * e; }   // pontos de luz acompanham a escala do desenho
-  gramaOnde() { this.blades?.geometry.boundingSphere.center.set(this.center.x, 0, this.center.z + 1.1); }
+  gramaOnde() { for (const c of this.canteiros || []) c.cheia.boundingSphere.center.copy(this.center).add(c.o); }
   // Centraliza sombra e grama detalhada na região da jogada
   focus(ball) {
     this.center.set(ball.x, 0, ball.z); this.gramaOnde(); const c = this.sun.shadow.camera, mid = ball.z * 0.5, ext = Math.max(9, ball.z * 0.62 + 3.5), T = this.sun.target.position.set(ball.x * 0.4, 0, mid);

@@ -6,23 +6,23 @@ const novo = () => ({ n: 0, t: 0, r: 0, rel: 0 });
 export const ritmo = {
   zeraRitmo() { this.fps = { ...novo(), ult: this.fps?.ult, hist: this.fps?.hist, h: this.fps?.h }; },
   // limite de 60: escolhido nos ajustes ou posto pelo freio de calor
-  limite() { return !!store.s.set.teto || (this.fps.freio > 0 && ['auto', 'high'].includes(store.s.set.quality)); },
+  limite() { return !!store.s.set.teto || (this.fps.freio > 0 && ['auto', 'high'].includes(this.forca || store.s.set.quality)); },
   // de quanto em quanto tempo a tela pede um quadro, durante o jogo: vai para o teste de desempenho. Faixas: até 10, 14, 20, 28 ms e mais
   ritmoTela(ms) { if (ms > 400 || this.paused || this.phase === 'menu') return; const r = (this.telaR ||= [0, 0, 0, 0, 0]); r[ms < 10 ? 0 : ms < 14 ? 1 : ms < 20 ? 2 : ms < 28 ? 3 : 4]++; if (r[0] + r[1] + r[2] + r[3] + r[4] > 1500) for (let i = 0; i < 5; i++) r[i] /= 2; },
   adapt(dt) {
     // em "Alto" escolhido à mão nenhum detalhe some: só a nitidez cede
-    const Q = store.s.set.quality, alto = Q === 'high'; if ((Q !== 'auto' && !alto) || document.hidden || this.grava || this.paused || (this.jan && this.jan.v != null)) return; const f = this.fps;
+    const Q = this.forca || store.s.set.quality, alto = Q === 'high'; if ((Q !== 'auto' && !alto) || document.hidden || this.grava || this.paused || (this.jan && this.jan.v != null)) return; const f = this.fps;
     if (dt > 0.4) return; f.rel = (f.rel || 0) + dt; if (f.freio > 0) f.freio -= dt; if (f.sonda) return this.sondou(dt);
     f.t += dt; if (dt < 0.0108) f.r = (f.r || 0) + 1; if (++f.n < 45) return; const fps = (f.ult = f.n / f.t), r = f.r; const h = (f.h ||= [0, 0]); h[0] += f.t; h[1] += f.n; if (h[0] > 10) { (f.hist ||= []).push([Math.round(h[1] / h[0]), Math.round(this.pr * 100), f.freio > 0 ? 1 : 0]); if (f.hist.length > 24) f.hist.shift(); f.h = [0, 0]; }   // diário para o teste de desempenho: a média de cada 10 segundos
     f.n = f.t = f.r = 0; if (f.pula-- > 0) return;   // o trecho logo depois de uma troca de qualidade não conta
     const livre = !this.limite(); if (r > 7 && livre) f.tela = 120;   // quadros tão curtos só existem em tela rápida
-    const rapida = f.tela === 120 && livre, meta = rapida ? 104 : 57, piso = rapida ? 0.85 : alto ? 0.65 : 0.55;
+    const rapida = f.tela === 120 && livre, meta = rapida ? 104 : 57, piso = rapida && fps > 57 ? 0.85 : alto ? 0.65 : 0.55;
     if (f.teto) { if (fps > 40) f.teto = 0; else return; }   // pouca energia: o sistema só entrega 30
     // Correr atrás de 120 o tempo todo esquenta o aparelho, e quente ele corta a própria velocidade até menos de 60.
     // Se nem cedendo um pouco de nitidez os 120 se sustentam, segura em 60 por um tempo e tenta de novo depois; cada tentativa frustrada dobra a espera
     // o freio existe para o jogo ficar liso em 60. Se com ele o jogo anda pior do que andava solto, ele está atrapalhando: solta e não tenta mais
     if (f.freio > 0 && fps < 53 && f.solto && f.solto > fps * 1.15) { if ((f.pior = (f.pior || 0) + 1) >= 4) { f.freio = f.pior = 0; f.semFreio = 1; return; } } else f.pior = 0;
-    if (rapida && !f.semFreio && fps < 100 && this.pr <= 0.86) { if ((f.sofre = (f.sofre || 0) + 1) >= 4) { f.solto = fps; f.freio = 60 * 2 ** Math.min(3, f.freou || 0); f.freou = (f.freou || 0) + 1; f.sofre = f.bom = f.subiu = 0; } return; }
+    if (rapida && !f.semFreio && fps < 100 && this.pr <= 0.86) { if ((f.sofre = (f.sofre || 0) + 1) >= 4) { f.solto = fps; f.freio = 60 * 2 ** Math.min(3, f.freou || 0); f.freou = (f.freou || 0) + 1; f.sofre = f.bom = f.subiu = 0; return; } if (fps > 57 || f.freio > 0) return; }
     if (fps >= meta) f.desce = 0;
     if (rapida && fps >= 100) { f.sofre = 0; if ((f.firme = (f.firme || 0) + 1) > 100) f.freou = 0; } else f.firme = 0;
     const antes = f.antes; f.antes = 0; if (antes) f.nada = fps < antes * 1.05 ? (f.nada || 0) + 1 : 0;

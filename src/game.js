@@ -70,16 +70,17 @@ export class Game {
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
   gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.eu?.h.dress(this.myLook(this.hosp || undefined), this.myKit(this.hosp || undefined)); } this.gfx(); this.applyEnv(); this.resize(); }
-  // a tela continua do mesmo tamanho; muda quanto da imagem da cena é desenhado
-  nitidez(k = this.pr) { this.pr = k; const e = this.grava ? 1 : k; if (this.cena) this.cena.escala = e; this.fx.pts.material.uniforms.h.value = this.h * this.r.getPixelRatio() * e; this.world.pontos(e); }
+  // A tela continua do mesmo tamanho; muda o tamanho da imagem em que a cena é desenhada, e o acabamento amplia.
+  // Já foi "usar só um pedaço da imagem cheia", para não criar outra: no iPhone isso não rendia nada, porque a memória do quadro inteiro (quatro amostras por ponto) continuava indo e voltando.
+  // Criar outra custa um tropeço de alguns milésimos, só na troca. No último degrau a borda usa duas amostras em vez de quatro
+  nitidez(k = this.pr) { this.pr = k; const e = this.grava ? 1 : k, c = this.comp, pr = this.r.getPixelRatio() * e, s = this.tier === 'high' && e > 0.68 ? 4 : 2; if (c) { if (c.renderTarget1.samples !== s) for (const t of [c.renderTarget1, c.renderTarget2]) { t.samples = s; t.dispose(); } const W = Math.round(this.w * pr), H = Math.round(this.h * pr); c._pixelRatio = 1; if (c._width !== W || c._height !== H) c.setSize(W, H); this.cena.escala = e; } this.fx.pts.material.uniforms.h.value = this.h * this.r.getPixelRatio() * e; this.world.pontos(e); }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, base = Math.min(devicePixelRatio || 1, this.q.pr), pr = this.grava ? this.grava.nitidez(w, h, base) : base; this.w = w; this.h = h; this.pintou = 0; this.jan = null; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h;
     // muda só o tamanho enquanto a qualidade é a mesma: montar os passes de novo recompila os shaders e trava o quadro
-    if (this.comp && this.compT === this.tier) { this.comp.setPixelRatio(pr); this.comp.setSize(w, h); }
-    else {
+    if (!this.comp || this.compT !== this.tier) {
       this.compT = this.tier; for (const p of this.comp?.passes || []) p.dispose?.(); this.comp?.dispose(); this.bloom = null; const alto = this.tier === 'high';
-      const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: alto ? 4 : 2, resolveDepthBuffer: false }))); c.setPixelRatio(pr); c.setSize(w, h); c.addPass((this.cena = new Cena(this.scene, this.cam)));
-      if (this.q.bloom) { const b = (this.bloom = new Brilho(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); const f = b.setSize; b.setSize = function (x, y) { f.call(this, x / 2, y / 2); }; c.addPass(b.liga(this.cena)); }   // o brilho é um borrão: calculado num quarto do tamanho, dá na mesma
+      const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: alto ? 4 : 2, resolveDepthBuffer: false }))); c._pixelRatio = 1; c._width = 0; c.addPass((this.cena = new Cena(this.scene, this.cam)));
+      if (this.q.bloom) { const b = (this.bloom = new Brilho(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); const f = b.setSize; b.setSize = () => { const q = this.r.getPixelRatio() / 2; f.call(b, Math.round(this.w * q), Math.round(this.h * q)); }; c.addPass(b.liga(this.cena)); }   // o brilho é um borrão: calculado num quarto do tamanho da tela (e não da cena, senão ele cresceria quando a nitidez cai), dá na mesma
       c.addPass(new Acabamento(this.cena, this.bloom)); this.setBloom();
     }
     this.nitidez(); if (this.phase === 'aim') this.aimCam(true); this.ui.resized?.();
