@@ -62,8 +62,8 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - Outra conversa acrescentou no mesmo dia o botão Jogar com todos os modos, o tutorial, o nível Lendário, prêmios de sequência, preços menores e a recuperação da tela branca no computador (`src/queda.js`).
 - Goleiros com jeito próprio (`src/jeito.js`), ranking da semana (`src/ranking.js`) e eventos por tempo limitado (`src/eventos.js`) estão no ar desde 28/12/2026, com a migração do ranking já aplicada no banco. **Falta a opinião de quem joga** sobre a dificuldade dos eventos e dos pontos fracos. O nome no ranking não passa por moderação.
 - Se ainda oscilar, o próximo passo é aliviar mais a grama e, depois, a torcida no modo goleiro.
-- Álbum de figurinhas com troca entre amigos, copa da turma e avisos no celular estão prontos na branch `claude/jolly-mayer-f2ceud`. As três migrações de tabelas de 29/12/2026 já estão no banco de verdade. **Falta aprovação** para publicar a função `avisos`, aplicar `20261229150000_liga_o_envio.sql` (passos no README) e mandar para a `main`. A chegada do aviso no iPhone nunca foi testada: aqui a Apple é simulada.
-- Narração com voz: a voz escolhida é a do Felipe (ElevenLabs). Funciona na mesma branch com 49 das 153 frases e 6 gritos. Faltam os lotes de `voz/lotes.md`; o plano gratuito recusa vários ao mesmo tempo.
+- Álbum de figurinhas com troca entre amigos, copa da turma e avisos no celular estão no ar desde 28/12/2026, com as quatro migrações de 29/12/2026 e a função `avisos` já no banco de verdade. **Falta confirmar no iPhone** que o aviso chega: aqui a Apple é simulada.
+- Narração com voz: a voz escolhida é a do Felipe (ElevenLabs), aprovada com a amostra. Está no ar com 49 das 153 frases e 6 gritos; as outras aparecem só no texto. Faltam os lotes de `voz/lotes.md`, já aprovados; o plano gratuito recusa vários ao mesmo tempo.
 - Ideias oferecidas e ainda não pedidas: dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.
