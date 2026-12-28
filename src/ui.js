@@ -38,6 +38,7 @@ import { telaDefesas } from './defesas-tela.js';
 import { telaEvolucao } from './evolucao-tela.js';
 import { telaCarreira } from './carreira-tela.js';
 import { telaMedir } from './medir-tela.js';
+import { telaAvancado, mexeu } from './avancado.js';
 import { SEL, ABAS, clubePor, daDiv } from './clubes.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
@@ -71,7 +72,7 @@ export class UI {
     $('#mInfo').innerHTML = `<h2>Missões de hoje</h2>${this.missions()}<button class="sm1" data-act="missoes">${this.semResumo()}</button>`; $('#misAbre').innerHTML = `${this.semResumo()}${n ? `<em>${n}</em>` : ''}`; $('#wball').innerHTML = `<image href="${ballThumb(store.has('ball', store.s.equip.ball) ? store.s.equip.ball : 'classica')}" x="-30" y="-30" width="60" height="60"/>`; this.nuvemCasa();
   }
   open(v) { this.stack.push(v); this.render(); }
-  back() { if (!$('#modal').hidden && this.mBack) return this.mBack(); if (this.ajP) return this.ajFecha(); if (this.edSes) return this.applyEdit(); this.revert(); this.stack.pop(); this.stack.length ? this.render() : this.home(); }
+  back() { if (!$('#modal').hidden && this.mBack) return this.mBack(); if (this.avAberto) return this.setScreen(); if (this.ajP) return this.ajFecha(); if (this.edSes) return this.applyEdit(); this.revert(); this.stack.pop(); this.stack.length ? this.render() : this.home(); }
   panel(title, body, { foot = '', tabs = '', full = false } = {}) {
     this.emFecha(); this.amp = false; const p = $('#panel'), y = this.lastT === title ? $('.pb', p)?.scrollTop : 0; p.className = full ? 'full' : ''; p.innerHTML = `<header class="ph">${BACK}<h2>${title}</h2></header>${tabs}<div class="pb">${body}</div>${foot ? `<footer class="pf">${foot}</footer>` : ''}`; if (p.hidden) p.hidden = false; $('#menu').classList.add('off'); this.panelOpen = !full; if (y) $('.pb', p).scrollTop = y; this.lastT = title; this.wallet(); $('#wallet').hidden = !!this.ajP || (full && innerWidth < 1100);
   }
@@ -280,11 +281,11 @@ export class UI {
 
   // ───── ajustes ─────
   setScreen() {
-    if (!this.g.ses) this.g.menu('stadium'); const s = store.s.set, R = (k, t) => `<div class="row"><label for="v_${k}">${t}</label><input id="v_${k}" type="range" min="0" max="1" step="0.05" value="${s[k]}"><output>${Math.round(s[k] * 100)}%</output></div>`;
+    this.avAberto = false; if (!this.g.ses) this.g.menu('stadium'); const s = store.s.set, R = (k, t) => `<div class="row"><label for="v_${k}">${t}</label><input id="v_${k}" type="range" min="0" max="1" step="0.05" value="${s[k]}"><output>${Math.round(s[k] * 100)}%</output></div>`;
     this.panel('Ajustes', `<div><h3>Som</h3><div class="row"><span>Silenciar tudo</span>${this.sw('tMute', s.mute)}</div>${R('master', 'Volume geral')}${R('sfx', 'Efeitos')}${R('crowd', 'Torcida')}<div class="row"><span>Música</span>${this.sw('tMusic', s.musicOn)}</div>${R('music', 'Volume da música')}${navigator.audioSession ? `<div class="row"><span>Som com o iPhone no silencioso</span>${this.sw('tSilent', s.silent)}</div><p class="sub" style="margin:0">Ligado, o jogo toca mesmo com o aparelho no silencioso, mas pausa a música de outros aplicativos.</p>` : ''}<button class="btn alt" data-act="testa">Testar som e vibração</button></div>
       <div><h3>Linha de mira</h3>${this.seg('setAssist', s.assist, [['full', 'Completa'], ['part', 'Parcial'], ['min', 'Mínima']])}<p class="sub" style="margin:8px 0 0">Mira parcial rende 15% mais pontos. Mínima, 30%.</p></div>
       <div><h3>Replay automático</h3>${this.seg('setReplay', s.replay, [['always', 'Sempre'], ['best', 'Só golaços'], ['never', 'Nunca']])}</div>
-      <div><h3>Gráficos</h3>${this.seg('setQ', s.quality, [['auto', 'Automático'], ['low', 'Leve'], ['med', 'Médio'], ['high', 'Alto']])}<h3 style="margin-top:14px">Movimento</h3>${this.seg('setTeto', s.teto, [[0, 'Máximo'], [60, '60 fixo']])}<p class="sub" style="margin:6px 0 0">60 fixo esquenta menos e deixa o ritmo mais constante. Máximo chega a 120 e, se o aparelho esquentar, segura em 60 até ele esfriar.</p><div class="row" style="margin-top:12px"><span>Mostrar quadros por segundo</span>${this.sw('tFps', s.fps)}</div>${this.g.aoVivo ? '' : '<button class="btn alt" data-act="medeTudo">Testar desempenho</button>'}</div>
+      <div><h3>Gráficos</h3>${this.seg('setQ', s.quality, [['auto', 'Automático'], ['low', 'Leve'], ['med', 'Médio'], ['high', 'Alto']])}<h3 style="margin-top:14px">Movimento</h3>${this.seg('setTeto', s.teto, [[0, 'Máximo'], [60, '60 fixo']])}<p class="sub" style="margin:6px 0 0">60 fixo esquenta menos e deixa o ritmo mais constante. Máximo chega a 120 e, se o aparelho esquentar, segura em 60 até ele esfriar.</p><button class="btn alt" data-act="avancado" style="margin-top:12px">Avançado</button>${mexeu() ? '<p class="sub" style="margin:6px 0 0">Alguns itens foram mudados por você.</p>' : ''}</div>
       <div class="row"><span>Tremor de câmera</span>${this.sw('tShake', s.shake)}</div><div class="row"><span>Narração em texto</span>${this.sw('tNarra', s.narra)}</div>${vibra.existe ? `<div class="row"><span>Vibração</span>${this.sw('tVib', s.vib)}</div>${ehIOS ? '<p class="sub" style="margin:0">Do iOS 26.5 em diante, o iPhone não deixa sites vibrarem.</p>' : ''}` : ''}
       ${this.g.ses ? '' : this.contaBloco()}
       ${instala.da() && !this.g.ses ? '<button class="btn blue" data-act="instalar">Colocar na tela inicial</button>' : ''}
@@ -294,9 +295,9 @@ export class UI {
   tMute() { const s = store.s.set; s.mute = !s.mute; setVol({ mute: s.mute }); store.save(); this.setScreen(); } tMusic() { const s = store.s.set; s.musicOn = !s.musicOn; music.set(s.musicOn); store.save(); this.setScreen(); } tShake() { const s = store.s.set; s.shake = !s.shake; store.save(); this.setScreen(); }
   tSilent() { const s = store.s.set; s.silent = !s.silent; setVol({ silent: s.silent }); store.save(); this.setScreen(); } tNarra() { const s = store.s.set; s.narra = !s.narra; store.save(); this.setScreen(); } tVib() { const s = store.s.set; vibra.ligada = s.vib = !s.vib; store.save(); this.setScreen(); vibra.faz('gol'); }
   testa() { sfx.kick(0.8); setTimeout(() => { sfx.net(20); sfx.cheer(0.8); }, 350); vibra.faz('gol'); if (store.s.set.mute) this.toasts([{ kind: 'info', t: 'O som está silenciado aqui em cima.' }]); }
-  tFps() { const s = store.s.set; s.fps = !s.fps; store.save(); this.setScreen(); }
+  tFps() { const s = store.s.set; s.fps = !s.fps; store.save(); this.avTela(); }
   setTeto(v) { store.s.set.teto = +v; store.save(); this.g.zeraRitmo(); this.setScreen(); }
-  setAssist(v) { store.s.set.assist = v; store.save(); this.setScreen(); } setReplay(v) { store.s.set.replay = v; store.save(); this.setScreen(); } setQ(v) { store.s.set.quality = v; store.save(); this.g.setTier(this.g.pickTier()); this.g.zeraRitmo(); this.setScreen(); }
+  setAssist(v) { store.s.set.assist = v; store.save(); this.setScreen(); } setReplay(v) { store.s.set.replay = v; store.save(); this.setScreen(); } setQ(v) { store.s.set.quality = v; store.s.set.av = {}; store.save(); this.g.setTier(this.g.pickTier()); this.g.zeraRitmo(); this.setScreen(); }
   full() { const d = document, e = d.documentElement; try { (d.fullscreenElement ? d.exitFullscreen() : e.requestFullscreen()).catch(() => this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }])); } catch { this.toasts([{ kind: 'info', t: 'Tela cheia não está liberada neste navegador.' }]); } }
   wipeSave() {
     const c = nuvem.d.codigo, { apelido: a, senha } = gente.d;
@@ -469,7 +470,7 @@ export class UI {
   // ───── teclado ─────
   key(e) {
     const g = this.g; if (!g) return; const typing = /INPUT/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range'; unlock();
-    if (e.key === 'Escape') { e.preventDefault(); if (typing) document.activeElement.blur(); else if (!$('#modal').hidden) this.mBack?.(); else if (this.ajP) this.ajFecha(); else if (g.ses && !this.edSes) this.pause(); else if (this.stack.length) { sfx.back(); this.back(); } return; } if (typing) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (typing) document.activeElement.blur(); else if (!$('#modal').hidden) this.mBack?.(); else if (this.avAberto) this.setScreen(); else if (this.ajP) this.ajFecha(); else if (g.ses && !this.edSes) this.pause(); else if (this.stack.length) { sfx.back(); this.back(); } return; } if (typing) return;
     const play = g.ses && !this.edSes && !this.ajP && $('#modal').hidden, k = e.key.toLowerCase(); if (g.em && $('#modal').hidden && k === ' ') { e.preventDefault(); if (!e.repeat) this.emToca(); return; }
     if (play) {
       if (/^[1-6]$/.test(k) && g.phase === 'aim') this.shot(SHOT_IDS[+k - 1]); if (k === 'r') this.replay(); if (k === 'f') this.foot(); if (k === 'c') g.resetView(); if (k === 't' && !$('#bToca').hidden) g.crToca(); const A = { ArrowLeft: [-0.09, 0], ArrowRight: [0.09, 0], ArrowUp: [0, 0.07], ArrowDown: [0, -0.07], '+': [0, 0, 0.9], '=': [0, 0, 0.9], '-': [0, 0, 1.11] }[e.key]; if (A && g.phase === 'aim') { e.preventDefault(); g.turn(...A, ...(A.length < 3 ? [1] : []), 8); } if (k === ' ' || k === 'enter') { if (g.phase === 'replay' && !document.activeElement?.closest('#rep')) { e.preventDefault(); g.endReplay(); } else if (g.phase === 'result' && g.t > 0.5) { e.preventDefault(); g.after(true); } }
@@ -480,4 +481,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir);
+Object.assign(UI.prototype, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir, telaAvancado);

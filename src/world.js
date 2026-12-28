@@ -7,9 +7,9 @@ import { netTex, boardTex, glowTex, screenTex, drawScreen, mix } from './tex.js'
 import { clamp, lerp, mulberry, damp } from './util.js';
 
 export const QUALITY = {
-  low: { crowd: 0.45, blades: 0, shadow: 1024, pr: 1, bloom: false, rain: 900 },
-  med: { crowd: 0.62, blades: 9000, shadow: 1536, pr: 1.4, bloom: true, rain: 2200 },
-  high: { crowd: 1, blades: 26000, shadow: 2048, pr: 2, bloom: true, rain: 3800 },
+  low: { crowd: 0.45, blades: 0, shadow: 1024, borda: 2, pr: 1, bloom: false, rain: 900 },
+  med: { crowd: 0.62, blades: 9000, shadow: 1536, borda: 2, pr: 1.4, bloom: true, rain: 2200 },
+  high: { crowd: 1, blades: 26000, shadow: 2048, borda: 4, pr: 2, bloom: true, rain: 3800 },
 };
 const STADIA = {
   vila: { rows: 15, dep: 0.78, rise: 0.44, front: 1.3, dens: 0.86, seatA: '#c9c1b0', seatB: '#b5ac99', wall: '#1f4fb8', towers: true, back: 'trees' },
@@ -30,6 +30,7 @@ const GRASS = {
 };
 
 // Funções GLSL compartilhadas entre o solo e as folhas de grama
+const cam0 = new THREE.Camera();
 const PITCH = /* glsl */`
 uniform vec3 uGA,uGB; uniform float uPat,uWet; uniform sampler2D uR; varying vec3 vWP;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -154,16 +155,15 @@ export class World {
     const g = new THREE.Mesh(new THREE.PlaneGeometry(260, 300), this.gMat); g.rotation.x = -Math.PI / 2; g.position.set(0, 0, 52.5); g.receiveShadow = true; this.root.add(g); this.ground = g;
   }
   setBlades(n) {
-    if (this.blades) { this.blades.removeFromParent(); for (const c of this.canteiros) { c.cheia.dispose(); c.fina.dispose(); } this.canteiros[0]?.m.material.dispose(); this.blades = null; } this.canteiros = [];
+    if (this.blades) { this.blades.removeFromParent(); for (const c of this.canteiros) { c.cheia.dispose(); c.fina.dispose(); } this.canteiros[0]?.m.material.dispose(); this.tintas.dispose(); this.pintor.geometry.dispose(); this.pintor.material.dispose(); this.blades = null; } this.canteiros = [];
     if (!n) return;
     const g = new THREE.BufferGeometry(), w = 0.0065;
     g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, w * 0.6, 0.6, 0, -w * 0.6, 0.6, 0, 0, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(5).fill([0, 1, 0]).flat(), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
     // Cada folha ocupa poucos pontos na tela, então a luz dela (sol, sombra, céu) é calculada só nas pontas, e não em cada ponto: era a parte mais cara do quadro
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, envMapIntensity: 0.4 }), U = this.U, uT = this.uT; this.uC = { value: this.center };
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, U, { uT, uC: this.uC });
+      Object.assign(s.uniforms, { uT, uC: this.uC, uTinta: { value: this.tintas.texture } });
       s.vertexShader = `#include <common>
-        ${PITCH}
         #include <fog_pars_vertex>
         uniform vec3 ambientLightColor;struct DirectionalLight{vec3 direction;vec3 color;};uniform DirectionalLight directionalLights[NUM_DIR_LIGHTS];
         #if NUM_HEMI_LIGHTS>0
@@ -176,7 +176,7 @@ export class World {
         #ifdef USE_ENVMAP
         uniform samplerCube envMap;uniform float envMapIntensity;uniform mat3 envMapRotation;
         #endif
-        uniform float uT;uniform vec3 uC;attribute vec4 aB;varying vec3 vCor;
+        uniform float uT;uniform vec3 uC;uniform sampler2D uTinta;attribute vec4 aB;attribute float aI;varying vec3 vCor;
         float sombra(vec3 p){
           #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
           vec4 q=directionalShadowMatrix[0]*vec4(p+vec3(0.,directionalLightShadows[0].shadowNormalBias,0.),1.);q.xyz/=q.w;q.z+=directionalLightShadows[0].shadowBias;vec2 e=1.2*directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize;
@@ -187,8 +187,8 @@ export class World {
         }
         void main(){
           vec3 o=uC+vec3(aB.x,0.,aB.y);float kD=smoothstep(.9,4.2,distance(cameraPosition,o)); /* colada na câmera, a folha solta viraria um triângulo enorme */ float hh=(.02+.026*fract(aB.z*7.3)*fract(aB.w*5.1))*kD;float an=aB.z*6.283;vec3 q=vec3(position.x*cos(an)*kD,position.y*hh,position.x*sin(an)*kD);
-          float bend=position.y*position.y;q.xz+=bend*(vec2(cos(aB.w*6.28),sin(aB.w*6.28))*.012+vec2(sin(uT*2.+o.x*2.+o.z),cos(uT*1.6+o.z*2.))*.004);vWP=o;vec3 P=o+q;vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
-          vec3 cor=pitch(o.xz,.012)*mix(vec3(.88,.95,.8),vec3(1.16,1.06,.82),h21(floor(o.xz*160.)))*(.5+.9*position.y);
+          float bend=position.y*position.y;q.xz+=bend*(vec2(cos(aB.w*6.28),sin(aB.w*6.28))*.012+vec2(sin(uT*2.+o.x*2.+o.z),cos(uT*1.6+o.z*2.))*.004);vec3 P=o+q;vec4 mvPosition=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*mvPosition;
+          vec3 cor=texelFetch(uTinta,ivec2(mod(aI,256.),floor(aI/256.)),0).rgb*(.5+.9*position.y);
           vec3 N=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),V=normalize(-mvPosition.xyz),luz=ambientLightColor,bri=vec3(0.);float nv=max(dot(N,V),.001);
           #if NUM_HEMI_LIGHTS>0
           luz+=hemisphereLights[0].skyColor;
@@ -213,14 +213,19 @@ export class World {
     };
     // Em canteiros de uns 2 metros: a câmera descarta os que não vê (numa falta com o celular em pé, metade das folhas ficava fora da tela e era calculada à toa).
     // Longe da câmera a folha tem poucos pontos de largura: vira um triângulo só, com a mesma área
-    const longe = new THREE.Float32BufferAttribute([-w * 1.2, 0, 0, w * 1.2, 0, 0, 0, 1, 0], 3), L = {}, F = new THREE.Vector3();
+    const longe = new THREE.Float32BufferAttribute([-w * 1.2, 0, 0, w * 1.2, 0, 0, 0, 1, 0], 3), L = {}, F = new THREE.Vector3(), todas = []; let ordem = 0;
+    this.tintas = new THREE.WebGLRenderTarget(256, Math.ceil(n / 256), { type: THREE.HalfFloatType, depthBuffer: false });
     for (let i = 0; i < n; i++) { const t = Math.pow(Math.random(), 0.75), x = (Math.random() * 2 - 1) * (1.3 + 3.2 * (1 - t) + 0.6), z = 5.2 - t * 8.2, u = Math.random(), v = Math.random(); (L[Math.floor(x / 2.6 + 0.5) + '_' + Math.floor(z / 2.05)] ||= []).push(x, z, u, v); }
     this.blades = new THREE.Group(); for (const l of Object.values(L)) {
-      const a = Float32Array.from(l), at = new THREE.InstancedBufferAttribute(a, 4), faz = (at2, ix) => { const ig = new THREE.InstancedBufferGeometry(); ig.index = ix; ig.attributes = { ...at2, aB: at }; ig.instanceCount = a.length / 4; ig.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0); return ig; }, cx = [1e9, -1e9, 1e9, -1e9];
+      const a = Float32Array.from(l), at = new THREE.InstancedBufferAttribute(a, 4), ai = new THREE.InstancedBufferAttribute(Float32Array.from({ length: a.length / 4 }, () => ordem++), 1), faz = (at2, ix) => { const ig = new THREE.InstancedBufferGeometry(); ig.index = ix; ig.attributes = { ...at2, aB: at, aI: ai }; ig.instanceCount = a.length / 4; ig.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0); return ig; }, cx = [1e9, -1e9, 1e9, -1e9]; todas.push(...l);
       for (let i = 0; i < a.length; i += 4) { cx[0] = Math.min(cx[0], a[i]); cx[1] = Math.max(cx[1], a[i]); cx[2] = Math.min(cx[2], a[i + 1]); cx[3] = Math.max(cx[3], a[i + 1]); }
       const cheia = faz(g.attributes, g.index), fina = faz({ position: longe, normal: new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3) }, new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)), b = new THREE.Mesh(cheia, m); fina.boundingSphere = cheia.boundingSphere; cheia.boundingSphere.radius = Math.hypot(cx[1] - cx[0], cx[3] - cx[2]) / 2 + 0.08;
       b.receiveShadow = true; this.blades.add(b); this.canteiros.push({ m: b, cheia, fina, n: a.length / 4, o: F.clone().set((cx[0] + cx[1]) / 2, 0, (cx[2] + cx[3]) / 2) });
     }
+    // A cor da folha (listras, desgaste, linha pintada, variação) sai de várias leituras e contas, e só muda quando a bola troca de lugar ou o gramado troca de cor.
+    // Então cada folha pinta a sua uma vez, num ponto de uma imagem pequena, e depois só lê dali
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => (i % 3 ? 0 : i / 3)), 3)); pg.setAttribute('aB', new THREE.Float32BufferAttribute(todas, 4));
+    this.pintor = new THREE.Points(pg, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, uC: this.uC, uH: { value: this.tintas.height } }, vertexShader: PITCH + 'uniform vec3 uC;uniform float uH;attribute vec4 aB;varying vec3 k;void main(){vec2 o=uC.xz+aB.xy;vWP=vec3(0.);k=pitch(o,.012)*mix(vec3(.88,.95,.8),vec3(1.16,1.06,.82),h21(floor(o*160.)));gl_PointSize=1.;gl_Position=vec4((vec2(mod(position.x,256.),floor(position.x/256.))+.5)/vec2(256.,uH)*2.-1.,0.,1.);}', fragmentShader: 'varying vec3 k;void main(){gl_FragColor=vec4(k,1.);}' })); this.pintor.frustumCulled = false; this.pintou = '';
     this.gramaOnde(); this.root.add(this.blades);
   }
   buildGoal() {
@@ -332,7 +337,11 @@ export class World {
     S.add(new THREE.Mesh(pg, m)); m.addEventListener('dispose', () => t.dispose());
   }
   // cada setor troca de molde conforme a distância do seu torcedor mais perto
-  deLonge(cam) { const zoom = Math.tan(cam.fov * Math.PI / 360) / 0.38; for (const c of this.canteiros || []) { const s = c.cheia.boundingSphere, d = (s.center.distanceTo(cam.position) - s.radius) * zoom; c.m.geometry = d > (c.m.geometry === c.fina ? 5.2 : 5.8) ? c.fina : c.cheia; }
+  pintaGrama() {
+    if (!this.blades) return; const U = this.U, c = [this.center.x, this.center.z, ...U.uGA.value.toArray(), ...U.uGB.value.toArray(), U.uPat.value].join(); if (c === this.pintou) return; this.pintou = c;
+    const r = this.renderer, a = r.getRenderTarget(), au = r.autoClear, sh = r.shadowMap.autoUpdate, nu = r.shadowMap.needsUpdate; r.shadowMap.autoUpdate = r.shadowMap.needsUpdate = false; r.autoClear = false; r.setRenderTarget(this.tintas); r.render(this.pintor, cam0); r.setRenderTarget(a); r.autoClear = au; r.shadowMap.autoUpdate = sh; r.shadowMap.needsUpdate = nu;
+  }
+  deLonge(cam) { this.pintaGrama(); const zoom = Math.tan(cam.fov * Math.PI / 360) / 0.38; for (const c of this.canteiros || []) { const s = c.cheia.boundingSphere, d = (s.center.distanceTo(cam.position) - s.radius) * zoom; c.m.geometry = d > (c.m.geometry === c.fina ? 5.2 : 5.8) ? c.fina : c.cheia; }
     for (const [im, g, lg, bx] of this.setores || []) { const d = bx.distanceToPoint(cam.position) / Math.tan(cam.fov * Math.PI / 360); im.geometry = d > (im.geometry === lg ? 70 : 78) ? lg : g; } }
   buildCrowd(S, seats, cfg, q, colors, r) {
     // Torcedor em três moldes: 2 = primeiras filas atrás do gol, vistas de perto; 1 = resto do fundo; 0 = lados e fundo oposto, onde cada um ocupa poucos pixels.
@@ -465,7 +474,7 @@ export class World {
     this.rainU = { uT: this.uT, uP: { value: new THREE.Vector3() } };
     this.rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.rainU, vertexShader: 'attribute float e;uniform float uT;uniform vec3 uP;varying float o;void main(){vec3 B=vec3(26.,13.,26.);vec3 p=position*B;p.y-=uT*(15.+6.*fract(position.x*31.));p.x-=uT*1.6;p=mod(p-uP,B)-B*.5+uP;p.y=max(p.y,0.);p.y+=e*.42;p.x+=e*.04;o=.12+.22*(1.-e);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float o;void main(){gl_FragColor=vec4(.82,.88,1.,o);}' })); this.rain.frustumCulled = false; this.scene.add(this.rain);
   }
-  setShadow(size) { const s = this.sun.shadow; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; s.bias = -0.0009; s.normalBias = 0.034; s.radius = size > 1100 ? 1.8 : 1.3; }
+  setShadow(size) { const s = this.sun.shadow; this.sun.castShadow = !!size; size ||= 1024; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; s.bias = -0.0009; s.normalBias = 0.034; s.radius = size > 1100 ? 1.8 : 1.3; }
   pontos(e) { this.uPt.value = e; if (this.glowMat) this.glowMat.size = (this.brilhoP || 11) * e; }   // pontos de luz acompanham a escala do desenho
   gramaOnde() { for (const c of this.canteiros || []) c.cheia.boundingSphere.center.copy(this.center).add(c.o); }
   // Centraliza sombra e grama detalhada na região da jogada

@@ -3,7 +3,8 @@ import { setDetail } from './body.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { Cena, Brilho, Acabamento } from './saida.js';
-import { World, QUALITY } from './world.js';
+import { World } from './world.js';
+import { jogoAvancado } from './avancado.js';
 import { FX } from './fx.js';
 import { Kicker, KeeperRig, WallMan, RUN, placa, sombraLeve } from './human.js';
 import { Keeper, LEVELS, DEFEND, arrival, entre } from './keeper.js';
@@ -68,18 +69,18 @@ export class Game {
   // as fotos do vestiário e da carta vão direto para a tela, com outros programas: prepara quando o menu está parado
   aquece2() { if (this.phase !== 'menu' || !document.getElementById('panel').hidden) return; const sc = this.scene, n = sc.fog; sc.fog = null; this.r.setRenderTarget(null); this.r.compile(this.me.group, this.cam, sc); sc.fog = n; (this.ui.mini ||= new Mini(this)).aquece(); }
   pickTier() { const q = store.s.set.quality; if (q !== 'auto') return q; const touch = matchMedia('(pointer:coarse)').matches; return touch ? 'med' : (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'med'; }
-  gfx() { const q = (this.q = QUALITY[this.tier]); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
+  gfx() { const q = (this.q = this.receita()); this.world.setBlades(q.blades); this.world.setShadow(q.shadow); this.pr = 1; this.envKey = ''; }
   setTier(t) { this.tier = t; const d = { low: 0.4, med: 0.75, high: 1 }[t] ?? 1; if (d !== this.detail) { this.detail = d; setDetail(d); this.eu?.h.dress(this.myLook(this.hosp || undefined), this.myKit(this.hosp || undefined)); } this.gfx(); this.applyEnv(); this.resize(); }
   // A tela continua do mesmo tamanho; muda o tamanho da imagem em que a cena é desenhada, e o acabamento amplia.
   // Já foi "usar só um pedaço da imagem cheia", para não criar outra: no iPhone isso não rendia nada, porque a memória do quadro inteiro (quatro amostras por ponto) continuava indo e voltando.
   // Criar outra custa um tropeço de alguns milésimos, só na troca. No último degrau a borda usa duas amostras em vez de quatro
-  nitidez(k = this.pr) { this.pr = k; const e = this.grava ? 1 : k, c = this.comp, pr = this.r.getPixelRatio() * e, s = this.tier === 'high' && e > 0.68 ? 4 : 2; if (c) { if (c.renderTarget1.samples !== s) for (const t of [c.renderTarget1, c.renderTarget2]) { t.samples = s; t.dispose(); } const W = Math.round(this.w * pr), H = Math.round(this.h * pr); c._pixelRatio = 1; if (c._width !== W || c._height !== H) c.setSize(W, H); this.cena.escala = e; } this.fx.pts.material.uniforms.h.value = this.h * this.r.getPixelRatio() * e; this.world.pontos(e); }
+  nitidez(k = this.pr) { if (this.q.fixa) k = this.q.fixa; this.pr = k; const e = this.grava ? 1 : k, c = this.comp, pr = this.r.getPixelRatio() * e, s = e > 0.68 || this.q.bordaFixa || this.q.fixa ? this.q.borda : Math.min(2, this.q.borda); if (c) { if (this.bloom) this.bloom.enabled = this.q.luz ?? true; if (c.renderTarget1.samples !== s) for (const t of [c.renderTarget1, c.renderTarget2]) { t.samples = s; t.dispose(); } const W = Math.round(this.w * pr), H = Math.round(this.h * pr); c._pixelRatio = 1; if (c._width !== W || c._height !== H) c.setSize(W, H); this.cena.escala = e; } this.fx.pts.material.uniforms.h.value = this.h * this.r.getPixelRatio() * e; this.world.pontos(e); }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, base = Math.min(devicePixelRatio || 1, this.q.pr), pr = this.grava ? this.grava.nitidez(w, h, base) : base; this.w = w; this.h = h; this.pintou = 0; this.jan = null; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h;
     // muda só o tamanho enquanto a qualidade é a mesma: montar os passes de novo recompila os shaders e trava o quadro
-    if (!this.comp || this.compT !== this.tier) {
-      this.compT = this.tier; for (const p of this.comp?.passes || []) p.dispose?.(); this.comp?.dispose(); this.bloom = null; const alto = this.tier === 'high';
-      const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: alto ? 4 : 2, resolveDepthBuffer: false }))); c._pixelRatio = 1; c._width = 0; c.addPass((this.cena = new Cena(this.scene, this.cam)));
+    if (!this.comp || this.compT !== this.tier + !!this.q.bloom) {
+      this.compT = this.tier + !!this.q.bloom; for (const p of this.comp?.passes || []) p.dispose?.(); this.comp?.dispose(); this.bloom = null; const alto = this.tier === 'high';
+      const c = (this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: this.q.borda, resolveDepthBuffer: false }))); c._pixelRatio = 1; c._width = 0; c.addPass((this.cena = new Cena(this.scene, this.cam)));
       if (this.q.bloom) { const b = (this.bloom = new Brilho(new THREE.Vector2(w / 2, h / 2), 0.25, alto ? 0.5 : 0.35, 0.95)); const f = b.setSize; b.setSize = () => { const q = this.r.getPixelRatio() / 2; f.call(b, Math.round(this.w * q), Math.round(this.h * q)); }; c.addPass(b.liga(this.cena)); }   // o brilho é um borrão: calculado num quarto do tamanho da tela (e não da cena, senão ele cresceria quando a nitidez cai), dá na mesma
       c.addPass(new Acabamento(this.cena, this.bloom)); this.setBloom();
     }
@@ -89,7 +90,7 @@ export class Game {
   // ───── ambiente e elenco ─────
   env() { const e = store.s.equip, o = this.ses?.env || {}; return { stadium: o.stadium || e.stadium, time: o.time || e.time, weather: o.weather || e.weather, grass: e.grass }; }
   applyEnv() {
-    const e = this.env(), q = this.time(), T = this.ses?.fora ? this.ses.team : q, k = [e.stadium, JSON.stringify([T.a, T.b, T.c, T.esc]), this.tier].join(), s = [e.time, e.weather, k].join();
+    const e = this.env(), q = this.time(), T = this.ses?.fora ? this.ses.team : q, k = [e.stadium, JSON.stringify([T.a, T.b, T.c, T.esc]), this.tier, this.q.crowd].join(), s = [e.time, e.weather, k].join();
     if (k !== this.envKey) { this.world.build(e.stadium, this.q, { a: T.a, b: T.b, c: T.c, esc: { ...T.esc, est: 0 } }); this.envKey = k; this.skyKey = ''; }
     if (s !== this.skyKey) { this.world.setSky(e.time, e.weather); this.skyKey = s; this.r.toneMappingExposure = this.world.exposure; this.setBloom(); }
     this.world.placa(T.name ? { nome: T.name, a: T.a, b: lum(T.a) > 0.55 ? '#14182b' : '#ffffff', crest: { ...T.esc, est: 0 } } : null); this.world.setGrass(e.grass); this.telao();
@@ -654,4 +655,4 @@ const liga = (s) => (s.copa ? copa : temporada);   // quem guarda a partida: a t
 const Q1 = new THREE.Quaternion(), A1 = new THREE.Vector3(), E1 = new THREE.Euler();
 for (const m of [jogoJogadas, jogoFesta, jogoAoVivo]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(m));
 export { SHOTS, SHOT_IDS, WINDS };
-Object.assign(Game.prototype, ritmo);
+Object.assign(Game.prototype, ritmo, jogoAvancado);
