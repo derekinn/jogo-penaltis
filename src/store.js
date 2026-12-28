@@ -1,5 +1,6 @@
 // Progresso salvo em localStorage: moedas, XP, itens, estatísticas, missões e conquistas.
 import { eventos } from './eventos.js';
+import { album } from './album.js';
 import { PROVAS, PREMIO_FRACO } from './jeito.js';
 import { SHOP, MISSIONS, SEMANAIS, DA_SEMANA, PREMIOS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
 import { SHOT_IDS } from './shots.js';
@@ -35,7 +36,7 @@ const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; fo
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
-  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); if (this.s.carr) this.s.carr = carreira.limpa(this.s.carr) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.alb) this.s.alb = album.limpo(this.s.alb); if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); if (this.s.carr) this.s.carr = carreira.limpa(this.s.carr) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
   flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
   reset() { this.s = fresh(); this.daily(); this.semanal(); this.dirty = true; this.flush(); },
@@ -71,7 +72,7 @@ export const store = {
     if (x.vivo) { const T = obj(x.vivo); o.vivo = { n: int(T.n, 0, 0, 1e6), v: int(T.v, 0, 0, 1e6), d: int(T.d, 0, 0, 1e6) }; }
     for (const k of KEEPERS) { const n = int(obj(x.fracos)[k.id], 0, 0, PROVAS); if (n) (o.fracos ||= {})[k.id] = n; }
     if (x.rank) { const T = obj(x.rank); o.rank = { on: T.on ? 1 : 0, max: int(T.max, 0, 0, 3), ...(/^20\d\d-[01]\d-[0-3]\d$/.test(T.pago) && { pago: T.pago }) }; }
-    { const T = x.evs && eventos.limpo(x.evs); if (T) o.evs = T; }
+    { const T = x.evs && eventos.limpo(x.evs); if (T) o.evs = T; const A = album.limpo(x.alb); if (A) o.alb = A; }
     if (x.defesas) for (const d of DEFESAS) { const n = int(obj(x.defesas)[d.id], 0, 0, 3); if (n) (o.defesas ||= {})[d.id] = n; }
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
     if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }

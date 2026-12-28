@@ -28,6 +28,7 @@ const SEMANA = 'Complete as missões da semana';
 // contas das peças que só se ganham. t é o progresso inteiro
 const tres = (o) => Object.values(o || {}).filter((n) => n === 3).length, feitos = (t, de, ate) => [CHALLENGES.slice(de, ate).filter((c) => t.challenges[c.id]).length, ate - de], copas = (t) => (t.copa?.hist || []).filter((h) => h.f === 5).length, PESSOAIS = ['art', 'luv', 'cra', 'rev'];
 export const titulos = (s, t) => (s.cups || 0) + copas(t) + (t.temp?.hist || []).filter((h) => h.pos === 1).length + Object.entries(t.carr?.tit || {}).reduce((a, [k, n]) => a + (PESSOAIS.includes(k) ? 0 : n), 0);
+const pagsAlbum = (t) => (t.alb?.pg || 0).toString(2).split('1').length - 1;   // páginas completas do álbum: um bit para cada
 export const SHOP = {
   // rosto e corpo: tudo liberado
   face: [{ id: 'oval', name: 'Oval', price: 0 }, { id: 'quad', name: 'Quadrado', price: 0 }, { id: 'redondo', name: 'Redondo', price: 0 }, { id: 'comprido', name: 'Comprido', price: 0 }, { id: 'triangulo', name: 'Queixo fino', price: 0 }],
@@ -59,6 +60,7 @@ export const SHOP = {
     { id: 'mata', name: 'Mata', price: 300, a: '#0f6b45', b: '#c6f032' }, { id: 'praia', name: 'Praia', price: 300, a: '#19b3c4', b: '#ffffff' }, { id: 'medida', name: 'Sob medida', price: 550, livre: true, a: '#1d3fc4', b: '#ffd21f' }, { id: 'ouro', name: 'Pé de ouro', price: 1000, level: 8, a: '#d9a520', b: '#fff3c9' },
     { id: 'relampago', name: 'Relâmpago', premio: SEMANA, a: '#f7e017', b: '#5b1fd6' }, { id: 'esmeralda', name: 'Esmeralda', premio: SEMANA, a: '#00a878', b: '#e9c46a' },
     { id: 'derbi', name: 'Dérbi', premio: 'Complete as 3 fases do evento Semana do clássico', vai: 'evento', a: '#c8102e', b: '#ffffff', lustro: true, p: (s, t) => [t.evs?.classico?.f || 0, 3] },
+    { id: 'figurinha', name: 'Figurinha', premio: 'Complete 3 páginas do álbum', vai: 'album', a: '#14b8a6', b: '#ffd21f', lustro: true, p: (s, t) => [pagsAlbum(t), 3] },
     { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', vai: 'chs', a: '#4b1fa8', b: '#ff8a1f', p: (s, t) => feitos(t, 18, 33) },
     { id: 'dourada', name: 'Chuteira dourada', premio: 'Tire 3 estrelas nos 18 gols dos Lances especiais', vai: 'lances3', a: '#eba312', b: '#fff0bd', lustro: true, p: (s, t) => [tres(t.lances), 18] },
     { id: 'quente', name: 'Pé quente', premio: 'Jogue o desafio do dia 30 dias seguidos', vai: 'dia', a: '#d8260f', b: '#ffc21f', lustro: true, p: (s, t) => [t.dia?.rec || 0, 30] },
@@ -103,6 +105,7 @@ export const SHOP = {
     { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda', vai: 'chs', p: (s, t) => feitos(t, 33, 48) },
     { id: 'praia', name: 'Bola de praia', premio: 'Faça 40 embaixadinhas sem deixar cair', vai: 'emba', p: (s, t) => [t.emba?.v === 2 ? t.emba.rec : 0, 40] }, { id: 'lata', name: 'Lataria', premio: 'Acerte 12 no mesmo desafio do travessão', vai: 'trave', p: (s, t) => [t.trave?.rec || 0, 12] },
     { id: 'confete', name: 'Confete', premio: 'Complete as 3 fases do evento Carnaval', vai: 'evento', p: (s, t) => [t.evs?.carnaval?.f || 0, 3] }, { id: 'retalhos', name: 'Retalhos', premio: 'Complete as 3 fases do evento Arraiá', vai: 'evento', p: (s, t) => [t.evs?.arraia?.f || 0, 3] },
+    { id: 'colecao', name: 'Colecionador', premio: 'Complete as 8 páginas do álbum', vai: 'album', p: (s, t) => [pagsAlbum(t), 8] },
     { id: 'realeza', name: 'Realeza', premio: 'Chegue à divisão Craque no Ranking da semana', vai: 'rank', p: (s, t) => [t.rank?.max || 0, 3] },
     { id: 'duelo', name: 'Olho no olho', premio: 'Vença 5 disputas ao vivo contra amigos', vai: 'vivo', p: (s, t) => [t.vivo?.v || 0, 5] }, { id: 'chamas', name: 'Em chamas', premio: 'Jogue o desafio do dia 7 dias seguidos', vai: 'dia', p: (s, t) => [t.dia?.rec || 0, 7] }, { id: 'milesimo', name: 'Milésimo', premio: 'Faça 1.000 gols', vai: 'serie', p: (s) => [s.goals, 1000] },
   ],
@@ -243,7 +246,7 @@ export const ACHIEVEMENTS = [
 ];
 
 // Peças com `p` não se vendem: saem sozinhas quando a conta fecha. A ordem é a da lista em Conquistas, da mais fácil para a mais difícil.
-export const PREMIOS = [['ball', 'chamas'], ['boots', 'quente'], ['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['ball', 'realeza'], ['trail', 'fogos'], ['ball', 'confete'], ['boots', 'derbi'], ['ball', 'retalhos'], ['gloves', 'finalissima'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo']];
+export const PREMIOS = [['ball', 'chamas'], ['boots', 'quente'], ['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['ball', 'realeza'], ['boots', 'figurinha'], ['trail', 'fogos'], ['ball', 'confete'], ['boots', 'derbi'], ['ball', 'retalhos'], ['gloves', 'finalissima'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo'], ['ball', 'colecao']];
 
 // Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.
 // Dois itens com o mesmo `lugar` não cabem juntos: o que entra tira o outro.
