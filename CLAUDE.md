@@ -64,7 +64,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - Se ainda oscilar, o próximo passo é aliviar mais a grama e, depois, a torcida no modo goleiro.
 - Álbum de figurinhas com troca entre amigos, copa da turma e avisos no celular estão no ar desde 28/12/2026, com as quatro migrações de 29/12/2026 e a função `avisos` já no banco de verdade. **Falta confirmar no iPhone** que o aviso chega: aqui a Apple é simulada.
 - Narração com voz: a voz escolhida é a do Felipe (ElevenLabs), aprovada com a amostra. Está no ar com 49 das 153 frases e 6 gritos; as outras aparecem só no texto. Quem joga achou esse tom contido e aprovou uma amostra bem mais empolgada: **tudo vai ser regravado** com os lotes de `voz/lotes.md`, um de cada vez, porque o plano gratuito vive ocupado. **Pausado a pedido em 28/12/2026**: prontos `gols` e `lances`; faltam `defesas`, `viradas`, `erros`, `tensao`, `antes` e `conta`. Só retome quando pedirem e só publique com todos prontos; até lá não rode `voz/monta.mjs`.
-- Meião com tamanho, desenho, cores e marca (28/12/2026): pronto e testado aqui. **Falta a opinião de quem joga.**
+- Meião com tamanho, desenho, cores e marca : no ar desde 28/12/2026. **Falta a opinião de quem joga.**
 - Ideias oferecidas e ainda não pedidas: dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.
