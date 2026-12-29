@@ -10,7 +10,7 @@ Jogo 3D de pênaltis e faltas em um único HTML, feito com Three.js e esbuild. N
 
 ## Decisões que valem sempre
 
-- Uso pessoal, sem fins comerciais, mas o site é aberto. Nomes, siglas, cores e desenho das camisas são reais; **escudos oficiais e marcas de patrocinador não entram**. Os escudos são desenhados no estilo do jogo (`src/escudo.js`). Exceção pedida por quem joga: o meião tem adidas, Nike e Puma, com o nome real e um símbolo do jogo que lembra a marca (três folhas com riscos, curva que vira reta, puma saltando), sem copiar o logotipo.
+- Uso pessoal, sem fins comerciais, mas o site é aberto. Nomes, siglas, cores e desenho das camisas são reais; **escudos oficiais e marcas de patrocinador não entram**. Os escudos são desenhados no estilo do jogo (`src/escudo.js`). Exceção pedida por quem joga: o meião tem adidas, Nike e Puma, com o nome real e o símbolo bem parecido com o oficial, traçado à mão no código (`MARCA` em `src/tex.js`). Vale só para o meião.
 - Meta de desempenho: no mínimo 60 fps no modo Alto e, se der, 120. **O jogo não pode ficar mais feio para isso.** Compare imagens de antes e depois.
 - Amigos e conta usam apelido e senha opcional, sem e-mail. Para levar o progresso a outro aparelho, a conta é obrigatória.
 - O banco só aceita níveis de 0 a 3 no desafio entre amigos. O Lendário (4) fica fora dele.
