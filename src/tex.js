@@ -78,11 +78,16 @@ export function tatTex(id, kit, pele) {   // na pele escura a tinta vai mais for
 // Meião: o desenho e a marca vão numa película por cima dele. A largura dá a volta na perna (frente em 3/4, atrás em 1/4, a emenda do lado de fora) e a altura é a perna, em metros
 export const MEIA_V = [0.1, 0.4], temArte = (m) => !!m && (m.p !== 'lisa' || m.m !== 'none');
 const TOPO = { baixo: 0.222, medio: 0.304, alto: 0.4 }, LOGO = { baixo: [0.176, 0.72], medio: [0.248, 0.94], alto: [0.302, 1.06] }, MW = 768, MH = 640, my = (y) => (1 - (y - MEIA_V[0]) / (MEIA_V[1] - MEIA_V[0])) * MH;
-// o nome é o de verdade; as letras e o emblema são desenhados no estilo do jogo, como os escudos, sem copiar o logotipo de ninguém
+// o nome é o de verdade; o símbolo lembra a marca (três folhas com riscos, curva que vira reta, puma saltando), mas é desenho do jogo, como os escudos: não vale copiar o logotipo
+const mancha = (g, P) => { const n = P.length, m = (i) => [0, 1].map((k) => (P[i % n][k] + P[(i + 1) % n][k]) / 2); g.beginPath(); g.moveTo(...m(0)); for (let i = 1; i <= n; i++) g.quadraticCurveTo(...P[i % n], ...m(i)); g.fill(); };
+const PUMA = [   // corpo, pata de trás e pata da frente
+  [[68, -22], [69, -27], [62, -32], [55, -34], [52, -39], [48, -34], [38, -28], [24, -21], [8, -18], [-10, -18], [-24, -17], [-36, -10], [-46, -3], [-58, 2], [-70, -2], [-80, -13], [-86, -13], [-80, 0], [-68, 9], [-54, 9], [-42, 5], [-44, 13], [-54, 19], [-66, 27], [-74, 36], [-68, 38], [-58, 30], [-44, 24], [-32, 18], [-24, 10], [-12, 3], [4, 2], [18, 4], [27, 1], [38, 6], [50, 4], [62, -2], [72, -4], [74, -9], [64, -9], [52, -6], [44, -9], [48, -16], [58, -17]],
+  [[-34, 4], [-26, 16], [-34, 26], [-40, 36], [-33, 38], [-24, 28], [-12, 18], [-10, 6], [-14, -6]], [[24, -4], [30, 8], [40, 16], [52, 20], [60, 18], [58, 13], [48, 11], [42, 4], [38, -8]],
+];
 const MARCA = {
-  adidas: { t: 'adidas', f: '800', sx: 1, forma: (g) => { for (let i = 0; i < 6; i++) g.lineTo(Math.sin(i * Math.PI / 3) * 30, -Math.cos(i * Math.PI / 3) * 30); } },
-  nike: { t: 'NIKE', f: 'italic 900', sx: 1.05, forma: (g) => g.arc(0, 0, 29, 0, 7) },
-  puma: { t: 'PUMA', f: '900', sx: 1.12, forma: (g) => { g.moveTo(-27, -28); g.lineTo(27, -28); g.lineTo(27, 4); g.quadraticCurveTo(22, 24, 0, 32); g.quadraticCurveTo(-22, 24, -27, 4); } },
+  adidas: { t: 'adidas', f: '800', sx: 1, forma: (g, fundo) => { for (const r of [-0.85, 0, 0.85]) { g.save(); g.translate(0, 30); g.rotate(r); g.beginPath(); g.moveTo(0, -7); g.bezierCurveTo(-19, -24, -17, -46, 0, r ? -62 : -68); g.bezierCurveTo(17, -46, 19, -24, 0, -7); g.fill(); g.restore(); } g.strokeStyle = fundo; g.lineWidth = 4.8; for (const y of [-9, 2, 13]) { g.beginPath(); g.moveTo(-60, y + 9); g.lineTo(60, y - 9); g.stroke(); } } },
+  nike: { t: 'NIKE', f: 'italic 900', sx: 1.05, forma: (g) => { g.scale(1.1, 1.1); g.beginPath(); g.moveTo(-44, -30); g.bezierCurveTo(-72, 8, -46, 36, -8, 20); g.lineTo(64, -16); g.lineTo(-8, 6); g.bezierCurveTo(-38, 14, -52, -2, -44, -30); g.fill(); g.beginPath(); g.moveTo(-20, -4); g.lineTo(66, -34); g.lineTo(-12, -15); g.bezierCurveTo(-21, -12, -25, -7, -20, -4); g.fill(); } },
+  puma: { t: 'PUMA', f: '900', sx: 1.12, forma: (g) => { g.scale(0.98, 0.98); for (const P of PUMA) mancha(g, P); } },
 };
 const DESENHO = {
   faixas: (g, W, t, b) => { const h = (t - b) * 0.11; for (const y of [t - h * 0.8, t - h * 2.8]) g.fillRect(0, my(y), W, my(y - h) - my(y)); },
@@ -98,14 +103,14 @@ function meiaDes(g, m) {
   const t = TOPO[m.h] || TOPO.alto, [ly, k] = LOGO[m.h] || LOGO.alto, M = MARCA[m.m]; g.fillStyle = g.strokeStyle = m.b; g.save(); DESENHO[m.p]?.(g, MW, t, 0.1, m.b); g.restore(); if (!M) return;
   for (const x of [MW * 0.25, MW * 0.75]) {   // na canela e na batata: assim aparece também quando a câmera está atrás de quem bate
     g.save(); g.translate(x, my(ly)); g.scale(k * (m.h === 'baixo' ? 1.45 : m.h === 'medio' ? 1.12 : 1), k); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `${M.f} 58px Saira, Arial Narrow, sans-serif`; const sx = Math.min(M.sx, 168 / g.measureText(M.t).width);
-    if (m.p !== 'lisa') { g.fillStyle = m.a; g.beginPath(); g.roundRect(-102, -76, 204, 160, 22); g.fill(); }
-    g.fillStyle = m.c; g.beginPath(); g.save(); g.translate(0, -30); M.forma(g); g.closePath(); g.fill(); g.fillStyle = m.a; g.font = `${M.f} 42px Saira, Arial Narrow, sans-serif`; g.fillText(M.t[0], 0, 3); g.restore();
+    if (m.p !== 'lisa') { g.fillStyle = m.a; g.beginPath(); g.roundRect(-102, -88, 204, 172, 22); g.fill(); }
+    g.fillStyle = g.strokeStyle = m.c; g.save(); g.translate(0, -36); M.forma(g, m.a); g.restore();
     g.fillStyle = m.c; g.save(); g.translate(0, 38); g.scale(sx, 1); g.fillText(M.t, 0, 0); g.restore(); g.restore();
   }
 }
 export function meiaTex(m) { const c = cv(MW, MH); meiaDes(c.getContext('2d'), m); return toTex(c); }
 // miniatura da loja: a frente do meião aberta
-export function meiaThumb(m) { let y = my((LOGO[m.h] || LOGO.alto)[0]); const c = cv(MW, MH), g = c.getContext('2d'), o = cv(120, 72), w = m.p === 'lisa' ? 230 : m.p === 'metade' ? MW : 400; if (m.p === 'metade') y = my(0.25); g.fillStyle = m.a; g.fillRect(0, 0, MW, MH); meiaDes(g, m); o.getContext('2d').drawImage(c, MW * 0.75 - w / 2 > MW - w ? MW - w : MW * 0.75 - w / 2, Math.min(MH - w * 0.6, Math.max(0, y - w * 0.3)), w, w * 0.6, 0, 0, 120, 72); return o.toDataURL(); }
+export function meiaThumb(m) { let y = my((LOGO[m.h] || LOGO.alto)[0]); const c = cv(MW, MH), g = c.getContext('2d'), o = cv(120, 72), w = m.p === 'lisa' ? 300 : m.p === 'metade' ? MW : 400; if (m.p === 'metade') y = my(0.25); g.fillStyle = m.a; g.fillRect(0, 0, MW, MH); meiaDes(g, m); o.getContext('2d').drawImage(c, MW * 0.75 - w / 2 > MW - w ? MW - w : MW * 0.75 - w / 2, Math.min(MH - w * 0.6, Math.max(0, y - w * 0.3)), w, w * 0.6, 0, 0, 120, 72); return o.toDataURL(); }
 
 // Bolas: função de cor por direção na esfera, gravada em projeção equiretangular.
 const PHI = (1 + Math.sqrt(5)) / 2;
