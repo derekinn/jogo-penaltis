@@ -29,6 +29,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 - Todo commit na `main` vai sozinho para o site em cerca de um minuto. Confira com `curl -s https://golnagaveta.vercel.app/ | cmp - dist/index.html`. Outras branches geram prévia.
 - Estilo: linhas densas, comentários em português que contam o porquê.
 - Símbolo novo do three precisa ser exportado em `src/three-lib.js`; sem isso ele chega como `undefined`, sem erro na montagem.
+- Canvas que vira textura precisa de `willReadFrequently: true` (o `cv` de `src/tex.js` já faz). Sem isso, quando o celular derruba o 3D, o desenho some junto: bola preta, sem rede, placas nem alvos. Teste: `node test/queda.mjs desenhos`.
 - Telas ficam em arquivos `*-tela.js` e entram em `UI.prototype` por `Object.assign`, no fim de `src/ui.js`. Botões chamam métodos por `data-act` e `data-v`. O motor (`src/game.js`) recebe os outros módulos do mesmo jeito.
 - O endereço com `#debug` expõe `game`, `ui`, `store` e outros no console.
 
@@ -65,6 +66,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - Álbum de figurinhas com troca entre amigos, copa da turma e avisos no celular estão no ar desde 28/12/2026, com as quatro migrações de 29/12/2026 e a função `avisos` já no banco de verdade. **Falta confirmar no iPhone** que o aviso chega: aqui a Apple é simulada.
 - Narração com voz: a voz escolhida é a do Felipe (ElevenLabs), aprovada com a amostra. Está no ar com 49 das 153 frases e 6 gritos; as outras aparecem só no texto. Quem joga achou esse tom contido e aprovou uma amostra bem mais empolgada: **tudo vai ser regravado** com os lotes de `voz/lotes.md`, um de cada vez, porque o plano gratuito vive ocupado. **Pausado a pedido em 28/12/2026**: prontos `gols` e `lances`; faltam `defesas`, `viradas`, `erros`, `tensao`, `antes` e `conta`. Só retome quando pedirem e só publique com todos prontos; até lá não rode `voz/monta.mjs`.
 - Meião com tamanho, desenho, cores e marca : no ar desde 28/12/2026. **Falta a opinião de quem joga.**
+- Queda do 3D no Android (29/12/2026): bola preta, sem rede, placas nem alvos, vista na foto de um amigo e reproduzida aqui. Corrigida, com alvos de fogos, peixe e balão nos eventos. **Falta confirmar no aparelho dele.**
 - Ideias oferecidas e ainda não pedidas: dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.

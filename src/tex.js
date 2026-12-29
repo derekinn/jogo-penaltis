@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { clamp, mulberry } from './util.js';
 import { escudo } from './escudo.js';
 
-const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// willReadFrequently guarda o desenho na memória comum. Na da placa, ele some junto quando o celular derruba o 3D, e a bola volta preta, sem rede, placas nem alvos
+export const naMemoria = (c) => { c.getContext('2d', { willReadFrequently: true }); return c; };
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return naMemoria(c); };
 export function toTex(c, repeat) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -189,6 +191,15 @@ export function glowTex() {
 }
 export function targetTex() {
   const c = cv(256, 256), g = c.getContext('2d'); [['#fff', 124], ['#e8402f', 104], ['#fff', 76], ['#e8402f', 48], ['#ffd21f', 22]].forEach(([k, r]) => { g.fillStyle = k; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); }); return toTex(c);
+}
+// Alvos com cara própria nos eventos. O fundo escuro marca até onde vale: a bola que encosta nele acerta, e ele separa o desenho da torcida
+const CARA = {
+  fogos: (g) => { const C = ['#ffd21f', '#ff3d94', '#43c6ff', '#ff7a1f']; for (const [n, r0, r1, d, v] of [[14, 62, 112, 8.5, 0], [10, 30, 72, 7, 0.3]]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + v, x = Math.cos(a), y = Math.sin(a), c = C[(i + (v ? 1 : 0)) % 4], nx = -y, ny = x; g.fillStyle = c; g.beginPath(); g.moveTo(x * r0, y * r0); g.lineTo(x * r1 + nx * d, y * r1 + ny * d); g.lineTo(x * r1 - nx * d, y * r1 - ny * d); g.fill(); g.beginPath(); g.arc(x * r1, y * r1, d, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x * r1, y * r1, d * 0.45, 0, 7); g.fill(); } const q = g.createRadialGradient(0, 0, 2, 0, 0, 34); q.addColorStop(0, '#fff'); q.addColorStop(0.4, '#ffe89a'); q.addColorStop(1, 'rgba(255,190,60,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); },
+  peixe: (g) => { g.fillStyle = '#ff8a1f'; g.beginPath(); g.moveTo(-46, 0); g.lineTo(-104, -46); g.quadraticCurveTo(-84, 0, -104, 46); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-24, -40); g.quadraticCurveTo(10, -86, 40, -44); g.closePath(); g.fill(); g.fillStyle = '#ffb02e'; g.beginPath(); g.ellipse(18, 0, 82, 50, 0, 0, 7); g.fill(); g.strokeStyle = '#fff4d6'; g.lineWidth = 11; for (const x of [-22, 14]) { g.beginPath(); g.arc(x - 34, 0, 54, -0.72, 0.72); g.stroke(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(66, -13, 14, 0, 7); g.fill(); g.fillStyle = '#14182b'; g.beginPath(); g.arc(70, -13, 7, 0, 7); g.fill(); },
+  balao: (g) => { const L = ['#e8331c', '#ffd21f', '#1b78c8', '#17b978']; g.save(); g.beginPath(); g.moveTo(0, -106); g.lineTo(84, -26); g.lineTo(34, 66); g.lineTo(-34, 66); g.lineTo(-84, -26); g.closePath(); g.clip(); L.forEach((c, i) => { g.fillStyle = c; g.fillRect(-88 + i * 44, -110, 45, 180); }); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(-90, -31, 180, 10); g.restore(); g.fillStyle = '#ff9a1f'; g.beginPath(); g.moveTo(-17, 72); g.quadraticCurveTo(0, 122, 17, 72); g.closePath(); g.fill(); g.fillStyle = '#5a2d14'; g.fillRect(-36, 63, 72, 11); },
+};
+export function caraTex(id) {
+  const c = cv(256, 256), g = c.getContext('2d'); g.translate(128, 128); g.lineCap = g.lineJoin = 'round'; const f = id === 'fogos'; g.fillStyle = 'rgba(8,14,48,.62)'; if (f) { const q = g.createRadialGradient(0, 0, 40, 0, 0, 125); q.addColorStop(0, 'rgba(6,10,40,.85)'); q.addColorStop(0.7, 'rgba(6,10,40,.6)'); q.addColorStop(1, 'rgba(6,10,40,0)'); g.fillStyle = q; } g.beginPath(); g.arc(0, 0, 125, 0, 7); g.fill(); if (!f) { g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 121, 0, 7); g.stroke(); } CARA[id](g); return toTex(c);
 }
 // Telão do estádio
 export function screenTex() { const c = cv(1024, 384), t = toTex(c); t.userData = { c, g: c.getContext('2d') }; return t; }

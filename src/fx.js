@@ -1,6 +1,6 @@
 // Partículas, confete, rastro da bola, linha de mira e alvos.
 import * as THREE from 'three';
-import { glowTex, targetTex } from './tex.js';
+import { glowTex, targetTex, caraTex } from './tex.js';
 import { GOAL, BY, PX } from './physics.js';
 import { rand, pick, clamp, lerp } from './util.js';
 
@@ -27,7 +27,7 @@ export class FX {
     this.ret = ring(0.86, 1, '#ffd21f', 0.95); this.dot = ring(0, 0.05, '#ffffff', 0.95); this.lock = ring(0.27, 0.32, '#ffffff', 0.9); this.guiaR = ring(0.24, 0.32, '#2f7dff', 1); this.lock2 = ring(0, 0.05, '#ffffff', 0.9); this.warn = ring(0.8, 1, '#e8402f', 0.9); this.hora = ring(0.86, 1, '#ffffff', 0.95); this.hora2 = ring(0.8, 1, '#ffffff', 0.55);
     // onde cada companheiro espera a bola, nas jogadas de falta
     this.marcas = [0, 1, 2, 3].map(() => { const m = ring(0.3, 0.38, '#ffffff', 0.85); m.rotation.x = -Math.PI / 2; m.material.depthTest = true; m.renderOrder = 2; return m; });
-    this.tt = targetTex(); this.targets = [];
+    this.tt = targetTex(); this.caras = {}; this.targets = [];
     // brilho em volta do travessão, no desafio do travessão
     this.bar = new THREE.Mesh(new THREE.CylinderGeometry(GOAL.pr * 1.25, GOAL.pr * 1.25, PX * 2, 12), new THREE.MeshBasicMaterial({ color: '#ffc400', transparent: true, depthWrite: false, fog: false })); this.bar.rotation.z = Math.PI / 2; this.bar.position.set(0, BY, -GOAL.pr); this.bar.renderOrder = 3; this.bar.visible = false; this.barF = 0; scene.add(this.bar);
   }
@@ -52,7 +52,7 @@ export class FX {
     const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) { H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (this.brilha) for (let k = 0; k < 2; k++) this.spawn({ x: ball.x + rand(-0.1, 0.1), y: ball.y + rand(-0.1, 0.1), z: ball.z + rand(-0.1, 0.1), vx: rand(-0.5, 0.5), vy: rand(-0.2, 0.7), vz: rand(-0.5, 0.5), l: rand(0.4, 0.95), s: rand(0.05, 0.15), c: new THREE.Color(pick(col)), g: 1.2 }); } if (H.length > this.TL) H.pop(); } else if (H.length) { for (this.some = Math.min(6, (this.some || 0) + dt * 120); this.some >= 1; this.some--) H.pop(); }
     this.trail.visible = H.length > 2 && !!col; if (this.trail.visible) this.ribbon(H, this.TL, this.tp, this.tc, this.trail, cam, (u) => 0.095 * (1 - u), (u, o) => { if (col[0] === 'rainbow') C.setHSL((u * 1.2 + clock) % 1, 1, 0.55); else C.copy(A.set(col[0])).lerp(B.set(col[1]), clamp(u * 1.5)); o[0] = C.r; o[1] = C.g; o[2] = C.b; o[3] = 0.62 * Math.pow(1 - u, 1.4); });
     if (this.bar.visible) { this.barF = Math.max(0, this.barF - dt * 1.6); this.bar.material.opacity = 0.62 + 0.2 * Math.sin(clock * 3.4) + 0.2 * this.barF; const s = 1 + this.barF * 1.3; this.bar.scale.set(s, 1, s); }
-    for (const t of this.targets) { if (t.amp && !t.hit) t.m.position.x = t.x = t.x0 + Math.sin(clock * Math.PI * 2 / t.per) * t.amp; t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }
+    for (const t of this.targets) { if (t.amp && !t.hit) t.m.position.x = t.x = t.x0 + Math.sin(clock * Math.PI * 2 / t.per) * t.amp; if (t.cara === 'peixe') t.m.rotation.y = Math.cos(clock * Math.PI * 2 / t.per) < 0 ? Math.PI : 0; /* nada para onde vai */ else if (t.cara === 'balao') t.m.rotation.z = Math.sin(clock * 1.7) * 0.12; else t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }
   }
   ribbon(H, L, pos, col, mesh, cam, wf, cf) {
     const o = [0, 0, 0, 0], n = H.length;
@@ -79,7 +79,7 @@ export class FX {
   setBar(on) { this.bar.visible = !!on; this.barF = 0; } flashBar() { this.barF = 1; }
   hideAim() { this.aim.visible = this.ret.visible = this.dot.visible = false; }
   setLock(p) { this.lock.visible = this.lock2.visible = !!p; if (p) { this.lock.position.set(p.x, p.y, 0.03); this.lock2.position.copy(this.lock.position); } }
-  addTarget(x, y, r, amp = 0, per = 4) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({ map: this.tt, transparent: true, side: THREE.DoubleSide, opacity: 0.94 })); m.position.set(x, y, -0.02); m.renderOrder = 4; this.scene.add(m); this.targets.push({ x, y, r, m, x0: x, amp, per }); }
+  addTarget(x, y, r, amp = 0, per = 4, cara = '') { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({ map: cara ? (this.caras[cara] ||= caraTex(cara)) : this.tt, transparent: true, side: THREE.DoubleSide, opacity: 0.94 })); m.position.set(x, y, -0.02); m.renderOrder = 4; this.scene.add(m); this.targets.push({ x, y, r, m, x0: x, amp, per, cara }); }
   clearTargets() { for (const t of this.targets) { t.m.removeFromParent(); t.m.geometry.dispose(); t.m.material.dispose(); } this.targets = []; }
 }
 const E = new THREE.Euler(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), D = new THREE.Vector3(), A = new THREE.Color(), B = new THREE.Color(), C = new THREE.Color();

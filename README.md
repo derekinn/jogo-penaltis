@@ -245,7 +245,7 @@ Saem da data, voltam todo ano e não usam internet (`src/eventos.js`, tela em `s
 
 | Evento | Quando | Regra | Peça |
 | --- | --- | --- | --- |
-| Virada na gaveta | 26/12 a 06/01 | relógio, sete ondas e alvos no alto | rastro Fogos de artifício |
+| Virada na gaveta | 26/12 a 06/01 | relógio, sete ondas e fogos no alto do gol | rastro Fogos de artifício |
 | Carnaval | sexta antes do Carnaval, por 11 dias | a barreira samba e para no chute (`samba`) | bola Confete |
 | Semana do clássico | 09 a 18/04 e 03 a 12/09 | contra o rival do seu time; errou, zera | chuteira Dérbi |
 | Arraiá | 12 a 30/06 | pescaria, fogueira e balão | bola Retalhos |

@@ -485,7 +485,7 @@ export class UI {
   // o que o ponto escolhido faz com a bola, em palavras
   contatoDiz(x, y) { const r = this.g?.shot === 'rasteiro', a = Math.abs(x) > 0.25 ? (x > 0 ? 'Bate na direita: abre e volta para a esquerda' : 'Bate na esquerda: abre e volta para a direita') : '', b = Math.abs(y) > 0.25 ? (y > 0 ? (r ? 'mais rápida' : 'mais rápida e baixa') : r ? 'mais lenta' : 'mais lenta e alta') : ''; return a ? a + (b ? ', ' + b : '') + '.' : b ? `Bate ${y > 0 ? 'em cima' : 'embaixo'}: a bola sai ${b}.` : 'Bate no meio: sem efeito, o mais preciso.'; }
   contactSet(x, y, mudo) { const p = { x, y }; if (!mudo && this.g?.phase === 'aim') $('#tip').textContent = this.contatoDiz(x, y); if (this.g) this.g.contact = p; const i = $('#contact i'); i.style.left = 50 + x * 36 + '%'; i.style.top = 50 - y * 36 + '%'; $('#contact').setAttribute('aria-valuetext', Math.hypot(x, y) < 0.1 ? 'centro' : `${y > 0.2 ? 'em cima' : y < -0.2 ? 'embaixo' : ''} ${x > 0.2 ? 'à direita' : x < -0.2 ? 'à esquerda' : ''}`.trim()); }
-  contactBall() { const c = $('#contact canvas'), g = c.getContext('2d'), im = new Image(), id = store.s.equip.ball; im.onload = () => { g.clearRect(0, 0, 152, 152); g.drawImage(im, 0, 0, 152, 152); }; im.src = ballThumb(id, 152); void ballCanvas; }
+  contactBall() { const c = $('#contact canvas'), g = c.getContext('2d', { willReadFrequently: true }), im = new Image(), id = store.s.equip.ball; im.onload = () => { g.clearRect(0, 0, 152, 152); g.drawImage(im, 0, 0, 152, 152); }; im.src = ballThumb(id, 152); void ballCanvas; }
 
   // ───── teclado ─────
   key(e) {

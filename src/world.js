@@ -100,7 +100,7 @@ const HX = 40.5, HZ = 61, CZ = 52.5, CR = 9;        // borda interna das arquiba
 // Copa de árvore: cor pela altura e pela profundidade (miolo escuro) e tufos de folhas ao redor
 let leafT = null;
 function leafTex() {
-  if (leafT) return leafT; const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), r = mulberry(5); g.fillStyle = 'rgba(200,214,190,0.02)'; g.fillRect(0, 0, N, N);
+  if (leafT) return leafT; const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), r = mulberry(5); g.fillStyle = 'rgba(200,214,190,0.02)'; g.fillRect(0, 0, N, N);
   for (let i = 0; i < 260; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 104, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, k = 150 + r() * 105 | 0; g.save(); g.translate(x, y); g.rotate(r() * 6.283); g.fillStyle = `rgb(${k * 0.96 | 0},${k},${k * 0.85 | 0})`; g.beginPath(); g.ellipse(0, 0, 11, 5, 0, 0, 7); g.fill(); g.restore(); }
   g.fillStyle = '#e6eede'; g.fillRect(0, 0, 14, 14); leafT = new THREE.CanvasTexture(c); leafT.colorSpace = THREE.SRGBColorSpace; return leafT;
 }
@@ -330,7 +330,7 @@ export class World {
   }
   // Bandeirão do clube aberto sobre a torcida, atrás do gol. Balança mais quando a torcida pula.
   bandeirao(S, seats, colors) {
-    const a = seats[1], b = seats[Math.min(9, seats.length - 1)], dz = b.o - a.o, dy = b.h - a.h, L = Math.hypot(dz, dy), w = Math.min(17, L * 2), c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * L / w); const g = c.getContext('2d'), H = c.height;
+    const a = seats[1], b = seats[Math.min(9, seats.length - 1)], dz = b.o - a.o, dy = b.h - a.h, L = Math.hypot(dz, dy), w = Math.min(17, L * 2), c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * L / w); const g = c.getContext('2d', { willReadFrequently: true }), H = c.height;
     for (const [i, k] of [colors.a, colors.b, colors.a].entries()) { g.fillStyle = k; g.fillRect(0, i * H / 3 - 1, 1024, H / 3 + 2); } escudo(g, 512, H / 2, H * 0.4, colors.esc);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const pg = new THREE.PlaneGeometry(w, L, 26, 14); pg.rotateX(-Math.atan2(dz, dy)); pg.translate(12.5, (a.h + b.h) / 2 + 1.5, -(HZ - CZ) - (a.o + b.o) / 2);
     const m = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uT: this.uT, uEx: this.uEx }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uEx;').replace('#include <begin_vertex>', 'vec3 transformed=position;transformed.y+=(sin(position.x*.9+uT*2.2)*.12+sin(position.x*.37-uT*1.3+position.y)*.14)*(1.+uEx*1.6);'); };
@@ -418,7 +418,7 @@ export class World {
   }
   buildBackdrop(S, kind, r) {
     if (kind === 'none') return;
-    const winTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#4a5565'; g.fillRect(18, 16, 28, 30); g.fillStyle = '#dfe6ee'; g.fillRect(31, 16, 2, 30); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+    const winTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#4a5565'; g.fillRect(18, 16, 28, 30); g.fillStyle = '#dfe6ee'; g.fillRect(31, 16, 2, 30); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
     const hill = (x, z, rx, ry, rz, color) => { const g = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), n = 1 + 0.1 * Math.sin(a * 9 + z) * Math.cos(c * 7 + x); p.setXYZ(i, a * n, b * n, c * n); } g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color })); m.scale.set(rx, ry, rz); m.position.set(x, -2, z); S.add(m); return m; };
     const blocks = (list) => {
       const mat = new THREE.MeshLambertMaterial({ map: winTex }), uN = (this.uNight = { value: 0 });

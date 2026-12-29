@@ -1,10 +1,16 @@
-// A placa derruba o 3D: node test/queda.mjs volta|jogo|fim|placas
+// A placa derruba o 3D: node test/queda.mjs volta|jogo|fim|placas|desenhos
 import { open } from './lib.mjs'; const qual = process.argv[2] || 'volta'; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok   ' : 'FALHA', n, c ? '' : JSON.stringify(x)); };
 const T = await open({ w: 1100, h: 560, quality: 'high' }), { p } = T, z = (ms) => p.waitForTimeout(ms), tem = () => p.evaluate(() => !!document.querySelector('#queda')), cai = () => p.evaluate(() => { window.X = game.r.getContext().getExtension('WEBGL_lose_context'); X.loseContext(); }), volta = () => p.evaluate(() => X.restoreContext());
 const estado = () => p.evaluate(() => ({ tier: game.tier, q: store.s.set.quality, caiu: game.caiu, n: JSON.parse(localStorage.getItem('na-gaveta-placa') || 'null')?.max, fase: game.phase }));
 await p.evaluate(() => { game.placa3d = 'NVIDIA GeForce RTX 3060'; });   // a máquina de teste não tem placa, e sem placa o Automático fica no Leve
 // quanto da foto é preto ou branco puro
 const vazio = (sel) => p.evaluate(async (sel) => { const L = [...document.querySelectorAll(sel)].slice(0, 4), o = []; for (const i of L) { await i.decode().catch(() => {}); const c = document.createElement('canvas'); c.width = c.height = 40; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 40, 40); const d = g.getImageData(0, 0, 40, 40).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] + d[k + 1] + d[k + 2] < 12) n++; o.push(n / 1600); } return o; }, sel);
+// no celular a queda pode levar junto os desenhos guardados na placa (bola preta, sem rede, placas nem alvos): nenhuma textura pode vir de um deles
+if (qual === 'desenhos') {
+  await p.evaluate(() => { ui.play({ kind: 'desafio', ch: { ...eventos.agora('2026-12-29').e.fases[2] }, edicao: '2026-12-26', team: ui.outro() }); }); await T.wait('aim');
+  const maus = await p.evaluate(() => { const L = new Set(); game.scene.traverse((o) => { for (const m of [o.material].flat()) for (const k of ['map', 'bumpMap', 'emissiveMap', 'alphaMap', 'normalMap']) { const c = m?.[k]?.image; if (c instanceof HTMLCanvasElement) L.add(c); } }); const A = [...L]; return { n: A.length, maus: A.filter((c) => !c.getContext('2d')?.getContextAttributes().willReadFrequently).map((c) => c.width + 'x' + c.height) }; });
+  ok('todos os desenhos ficam na memória comum', maus.n > 5 && !maus.maus.length, maus); ok('alvo tem a cara do evento', await p.evaluate(() => game.fx.targets[0]?.cara === 'fogos'));
+}
 if (qual === 'volta') {
   await cai(); await z(400); ok('avisa na hora', await tem()); ok('guarda um nível abaixo', (await estado()).n === 'med', await estado()); await volta(); await p.waitForFunction('!game.caiu', null, { timeout: 20000 }); await z(1500);
   let e = await estado(); ok('volta no Médio', e.tier === 'med' && e.q === 'auto', e); ok('aviso some', !(await tem())); await T.shot('queda-volta');

@@ -14,7 +14,7 @@ export const EVENTOS = [
     fases: [
       { name: 'Contagem regressiva', desc: 'Faça 5 gols antes da meia-noite. O relógio corre enquanto você mira.', ball: pen, lv: 1, k: 'beto', tempo: 13, need: 5, ok: gol },
       { name: 'Sete ondas', desc: 'Faça 7 gols de falta. A cada gol, a bola vai mais para trás.', spots: [17, 18, 19.5, 21, 22.5, 24, 26].map((z, i) => ({ x: i % 2 ? 3 : -3, z })), wall: 3, lv: 1, k: 'tiao', tries: 14, need: 7, ok: gol },
-      { name: 'Queima de fogos', desc: 'Acerte os 4 fogos que passam no alto do gol.', ball: pen, lv: -1, alvos: [[0, 1.9, 0.42, 2.4, 4], [0, 1.7, 0.38, 2.6, 3.4], [0, 2, 0.36, 2.6, 3], [0, 1.85, 0.34, 2.8, 2.7]], tries: 9, need: 4, ok: alvo },
+      { name: 'Queima de fogos', cara: 'fogos', desc: 'Acerte os 4 fogos que passam no alto do gol.', ball: pen, lv: -1, alvos: [[0, 1.9, 0.42, 2.4, 4], [0, 1.7, 0.38, 2.6, 3.4], [0, 2, 0.36, 2.6, 3], [0, 1.85, 0.34, 2.8, 2.7]], tries: 9, need: 4, ok: alvo },
     ].map((f) => ({ env: noite(), ...f })) },
   { id: 'carnaval', nome: 'Carnaval', cores: ['#ff2f92', '#ffd21f', '#17b978'], regra: 'A barreira samba de um lado para o outro. Ela só para quando você chuta.', peca: ['ball', 'confete'], quando: (a) => [somaDias(pascoa(a), -52), somaDias(pascoa(a), -42)],
     fases: [
@@ -30,9 +30,9 @@ export const EVENTOS = [
     ] },
   { id: 'arraia', nome: 'Arraiá', cores: ['#e8331c', '#ffd21f', '#1b78c8'], regra: 'Brincadeira de festa junina: pescaria, fogueira e balão.', peca: ['ball', 'retalhos'], quando: (a) => [`${a}-06-12`, `${a}-06-30`],
     fases: [
-      { name: 'Pescaria', desc: 'Acerte 3 peixes que nadam rente à grama.', ball: pen, lv: -1, alvos: [[0, 0.45, 0.4, 2.4, 4], [0, 0.42, 0.36, 2.6, 3.3], [0, 0.4, 0.33, 2.8, 2.8]], tries: 8, need: 3, ok: alvo },
+      { name: 'Pescaria', cara: 'peixe', desc: 'Acerte 3 peixes que nadam rente à grama.', ball: pen, lv: -1, alvos: [[0, 0.45, 0.4, 2.4, 4], [0, 0.42, 0.36, 2.6, 3.3], [0, 0.4, 0.33, 2.8, 2.8]], tries: 8, need: 3, ok: alvo },
       { name: 'Pular a fogueira', desc: 'Faça 2 gols passando a bola por cima da barreira.', ball: { x: -2, z: 20 }, wall: 3, lv: 0, k: 'tiao', tries: 9, need: 2, ok: (k) => k.goal && k.over },
-      { name: 'Olha o balão', desc: 'O vento muda a cada chute. Acerte 3 balões de longe.', ball: { x: 0, z: 18 }, lv: -1, rajada: 7, alvos: [[0, 1.8, 0.46, 2.2, 4.4], [0, 1.6, 0.44, 2.4, 4], [0, 1.9, 0.42, 2.4, 3.6]], tries: 10, need: 3, ok: alvo },
+      { name: 'Olha o balão', cara: 'balao', desc: 'O vento muda a cada chute. Acerte 3 balões de longe.', ball: { x: 0, z: 18 }, lv: -1, rajada: 7, alvos: [[0, 1.8, 0.46, 2.2, 4.4], [0, 1.6, 0.44, 2.4, 4], [0, 1.9, 0.42, 2.4, 3.6]], tries: 10, need: 3, ok: alvo },
     ].map((f) => ({ env: noite(), ...f })) },
   { id: 'final', nome: 'Final de campeonato', cores: ['#ffcf4a', '#0b1445', '#1533b5'], regra: 'Jogo grande faz a perna tremer: a mira balança em todas as fases.', peca: ['gloves', 'finalissima'], quando: (a) => [`${a}-11-26`, `${a}-12-08`],
     fases: [

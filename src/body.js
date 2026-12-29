@@ -549,7 +549,7 @@ export function tatMat(map) { const m = new THREE.MeshStandardMaterial({ map, ve
 // ───── materiais ─────
 let bumpT = null; // relevo de tecido: dobras largas e trama fina
 function clothBump() {
-  if (bumpT) return bumpT; const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data;
+  if (bumpT) return bumpT; const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), im = g.createImageData(N, N), d = im.data;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * PI * 2, v = y / N, w = Math.sin(u * 3 + v * 9 + Math.sin(u * 2 + v * 14) * 1.3) * 0.5 + Math.sin(u * 7 - v * 17 + Math.sin(u * 3) * 1.6) * 0.3 + Math.sin(u * 13 + v * 28) * 0.12, k = 128 + 62 * w * (0.55 + 0.45 * Math.abs(v - 0.55) * 2) + ((x + y) % 2 ? 5 : -5); d.set([k, k, k, 255], (y * N + x) * 4); }
   g.putImageData(im, 0, 0); bumpT = new THREE.CanvasTexture(c); bumpT.wrapS = THREE.RepeatWrapping; bumpT.anisotropy = 4; return bumpT;
 }
