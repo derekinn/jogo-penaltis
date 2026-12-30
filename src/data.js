@@ -32,6 +32,7 @@ const pagsAlbum = (t) => (t.alb?.pg || 0).toString(2).split('1').length - 1;   /
 export const SHOP = {
   // rosto e corpo: tudo liberado
   face: [{ id: 'oval', name: 'Oval', price: 0 }, { id: 'quad', name: 'Quadrado', price: 0 }, { id: 'redondo', name: 'Redondo', price: 0 }, { id: 'comprido', name: 'Comprido', price: 0 }, { id: 'triangulo', name: 'Queixo fino', price: 0 }],
+  traco: [{ id: 'natural', name: 'Natural', price: 0 }, { id: 'suave', name: 'Suave', price: 0 }, { id: 'marcado', name: 'Marcado', price: 0 }],
   nose: [{ id: 'medio', name: 'Médio', price: 0 }, { id: 'fino', name: 'Fino', price: 0 }, { id: 'largo', name: 'Largo', price: 0 }, { id: 'arrebitado', name: 'Arrebitado', price: 0 }, { id: 'adunco', name: 'Osso alto', price: 0 }],
   mouth: [{ id: 'fino', name: 'Finos', price: 0 }, { id: 'medio', name: 'Médios', price: 0 }, { id: 'cheio', name: 'Cheios', price: 0 }],
   brow: [{ id: 'normal', name: 'Normal', price: 0 }, { id: 'fina', name: 'Fina', price: 0 }, { id: 'grossa', name: 'Grossa', price: 0 }, { id: 'reta', name: 'Reta', price: 0 }, { id: 'arqueada', name: 'Arqueada', price: 0 }, { id: 'curta', name: 'Curta', price: 0 }, { id: 'unida', name: 'Emendada', price: 0 }, { id: 'risco', name: 'Um risco', price: 0 }, { id: 'risco2', name: 'Dois riscos', price: 0 }, { id: 'risco3', name: 'Três riscos', price: 0 }, { id: 'riscoD', name: 'Risco nas duas', price: 0 }, { id: 'falha', name: 'Falha', price: 0 }],

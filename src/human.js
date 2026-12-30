@@ -50,7 +50,7 @@ export class Human {
     const saved = this.list.map((b) => [b.position.clone(), b.quaternion.clone()]);
     this.list.forEach((b, i) => { b.position.copy(this.rest[i]); b.quaternion.identity(); });
     const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
-    head.castShadow = true; head.position.set(0, -0.034, 0.004); head.scale.setScalar(1.07); /* cabeça um pouco maior e pescoço mais curto */ this.bones.head.add(head); this.meshes = [body, shirt, head]; this.cheios = this.meshes.map((m) => m.geometry);
+    head.castShadow = true; head.position.set(0, -0.037, 0.004); head.scale.setScalar(1.085); /* cabeça um pouco maior e pescoço mais curto */ this.bones.head.add(head); this.meshes = [body, shirt, head]; this.cheios = this.meshes.map((m) => m.geometry);
     const lg = !lod && lidGeo(look); this.lid = null; if (lg) { const l = (this.lid = new THREE.Mesh(lg, mats.head)); l.position.set(...LID); l.receiveShadow = true; head.add(l); const c = (this.lidC = new THREE.Mesh(lidGeo(look, true), mats.head)); c.position.copy(l.position); c.receiveShadow = true; c.visible = false; head.add(c); this.meshes.push(l, c); }
     if (!lod && temArte(kit.meia)) { const t = mk(meiaGeo(look, kit.meia), tatMat(meiaTex(kit.meia))); t.material.polygonOffset = false; /* senão ela passa por cima do cano da chuteira */ t.castShadow = false; this.meshes.push(t); }
     if (!lod && kit.slv !== 'longa' && !lista(look.extra).includes('sleeves')) { // uma tatuagem por braço; iguais, dividem a mesma película
@@ -65,14 +65,16 @@ export class Human {
     for (const b of this.list) { const r = p[b.name] || ZERO, d = pu && DEDO[b.name]; if (d) E.set(d[0] * pu, 0, d[1] * pu); else E.set(r[0], r[1], r[2], 'YXZ'); Q.setFromEuler(E); w >= 1 ? b.quaternion.copy(Q) : b.quaternion.slerp(Q, w); }
     const h = this.bones.hips.position, y = p.hy ?? 0.95, x = p.hx || 0, z = p.hz || 0;
     if (w >= 1) h.set(x, y, z); else { h.x = lerp(h.x, x, w); h.y = lerp(h.y, y, w); h.z = lerp(h.z, z, w); }
-    for (const s of ['L', 'R']) { this.bones['fore' + s].position.y = -0.285; this.bones['hand' + s].position.y = -0.255; this.bones['shin' + s].position.y = -0.43; this.bones['foot' + s].position.y = -0.415; }
+    for (const s of ['L', 'R']) { T.set(0, -1, 0).applyQuaternion(this.bones['arm' + s].quaternion); this.ombro(s, T.y); this.bones['fore' + s].position.y = -0.285; this.bones['hand' + s].position.y = -0.255; this.bones['shin' + s].position.y = -0.43; this.bones['foot' + s].position.y = -0.415; }
     this.root.updateWorldMatrix(true, true);
   }
+  // Clavícula: com o braço acima da horizontal o ombro sobe e entra, e leva a camisa junto. alto: -1 braço para baixo, 1 para cima
+  ombro(side, alto) { const u = smooth((alto + 0.25) / 1.15), r = this.rest[BI['arm' + side]]; this.bones['arm' + side].position.set(r.x - (side === 'L' ? 1 : -1) * 0.036 * u, r.y + 0.04 * u, r.z); }
   // IK de dois ossos. kind 'arm' (até a palma) | 'wrist' (até o punho) | 'leg'; alvo e polo em coordenadas do mundo.
   ik(kind, side, target, pole, w = 1) {
     const arm = kind !== 'leg', up = this.bones[(arm ? 'arm' : 'thigh') + side], lo = this.bones[(arm ? 'fore' : 'shin') + side];
     let [l1, l2] = LEN[kind]; const par = up.parent; par.updateWorldMatrix(true, false);
-    T.copy(target); par.worldToLocal(T); T.sub(up.position); PO.copy(pole); par.worldToLocal(PO); PO.sub(up.position);
+    T.copy(target); par.worldToLocal(T); if (arm) { T.sub(this.rest[BI['arm' + side]]); this.ombro(side, T.y / (T.length() || 1)); T.add(this.rest[BI['arm' + side]]); } T.sub(up.position); PO.copy(pole); par.worldToLocal(PO); PO.sub(up.position);
     let d = T.length(); const max = l1 + l2, k = clamp(d / (max * 0.998), 1, 1.17); l1 *= k; l2 *= k;
     lo.position.y = -l1; this.bones[(arm ? 'hand' : 'foot') + side].position.y = -(arm ? 0.255 : 0.415) * k;
     d = clamp(d, Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.999); T.normalize();

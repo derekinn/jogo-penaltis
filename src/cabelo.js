@@ -80,7 +80,7 @@ function preso(c, linha, { fila, rad, tipo, alto = 0.3, rabo, len, seg = 7 }) {
 function trancao(c, S, eixo, W, { passo = 0.034, i0 = 0, raiz }) {
   const M = eixo.length - 1, V = eixo.map((p) => new THREE.Vector3(...p)), L = [0]; for (let k = 1; k <= M; k++) L.push(L[k - 1] + V[k].distanceTo(V[k - 1]));
   for (let j = 0; j < 3; j++) { const pts = []; for (let k = 0; k <= M; k++) { D.copy(V[Math.min(M, k + 1)]).sub(V[Math.max(0, k - 1)]).normalize(); A.set(V[k].x, (V[k].y - CY) * 0.7, V[k].z); A.addScaledVector(D, -A.dot(D)).normalize(); B1.crossVectors(D, A); const f = L[k] / passo * PI * 2 + j * PI * 2 / 3, w = W * (0.45 + 0.55 * smooth(k / M * 7)) * (1 - 0.45 * smooth((k / M - 0.75) / 0.25)); pts.push([V[k].x + B1.x * w * 0.62 * Math.sin(f) + A.x * w * 0.34 * Math.sin(2 * f), V[k].y + B1.y * w * 0.62 * Math.sin(f) + A.y * w * 0.34 * Math.sin(2 * f), V[k].z + B1.z * w * 0.62 * Math.sin(f) + A.z * w * 0.34 * Math.sin(2 * f)]); }
-    S.add(pts, (t) => W * 0.56 * (0.45 + 0.55 * smooth(t * 7)) * (1 - 0.5 * smooth((t - 0.75) / 0.25)), (t, k, g) => { const q = tinge(c.B, t, i0 + j, ...raiz), s = (0.8 + 0.12 * j) * (0.74 + 0.3 * k) * (1 + 0.1 * Math.sin(g * 5)); return q.map((v) => v * s); }, { seg: c.lod ? 5 : 8, rough: 0.55 }); }
+    S.add(pts, (t) => W * 0.56 * (0.45 + 0.55 * smooth(t * 7)) * (1 - 0.5 * smooth((t - 0.75) / 0.25)), (t, k, g) => { const q = tinge(c.B, t, i0 + j, ...raiz), s = (0.8 + 0.12 * j) * (0.74 + 0.3 * k) * (1 + 0.1 * Math.sin(g * 5)); return q.map((v) => v * s); }, { seg: c.lod ? 5 : 8, rough: 0.55, fios: i0 + j }); }
 }
 // Fileiras nagô: da testa à nuca. zig: quanto a fileira serpenteia
 export function nago(c, { n = 13, rabo = 1, zig = 0 } = {}) {
@@ -94,7 +94,9 @@ export function nago(c, { n = 13, rabo = 1, zig = 0 } = {}) {
   c.G.push(S.geo());
 }
 // Couro cabeludo pintado em malha fina: a navalha e as estampas saem nítidas
-export function rente(c, k0) { const { L, lod, hr } = c, H = rgb(c.H), pele = rgb(L.skinC), Li = c.linha; c.G.push(sculpt(lod, (x, y, z, P) => { facePt(x, y, z, P); const e = y - line(x, z, ...Li), k = (raspado(hr, y, z) ?? k0) * smooth((e + 0.01) / 0.05), l = P.length(); P.multiplyScalar(1 + lerp(-0.004, 0.0011, smooth((e + 0.05) / 0.06)) / l); P.y += CY; return [...mx(pele, tinge(H, hr === 'buzz' ? 0.95 : 0.02, 7, x, y, z), k), ROUGH.hair + 0.2]; }, lod ? true : 2)); }
+const CLARO = [1, 0.77, 0.55];
+export function rente(c, k0) { const { L, lod, hr } = c, H = rgb(c.H), pele = rgb(L.skinC), Li = c.linha; c.G.push(sculpt(lod, (x, y, z, P) => { facePt(x, y, z, P); const e = y - line(x, z, ...Li), k = (raspado(hr, y, z) ?? k0) * smooth((e + 0.04) / 0.13), l = P.length(), testa = z > 0 ? 0.08 * smooth(z / 0.3) * Math.exp(-((P.x / 0.026) ** 2) - (((P.y - 0.056) / 0.017) ** 2)) : 0;   // testa: o mesmo clarão da pele de baixo, para a borda sumir
+   P.multiplyScalar(1 + lerp(-0.004, 0.0011, smooth((e + 0.13) / 0.08)) / l); P.y += CY; return [...mx(mx(pele, CLARO, testa), tinge(H, hr === 'buzz' ? 0.95 : 0.02, 7, x, y, z), k), ROUGH.skin + 0.12 * k]; }, lod ? true : 2, true)); }
 
 // ───── desenho na navalha ─────
 // Fita colada na cabeça. pts: direções [x, y, z]; w: largura; off: altura sobre a pele
@@ -120,8 +122,9 @@ const alto = (k) => (x, y) => y > k + 0.05 * Math.abs(x);
 export const CORTES = {
   degrade(c) { rente(c); c.cap({ front: 0.53, side: 0.42, back: 0.34, top: 0.007, sides: 0.0008, grain: 0.0008, freq: 44 }); c.G.push(fur(c.N(3900), c.H, (x, y, z, i) => { const e = y - line(x, z, 0.52, 0.36, 0.26); if (e < 0 || !c.free(y, z)) return null; const k = smooth(e / 0.3); return { len: lerp(0.0035, 0.014, k), h: lerp(0.0006, 0.004, k), off: lerp(0.0002, 0.0065, k), c: [0.35 * x + (rnd(i, 32) - 0.5) * 0.35, -0.5 * (1 - k), 1], rad: lerp(0.0011, 0.0017, k) * c.RL }; }, { steps: 2, seg: 3, flat: 1.8, vary: 0.4 })); },
   topete(c) { // frente comprida, penteada para cima e para trás
-    rente(c); c.cap({ front: 0.53, side: 0.4, back: 0.3, top: 0.012, sides: 0.001, grain: 0.0012, freq: 40 });
-    c.G.push(fur(c.N(2700), c.H, (x, y, z, i) => { const e = y - line(x, z, 0.51, 0.35, 0.24); if (e < 0 || !c.free(y, z)) return null; const k = smooth(e / 0.28), fr = smooth((z - 0.05) / 0.5) * smooth((0.4 - Math.abs(x)) / 0.2 + 0.4); return { len: lerp(0.006, 0.03, k) + 0.02 * fr, h: lerp(0.001, 0.006, k) + 0.034 * fr * k, off: lerp(0.0003, 0.011, k), c: [0.55 * x + (rnd(i, 32) - 0.5) * 0.24, -0.35 * (1 - k), -1], rad: lerp(0.0012, 0.0023, k) * c.RL }; }, { steps: c.lod ? 2 : 4, seg: 3, flat: 2, vary: 0.45 }));
+    rente(c); c.cap({ front: 0.53, side: 0.4, back: 0.3, top: 0.016, sides: 0.001, grain: 0.0012, freq: 40 });
+    // as mechas andam em grupos: fios vizinhos dividem direção e comprimento, com a ponta caindo para trás e para um lado
+    c.G.push(fur(c.N(3000), c.H, (x, y, z, i) => { const e = y - line(x, z, 0.51, 0.35, 0.24); if (e < 0 || !c.free(y, z)) return null; const k = smooth(e / 0.28), fr = smooth((z - 0.02) / 0.5) * smooth((0.42 - Math.abs(x)) / 0.3 + 0.3), g = Math.round(x * 9 + z * 2.5) * 13 + Math.round(z * 5) * 7, r = rnd(g, 62) - 0.5, r2 = rnd(g, 63); return { len: (lerp(0.007, 0.03, k) + 0.03 * fr) * (0.85 + 0.3 * r2), h: lerp(0.001, 0.005, k) + 0.012 * fr * k * (0.7 + 0.6 * r2), off: lerp(0.0003, 0.012, k) + 0.012 * fr * smooth(e / 0.16), c: [0.35 * x + 0.32 * fr + r * 0.5 + (rnd(i, 32) - 0.5) * 0.16, -0.35 * (1 - k), -1], rad: lerp(0.0012, 0.0021, k) * c.RL }; }, { steps: c.lod ? 2 : 4, seg: 3, flat: 2.2, vary: 0.4 }));
   },
   franja(c) { // reto, caindo sobre a testa
     c.cap({ top: 0.012, sides: 0.006, grain: 0.0011, freq: 46, wave: 0.0012 });

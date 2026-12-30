@@ -5,17 +5,17 @@ import { headGeo, charMats } from './body.js';
 import { alterna, SOMA } from './data.js';
 
 // de onde olhar: [giro, altura do centro, tamanho do quadro, desvio para o lado]. O giro é da cabeça, em radianos
-const FRENTE = [0.35, 0.135, 0.34], VISTA = { hair: [0.6, 0.145, 0.39], tinta: [0.75, 0.145, 0.39], enf: [1.1, 0.12, 0.36], risco: [1.25, 0.16, 0.27], brow: [0, 0.155, 0.15], pint: [-0.3, 0.118, 0.19], beard: [0.3, 0.075, 0.22], nose: [0.5, 0.122, 0.15], mouth: [0.2, 0.077, 0.13], face: [0.2, 0.12, 0.3], ear: [1.15, 0.105, 0.13, -0.034], acc: FRENTE };
+const FRENTE = [0.35, 0.135, 0.34], VISTA = { hair: [0.6, 0.145, 0.39], tinta: [0.75, 0.145, 0.39], enf: [1.1, 0.12, 0.36], risco: [1.25, 0.16, 0.27], brow: [0, 0.155, 0.15], pint: [-0.3, 0.118, 0.19], beard: [0.3, 0.075, 0.22], nose: [0.5, 0.122, 0.15], mouth: [0.2, 0.077, 0.13], face: [0.2, 0.12, 0.3], traco: [0.35, 0.115, 0.27], ear: [1.15, 0.105, 0.13, -0.034], acc: FRENTE };
 const ATRAS = { pony: 1.35, bun: 1.5, dreadsP: 1.3, trancasP: 1.3, boxeadora: 2.1, mullet: 1.25, trancas: 1, trancasZ: 1, box: 0.9 };
 // o que muda a cabeça; a chave da foto só olha para isso
-const CAMPOS = ['skinC', 'hair', 'hairC', 'beard', 'acc', 'accC', 'face', 'nose', 'mouth', 'brow', 'eye', 'ear', 'tinta', 'tintaC', 'beardC', 'browC', 'enf', 'enfC', 'risco', 'pint', 'pintC', 'time'];
+const CAMPOS = ['skinC', 'hair', 'hairC', 'beard', 'acc', 'accC', 'face', 'traco', 'nose', 'mouth', 'brow', 'eye', 'ear', 'tinta', 'tintaC', 'beardC', 'browC', 'enf', 'enfC', 'risco', 'pint', 'pintC', 'time'];
 export const TEM_MINI = new Set(Object.keys(VISTA));
 
 export class Mini {
   constructor(game) { this.g = game; this.fotos = new Map(); this.n = 0; }
   olhar(cat, id) {
     const e = this.g.myLook(), L = { ...e, [cat]: SOMA.includes(cat) && id !== 'none' ? (cat === 'acc' ? id : alterna(cat, 'none', id)) : id };
-    if (cat === 'hair') { L.acc = 'none'; L.enf = 'none'; L.risco = 'none'; } if (['tinta', 'risco', 'enf'].includes(cat)) L.acc = 'none'; if (cat === 'risco') L.enf = 'none'; if (['brow', 'pint', 'nose', 'face', 'beard', 'mouth'].includes(cat)) L.acc = 'none'; if (cat === 'brow') { L.hair = 'buzz'; L.tinta = 'none'; L.risco = 'none'; }
+    if (cat === 'hair') { L.acc = 'none'; L.enf = 'none'; L.risco = 'none'; } if (['tinta', 'risco', 'enf'].includes(cat)) L.acc = 'none'; if (cat === 'risco') L.enf = 'none'; if (['brow', 'pint', 'nose', 'face', 'traco', 'beard', 'mouth'].includes(cat)) L.acc = 'none'; if (cat === 'brow') { L.hair = 'buzz'; L.tinta = 'none'; L.risco = 'none'; }
     return L;
   }
   chave(cat, id) { const L = this.olhar(cat, id); return cat + CAMPOS.map((k) => L[k]).join('|'); }
