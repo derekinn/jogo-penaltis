@@ -111,15 +111,16 @@ export function facePt(x, y, z, o) {
 }
 // Esfera com mais malha no rosto. fn(x,y,z,ponto) devolve [r,g,b,aspereza]
 export function sculpt(lod, fn, even) {
-  const nu = even > 1 ? 144 : lod ? (even ? 34 : 30) : even ? 104 : 100, nv = even > 1 ? 110 : lod ? 24 : 64, p = [], c = [], r = [], idx = [], P = new THREE.Vector3();
+  const nu = even > 1 ? 144 : lod ? (even ? 34 : 30) : even ? 104 : 100, nv = even > 1 ? 110 : lod ? 24 : 64, p = [], c = [], r = [], idx = [], P = new THREE.Vector3(), F = new THREE.Vector3(), H = [];
   for (let j = 0; j <= nv; j++) {
     const t = j / nv, th = PI * (even === true ? t : t < 0.19 ? t / 0.19 * 0.36 : t < 0.87 ? 0.36 + (t - 0.19) / 0.68 * 0.37 : 0.73 + (t - 0.87) / 0.13 * 0.27), sy = Math.sin(th), y = Math.cos(th);
-    for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, ph = PI * (even === true ? u : 0.36 * u + 0.64 * u * u * u), x = Math.sin(ph) * sy, z = Math.cos(ph) * sy; const q = fn(x, y, z, P); p.push(P.x, P.y, P.z); c.push(q[0], q[1], q[2]); r.push(q[3]); }
+    for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, ph = PI * (even === true ? u : 0.36 * u + 0.64 * u * u * u), x = Math.sin(ph) * sy, z = Math.cos(ph) * sy; const q = fn(x, y, z, P); p.push(P.x, P.y, P.z); facePt(x, y, z, F); P.y -= CY; const l = P.length(), m = F.length(); H.push(l < m - 0.002 && P.dot(F) > 0.9995 * l * m); c.push(q[0], q[1], q[2]); r.push(q[3]); }
   }
   const W = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(r, 1)); g.setIndex(idx); g.computeVertexNormals();
+  // o que está dentro da pele ninguém vê: conta para a luz e não é desenhado
+  const g = new THREE.BufferGeometry(), V = []; for (let k = 0; k < idx.length; k += 3) if (!(H[idx[k]] && H[idx[k + 1]] && H[idx[k + 2]])) V.push(idx[k], idx[k + 1], idx[k + 2]); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(r, 1)); g.setIndex(idx); g.computeVertexNormals();
   const n = g.attributes.normal; for (let j = 0; j <= nv; j++) { const a = j * W, b = a + nu, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l); }
-  return g;
+  g.setIndex(V); return g;
 }
 function part(geo, color, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, rough = ROUGH.skin) {
   const g = geo; if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
@@ -140,17 +141,18 @@ function grid(nu, nv, fn, loop) {
 export const rnd = (i, k) => { const q = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return q - Math.floor(q); };
 // Tubos afinados ao longo de pontos: fios, mechas, costuras, hastes
 export class Strands {
-  constructor() { this.p = []; this.c = []; this.r = []; this.i = []; }
-  add(pts, rad, col, { seg = 4, flat = 1, rough = ROUGH.hair, ref, rel } = {}) {
+  constructor() { this.p = []; this.c = []; this.r = []; this.i = []; this.v = []; }
+  // raso: corta o lado do fio virado para a cabeça (0 deixa só a metade de fora; negativo, um pouco mais). Ele entra na conta da luz, para o fio continuar redondo, mas não é desenhado
+  add(pts, rad, col, { seg = 4, flat = 1, rough = ROUGH.hair, ref, rel, raso } = {}) {
     const M = pts.length - 1, vb = this.p.length / 3, T = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3();
     for (let k = 0; k <= M; k++) {
       const c = pts[k], d = pts[Math.min(M, k + 1)], f = pts[Math.max(0, k - 1)], t = k / M, R = rad(t); T.set(d[0] - f[0], d[1] - f[1], d[2] - f[2]).normalize(); ref ? W.set(...ref) : W.set(c[0], (c[1] - CY) * 0.8, c[2] + 0.004); W.addScaledVector(T, -W.dot(T)); if (W.lengthSq() < 1e-9) W.set(0.3, 1, 0.2).addScaledVector(T, -(T.x * 0.3 + T.y + T.z * 0.2)); W.normalize(); U.crossVectors(T, W);
       for (let j = 0; j < seg; j++) { const g = (j + 0.25) / seg * PI * 2, F = rel ? R * rel(t, g) : R, x = Math.cos(g) * F * flat, z = Math.sin(g) * F, q = col(t, Math.sin(g), g); this.p.push(c[0] + U.x * x + W.x * z, c[1] + U.y * x + W.y * z, c[2] + U.z * x + W.z * z); this.c.push(q[0], q[1], q[2]); this.r.push(rough); }
-      if (k < M) for (let j = 0; j < seg; j++) { const a = vb + k * seg + j, b = vb + k * seg + (j + 1) % seg; this.i.push(a, b, a + seg, b, b + seg, a + seg); }
+      if (k < M) for (let j = 0; j < seg; j++) { const a = vb + k * seg + j, b = vb + k * seg + (j + 1) % seg, t = [a, b, a + seg, b, b + seg, a + seg]; this.i.push(...t); if (raso == null || Math.sin((j + 0.75) / seg * PI * 2) > raso) this.v.push(...t); }
     }
-    for (let j = 1; j < seg - 1; j++) { const o = vb + M * seg; this.i.push(o, o + j, o + j + 1, vb, vb + j + 1, vb + j); } return this;
+    if (raso !== 0) for (let j = 1; j < seg - 1; j++) { const o = vb + M * seg, t = [o, o + j, o + j + 1, vb, vb + j + 1, vb + j]; this.i.push(...t); this.v.push(...t); } return this;
   }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(this.r, 1)); g.setIndex(this.i); g.computeVertexNormals(); return g; }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(this.r, 1)); g.setIndex(this.i); g.computeVertexNormals(); g.setIndex(this.v); return g; }
 }
 export const lift3 = (color) => { const k = 1 - smooth(lum(color) / 0.35); return rgb(color).map((c, i) => c + [0.03, 0.022, 0.018][i] * k); };
 // Fios curtos sobre a cabeça. style(x, y, z, i, P) devolve nulo ou { len, h, c: [penteado], rad, off }
@@ -160,7 +162,7 @@ export function fur(n, color, style, { seg = 3, steps = 3, flat = 1.5, rough = R
     const y = rand ? lerp(y0, y1, rnd(i, 21)) : lerp(y0, y1, (i + 0.5) / n), a = rand ? (rnd(i, 22) - 0.5) * PI : i * 2.39996 + (rnd(i, 23) - 0.5) * 0.25, q = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.sin(a) * q, z = Math.cos(a) * q; facePt(x, y, z, P); const o = style(x, y, z, i, P); if (!o) continue;
     N.set(x / 0.084, y / 0.12, z / 0.1).normalize(); C.set(...o.c).addScaledVector(N, -N.dot(C)); if (C.lengthSq() > 1e-6) C.normalize(); const R = o.rad * (0.8 + 0.4 * rnd(i, 24)), tone = 1 - vary * 0.5 + vary * rnd(i, 25), off = o.off || 0, pts = [];
     for (let k = 0; k <= steps; k++) { const t = k / steps, h = off - 0.0015 + o.h * (1.7 * t - 0.7 * t * t), l = o.len * t, cu = o.curl ? o.curl * Math.sin(t * 5 + i) : 0, cv = o.curl ? o.curl * Math.cos(t * 5 + i) : 0; pts.push([P.x + N.x * h + C.x * (l + cu) + (C.y * N.z - C.z * N.y) * cv, P.y + CY + N.y * h + C.y * (l + cu) + (C.z * N.x - C.x * N.z) * cv, P.z + N.z * h + C.z * (l + cu) + (C.x * N.y - C.y * N.x) * cv]); }
-    S.add(pts, (t) => R * (1 - 0.85 * t * t), (t) => { const k = tone * lerp(0.62, 1.12, t), q = tinge(B, t, i, x, y, z); return [q[0] * k, q[1] * k, q[2] * k]; }, { seg, flat, rough });
+    S.add(pts, (t) => R * (1 - 0.85 * t * t), (t) => { const k = tone * lerp(0.62, 1.12, t), q = tinge(B, t, i, x, y, z); return [q[0] * k, q[1] * k, q[2] * k]; }, { seg, flat, rough, raso: 0 });
   }
   return S.geo();
 }
@@ -203,7 +205,7 @@ export function hairCap(lod, color, skin, { front = 0.5, side = 0.02, back = -0.
 // Mechas que nascem no couro cabeludo, contornam a cabeça e caem com o peso.
 // n: raízes; rad: raio; twist: torção dos dreads (0 = mecha lisa); drop: até onde caem; face: ângulo em que saem de perto do rosto
 export function locks(lod, color, L, { n, rad, twist = 0, drop, face, spread = 0.008, flat = 1, maxY = 1, wave = 0.003, lift = 0.012, onde, cada, tranca }) {
-  const P = [], C = [], I = [], base = rgb(color).map((c, i) => c + [0.03, 0.022, 0.018][i] * (1 - smooth(lum(color) / 0.35))), seg = lod ? 5 : twist ? 8 : 7, m1 = lod ? 5 : 9, m2 = lod ? 4 : tranca ? 24 : twist ? 15 : 9, M = m1 + m2, v = new THREE.Vector3(), T = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3();
+  const P = [], C = [], I = [], V = [], base = rgb(color).map((c, i) => c + [0.03, 0.022, 0.018][i] * (1 - smooth(lum(color) / 0.35))), seg = lod ? 5 : twist ? 8 : 7, m1 = lod ? 5 : 9, m2 = lod ? 4 : tranca ? 24 : twist ? 15 : 9, M = m1 + m2, v = new THREE.Vector3(), T = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     const y0 = 1 - 1.55 * (i + 0.5) / n, a0 = ((i * 2.39996 + PI) % (2 * PI)) - PI, q0 = Math.sqrt(Math.max(0, 1 - y0 * y0)), edge = line(Math.sin(a0) * q0, Math.cos(a0) * q0, ...L); if (y0 < edge + 0.05 || y0 > maxY || (onde && !onde(Math.sin(a0) * q0, y0, Math.cos(a0) * q0))) continue;
     const sd = (a0 + (Math.abs(a0) < 0.5 && y0 > 0.6 ? (rnd(i, 9) - 0.5) * 0.9 : 0)) < 0 ? -1 : 1, b = Math.abs(a0) / PI, aE = sd * (lerp(face, PI * 0.98, Math.pow(b, 0.85)) + (rnd(i, 1) - 0.5) * 0.16), yE = Math.min(y0 - 0.12, -0.02 - 0.1 * rnd(i, 2)), high = smooth((y0 + 0.1) / 1.0), R = rad * (0.86 + 0.3 * rnd(i, 3)), back = smooth((Math.abs(aE) - 1.5) / 1.2), end = drop - 0.045 * back * (1 - 0.4 * high) + 0.03 * (rnd(i, 4) - 0.5), pts = [];
@@ -217,11 +219,11 @@ export function locks(lod, color, L, { n, rad, twist = 0, drop, face, spread = 0
       const c = pts[k], d = pts[Math.min(M, k + 1)], f = pts[Math.max(0, k - 1)], t = k / M; T.set(d[0] - f[0], d[1] - f[1], d[2] - f[2]).normalize(); W.set(c[0], (c[1] - CY) * 0.4, c[2] + 0.006); W.addScaledVector(T, -W.dot(T)).normalize(); U.crossVectors(T, W);
       const tip = (0.42 + 0.58 * smooth(t * 5)) * (twist ? 1 - 0.45 * smooth((t - 0.55) / 0.45) - (k === M ? 0.38 : 0) : Math.max(0.12, 1 - Math.pow(t, 3.2) * 0.9)), knot = tranca ? (k % 2 ? 1.1 : 0.84) : twist ? 1 + 0.07 * Math.sin(k * 2.1 + ph) : 1, bq = tinge(base, t, i, rx, y0, rz);
       for (let j = 0; j < seg; j++) { const g = j / seg * PI * 2, tw = twist ? Math.sin(g * 2 + k * twist + ph) : Math.sin(g * 3 + ph), rr = R * tip * knot * (1 + (twist ? 0.13 : 0.08) * tw), x = Math.cos(g) * rr * flat, z = Math.sin(g) * rr; P.push(c[0] + U.x * x + W.x * z, c[1] + U.y * x + W.y * z, c[2] + U.z * x + W.z * z); const sh = tone * dim * (1 + (twist ? 0.2 : 0.1) * tw) * lerp(0.5, 1, smooth(t * 6)) * lerp(1, 1.12, t) * (tranca ? (k % 2 ? 1.14 : 0.7) : 1); C.push(bq[0] * sh, bq[1] * Math.pow(sh, 1.18), bq[2] * Math.pow(sh, 1.45)); }
-      if (k < M) for (let j = 0; j < seg; j++) { const a = vb + k * seg + j, b2 = vb + k * seg + (j + 1) % seg; I.push(a, b2, a + seg, b2, b2 + seg, a + seg); }
+      if (k < M) for (let j = 0; j < seg; j++) { const a = vb + k * seg + j, b2 = vb + k * seg + (j + 1) % seg, t2 = [a, b2, a + seg, b2, b2 + seg, a + seg]; I.push(...t2); if (Math.sin((j + 0.5) / seg * PI * 2) > -0.4) V.push(...t2); }
     }
-    for (const [o, rev] of [[vb, 1], [vb + M * seg, 0]]) for (let j = 1; j < seg - 1; j++) rev ? I.push(o, o + j + 1, o + j) : I.push(o, o + j, o + j + 1);
+    for (const [o, rev] of [[vb, 1], [vb + M * seg, 0]]) for (let j = 1; j < seg - 1; j++) { const t = rev ? [o, o + j + 1, o + j] : [o, o + j, o + j + 1]; I.push(...t); V.push(...t); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(Array(P.length / 3).fill(twist ? 0.82 : ROUGH.hair), 1)); g.setIndex(I); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(Array(P.length / 3).fill(twist ? 0.82 : ROUGH.hair), 1)); g.setIndex(I); g.computeVertexNormals(); g.setIndex(V); return g;   // o lado de dentro da mecha, virado para a cabeça, não é desenhado
 }
 
 let DETAIL = 1; export const setDetail = (k) => { DETAIL = k; }; // fração dos fios de cabelo, conforme a qualidade
