@@ -50,7 +50,7 @@ export class Human {
     const saved = this.list.map((b) => [b.position.clone(), b.quaternion.clone()]);
     this.list.forEach((b, i) => { b.position.copy(this.rest[i]); b.quaternion.identity(); });
     const body = mk(bodyGeo(look, kit, lod), mats.body), shirt = mk(shirtGeo(kit, lod, look), mats.shirt), head = new THREE.Mesh(headGeo(look, lod), mats.head); head.receiveShadow = true;
-    head.castShadow = true; head.position.set(0, -0.024, 0.004); this.bones.head.add(head); this.meshes = [body, shirt, head]; this.cheios = this.meshes.map((m) => m.geometry);
+    head.castShadow = true; head.position.set(0, -0.034, 0.004); head.scale.setScalar(1.07); /* cabeça um pouco maior e pescoço mais curto */ this.bones.head.add(head); this.meshes = [body, shirt, head]; this.cheios = this.meshes.map((m) => m.geometry);
     const lg = !lod && lidGeo(look); this.lid = null; if (lg) { const l = (this.lid = new THREE.Mesh(lg, mats.head)); l.position.set(...LID); l.receiveShadow = true; head.add(l); const c = (this.lidC = new THREE.Mesh(lidGeo(look, true), mats.head)); c.position.copy(l.position); c.receiveShadow = true; c.visible = false; head.add(c); this.meshes.push(l, c); }
     if (!lod && temArte(kit.meia)) { const t = mk(meiaGeo(look, kit.meia), tatMat(meiaTex(kit.meia))); t.material.polygonOffset = false; /* senão ela passa por cima do cano da chuteira */ t.castShadow = false; this.meshes.push(t); }
     if (!lod && kit.slv !== 'longa' && !lista(look.extra).includes('sleeves')) { // uma tatuagem por braço; iguais, dividem a mesma película

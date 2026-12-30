@@ -73,7 +73,7 @@ O vestiário tem doze abas. As opções ficam em `SHOP` (`src/data.js`), e o que
 
 Cada aba tem um quadro em `QUADRO` (`src/game.js`): a altura que precisa caber, o centro e a distância da câmera. `livre()` mede o pedaço da tela que o painel não cobre, e a peça escolhida aparece inteira ali. Na aba Em campo, `mostraAcao` repete a postura, a corrida ou a comemoração, com a câmera andando junto. O botão no canto tira o painel da frente.
 
-- **Rosto e corpo:** `src/body.js` esculpe tudo a partir de tabelas: `FACES`, `NOSES`, `LIPS`, `BROWS` e `BUILDS` (porte). A altura é a escala do boneco, não o comprimento dos ossos.
+- **Rosto e corpo:** `src/body.js` esculpe tudo a partir de tabelas: `FACES`, `NOSES`, `LIPS`, `BROWS` e `BUILDS` (porte). A altura é a escala do boneco, não o comprimento dos ossos. As medidas da camisa ficam em `CAMISA`, e a corrente e a medalha deitam nela: mexeu numa, a outra acompanha. A barra da camisa precisa ser mais larga que o topo do calção (`shR`), senão ele fura o pano.
 - **Cabelo:** os cortes novos estão em `CORTES` (`src/cabelo.js`), junto com a pintura (`TINTAS`: pontas, luzes, mechas…), os enfeites de dreads e tranças e os desenhos raspados. `src/rosto.js` faz os riscos da sobrancelha, a pintura do rosto e os chapéus.
 - **Miniaturas:** `src/mini.js` desenha a cabeça do jogador com cada opção num canto da tela, uma a cada três quadros, só das que estão à vista.
 - **Uniforme:** gola, manga e cor da manga. Toda lista de cores termina com a paleta livre do aparelho (`paletas()` em `src/ui.js`).
