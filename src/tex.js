@@ -37,13 +37,28 @@ export function drawPattern(g, w, h, pat, a, b, c = b) {
   if (pat === 'wave') { g.lineWidth = h * 0.07; for (let y = -1; y < 9; y++) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, (y + 0.5) * h / 7 + Math.sin(x / w * Math.PI * 12) * h * 0.05); g.stroke(); } }
   if (pat === 'bolt') for (const x of [w / 4, 3 * w / 4]) { const k = w / 16; g.beginPath(); g.moveTo(x + k, 0); g.lineTo(x - 2 * k, h * 0.55); g.lineTo(x - 0.2 * k, h * 0.55); g.lineTo(x - 1.4 * k, h); g.lineTo(x + 2.2 * k, h * 0.4); g.lineTo(x + 0.4 * k, h * 0.4); g.lineTo(x + 2.6 * k, 0); g.fill(); }
 }
+// Dobras da camisa, pintadas por cima de tudo, número incluído: saem da axila para o peito e da cintura para a barriga, e a barra cai em ondas.
+// Cada uma é uma folha comprida que afina, desenhada em camadas para a borda ficar macia: o Safari não tem desfoque no canvas
+function prega(g, x0, y0, x1, y1, x2, y2, w, f) {
+  const L = [], N = 14; for (let i = 0; i <= N; i++) { const t = i / N, u = 1 - t, x = u * u * x0 + 2 * u * t * x1 + t * t * x2, y = u * u * y0 + 2 * u * t * y1 + t * t * y2, dx = u * (x1 - x0) + t * (x2 - x1), dy = u * (y1 - y0) + t * (y2 - y1), d = Math.hypot(dx, dy) || 1; L.push([x, y, -dy / d, dx / d, Math.pow(Math.cos(t * Math.PI / 2), 0.8)]); }
+  const folha = (cor, a, larg, desl) => { g.fillStyle = cor; g.globalAlpha = a / 9; for (let k = 9; k > 0; k--) { const q = larg * k / 9; g.beginPath(); L.forEach(([x, y, nx, ny, s], i) => { const m = desl * s + q * s; g[i ? 'lineTo' : 'moveTo'](x + nx * m, y + ny * m); }); for (const [x, y, nx, ny, s] of [...L].reverse()) { const m = desl * s - q * s; g.lineTo(x + nx * m, y + ny * m); } g.fill(); } };
+  folha('#0a0d24', f, w, 0); folha('#ffffff', f * 0.55, w * 0.8, -w * 0.95); g.globalAlpha = 1;
+}
+let PREGAS;   // desenhadas uma vez só e carimbadas em toda camisa
+function pregas(G, W, H) {
+  if (PREGAS) return void G.drawImage(PREGAS, 0, 0); PREGAS = cv(W, H); const g = PREGAS.getContext('2d');
+  // começam na costura do lado, em X, e cada canto tem força e altura um pouco diferentes: iguais, parecem arranhões
+  for (const o of [0, W / 2, W]) for (const d of [1, -1]) {
+    const n = (o === W / 2 ? 2 : 0) + (d > 0 ? 1 : 0), v = (k) => 0.78 + 0.44 * Math.abs(Math.sin(k * 2.7 + n * 1.9)), P = (k, y0, x1, y1, x2, y2, w, f) => prega(g, o - d * 4, y0, o + d * x1 * v(k), y1, o + d * x2 * v(k + 3), y2 + 14 * Math.sin(k * 5 + n * 2.3), w, f * v(k + 7)); if ((o === 0 && d < 0) || (o === W && d > 0)) continue;
+    P(1, 158, 80, 166, 150, 214, 19, 0.27); P(2, 196, 78, 226, 124, 318, 22, 0.25); P(3, 268, 50, 284, 92, 330, 18, 0.15);   // axila
+    P(4, 398, 90, 422, 176, 404, 22, 0.25); P(5, 452, 84, 492, 206, 476, 25, 0.27); P(6, 524, 66, 556, 150, 562, 22, 0.18);   // cintura
+    for (const [k, x, h] of [[8, 84, 84], [9, 190, 70]]) prega(g, o + d * x * v(k), 652, o + d * (x + 14) * v(k), 640 - h * 0.5, o + d * (x - 8) * v(k), 640 - h * v(k + 1), 30, 0.16 * v(k + 2));   // barra
+  }
+  G.drawImage(PREGAS, 0, 0);
+}
 export function shirtTex({ pat = 'solid', a, b, c: c3, number = '', name = '', collar, crest }, look = {}) {
   const W = 1024, H = 640, c = cv(W, H), g = c.getContext('2d');
   drawPattern(g, W, H, pat, a, b, c3);
-  // sombras de tecido
-  const r = mulberry(7); g.globalAlpha = 0.05;
-  for (let i = 0; i < 70; i++) { g.strokeStyle = r() > 0.5 ? '#000' : '#fff'; g.lineWidth = 4 + r() * 14; const x = r() * W, y = r() * H; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 40 * (r() - 0.5), y + 60, x + 60 * (r() - 0.5), y + 140 * r()); g.stroke(); }
-  g.globalAlpha = 1;
   g.fillStyle = b; g.fillRect(0, 0, W, 26); g.fillRect(0, H - 14, W, 14);
   const X = W * 0.75;   // meio do peito
   if (collar === 'v') { const V = (w, h) => { g.beginPath(); g.moveTo(X - w, 0); g.lineTo(X - w * 0.86, 22); g.lineTo(X, h); g.lineTo(X + w * 0.86, 22); g.lineTo(X + w, 0); g.fill(); }; g.fillStyle = b; V(92, 142); g.fillStyle = 'rgba(0,0,0,.25)'; V(75, 116); g.fillStyle = look.skinC || '#96613c'; V(72, 111); const q = g.createLinearGradient(0, 10, 0, 60); q.addColorStop(0, 'rgba(30,8,2,.45)'); q.addColorStop(1, 'rgba(30,8,2,0)'); g.fillStyle = q; V(72, 111); }
@@ -56,9 +71,9 @@ export function shirtTex({ pat = 'solid', a, b, c: c3, number = '', name = '', c
   if (number !== '') { put(String(number), W * 0.25, H * 0.56, 290); put(String(number), W * 0.8, H * 0.42, 74); }
   if (name) { const t = String(name).toUpperCase().slice(0, 12), px = t.length > 8 ? 50 : 62; g.font = `900 ${px}px Saira, Arial Narrow, sans-serif`; put(t, W * 0.25, H * 0.25, px, Math.min(0.9, 236 / g.measureText(t).width)); }   // cabe na parte reta das costas
   // escudo no peito
-  if (crest) { escudo(g, W * 0.692, H * 0.345, 40, crest); return toTex(c); }
+  if (crest) { escudo(g, W * 0.692, H * 0.345, 40, crest); pregas(g, W, H); return toTex(c); }
   g.save(); g.translate(W * 0.695, H * 0.34); g.fillStyle = ink; g.beginPath(); g.moveTo(-24, -28); g.lineTo(24, -28); g.lineTo(24, 6); g.quadraticCurveTo(20, 26, 0, 36); g.quadraticCurveTo(-20, 26, -24, 6); g.fill(); g.fillStyle = out; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill(); g.restore();
-  return toTex(c);
+  pregas(g, W, H); return toTex(c);
 }
 
 // Tatuagens: arte que fecha em volta do braço. Em cima fica o ombro; embaixo, o punho

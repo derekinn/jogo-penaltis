@@ -21,6 +21,9 @@ const PI = Math.PI; export const gs = (x, s) => Math.exp(-(x * x) / (s * s)); co
 // aspereza por vértice; acima de 1 indica pele (a parte decimal é a aspereza)
 export const ROUGH = { skin: 1.52, cloth: 0.86, hair: 0.5, eye: 0.06, boot: 0.34, sock: 0.92, glove: 0.7, metal: 0.25, lip: 1.4 };
 
+// Sombra pintada: onde o relevo afunda (entre músculos, no vão de uma dobra) escurece, onde salta clareia. Sai do próprio relevo, então acompanha qualquer porte, e não custa nada por quadro.
+// Na pele a sombra puxa para o vermelho, como na pele de verdade; no pano, para o azul
+const PINTA = { pele: [24, 0.4, 0.2, [0.72, 1.06, 1.16]], pano: [7, 0.24, 0.1, [1.05, 1, 0.9]] }, vale = (def, a, y, k, da = 0.36, dy = 0.015) => (def(a - da, y, k) + def(a + da, y, k) + def(a, y - dy, k) + def(a, y + dy, k)) / 4 - def(a, y, k);
 const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 class Mesher {
   constructor(lod = 0) { this.lod = lod; this.p = []; this.uv = []; this.c = []; this.r = []; this.si = []; this.sw = []; this.i = []; this.n = []; }
@@ -36,7 +39,7 @@ class Mesher {
     }
     const last = rings[N0 - 1].slice(0, 5); last.w = W0(rings[N0 - 1]); last.k = 1; all.push(last);
     const cap = (r) => { const q = [r[0], r[1], r[2], 1e-4, 1e-4]; q.w = r.w; q.k = r.k; q.cap = 1; return q; }; if (capA) all.unshift(cap(all[0])); if (capB) all.push(cap(all[all.length - 1]));
-    const P = [], y0 = rings[0][1], y1 = rings[N0 - 1][1];
+    const P = [], y0 = rings[0][1], y1 = rings[N0 - 1][1], [pk, pe, pc, pt] = rough > 1.2 ? PINTA.pele : PINTA.pano;
     for (const r of all) {
       const es = Object.entries(r.w).sort((a, b) => b[1] - a[1]).slice(0, 4), tot = es.reduce((s, e) => s + e[1], 0);
       for (let s = 0; s <= seg; s++) {
@@ -44,7 +47,7 @@ class Mesher {
         const X = r[3] * m * Math.sign(c) * Math.pow(Math.abs(c), 2 / ex), Z = r[4] * m * Math.sign(q) * Math.pow(Math.abs(q), 2 / ex);
         P.push(axis === 'y' ? [r[0] + X, r[1], r[2] + Z] : [r[0] + X, r[1] + Z, r[2]]);
         this.uv.push(1 - s / seg, v ? (r[1] - v[0]) / (v[1] - v[0]) : (r[1] - y0) / (y1 - y0 || 1));
-        const f = (tint ? tint(a, y, r.k) : 1) * (r.cap ? dark : 1); this.c.push(col.r * f, col.g * f, col.b * f); this.r.push(rough);
+        const f = (tint ? tint(a, y, r.k) : 1) * (r.cap ? dark : 1); const v0 = def && !r.cap ? vale(def, a, y, r.k) * pk : 0, e = v0 > 0 ? pe * (1 - Math.exp(-v0 / pe)) : -pc * (1 - Math.exp(v0 / pc)); this.c.push(col.r * f * (1 - e * pt[0]), col.g * f * (1 - e * pt[1]), col.b * f * (1 - e * pt[2])); this.r.push(rough);
         for (let j = 0; j < 4; j++) { this.si.push(es[j] ? BI[es[j][0]] : 0); this.sw.push(es[j] ? es[j][1] / tot : 0); }
       }
     }
@@ -237,13 +240,16 @@ export function lidGeo(L, cheia) { // cheia: a pele que cobre os cantos do olho,
 }
 export function headGeo(L, lod = 0) {
   FC = FACES[L.face] || FACES.oval; NS = NOSES[L.nose] || NOSES.medio; LP = LIPS[L.mouth] || LIPS.medio; BR = BROWS[L.brow] || BROWS.normal;
-  const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), ac = lista(L.acc), lucha = ac.includes('lucha'), touca = ac.includes('durag'), hr = lucha ? 'none' : touca && L.hair !== 'none' ? 'buzz' : (ac.includes('cap') || ac.includes('bucket')) && AMASSA.includes(L.hair) ? 'buzz' : L.hair, bd = L.beard, Hb = L.beardC || H, LN = LINE[hr] || LINHA[hr], dreadlock = /^(dreads|box|twists)/.test(hr) && hr !== 'boxeadora'; usaTinta(lucha ? {} : L);
+  const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), vaoC = rgb(mix(skin, '#4a1408', 0.42)), claroC = rgb(mix(skin, '#ffe3c4', 0.4)), ac = lista(L.acc), lucha = ac.includes('lucha'), touca = ac.includes('durag'), hr = lucha ? 'none' : touca && L.hair !== 'none' ? 'buzz' : (ac.includes('cap') || ac.includes('bucket')) && AMASSA.includes(L.hair) ? 'buzz' : L.hair, bd = L.beard, Hb = L.beardC || H, LN = LINE[hr] || LINHA[hr], dreadlock = /^(dreads|box|twists)/.test(hr) && hr !== 'boxeadora'; usaTinta(lucha ? {} : L);
   const rootC = mix(H, '#24130a', 0.55), hairC = rgb(dreadlock ? mix(rootC, skin, 0.25) : mix(H, skin, 0.12)), beardK = rgb(mix(Hb, skin, 0.12)), browC = rgb(L.browC || (hr === 'none' ? '#241610' : mix(H, '#0d0705', lum(H) > li ? 0.62 : 0.25))), stub = rgb(mix(skin, '#1b120d', 0.42)), A = lod ? 0.7 : 1, sg = (n) => Math.max(5, Math.round(n * A));
   G.push(sculpt(lod, (x, y, z, P) => {
     facePt(x, y, z, P); const ax = Math.abs(P.x), Y = P.y, B = Y - sorri(ax), fr = smooth(z / 0.3); let c = S.slice();
     if (fr) {
-      c = mx(c, red, 0.26 * fr * (gs(ax - 0.046, 0.02) * gs(Y + 0.014, 0.018) + 0.8 * gs(P.x, 0.012) * gs(Y + 0.016, 0.011)));
+      c = mx(c, red, 0.42 * fr * (gs(ax - 0.046, 0.02) * gs(Y + 0.014, 0.018) + 0.8 * gs(P.x, 0.012) * gs(Y + 0.016, 0.011)));
       c = mx(c, dark, fr * clamp(0.3 * gs(ax - 0.0315, 0.017) * gs(Y - 0.0185, 0.011) + 0.85 * gs(ax - 0.0075 * NS.s, 0.0036) * gs(Y + 0.0282 - NS.up * 0.7, 0.0026) + 0.3 * gs(ax - 0.0185, 0.003) * gs(Y + 0.019, 0.008) + 0.25 * gs(P.x, 0.02) * gs(Y + 0.066, 0.006)));
+      // volume: vão do olho, têmpora, vão da bochecha, lados do nariz e embaixo do lábio escurecem; testa, dorso do nariz, maçã do rosto e queixo clareiam
+      c = mx(c, vaoC, fr * clamp(0.34 * gs(ax - 0.0165, 0.006) * gs(Y - 0.0165, 0.01) + 0.26 * gs(ax - 0.066, 0.013) * gs(Y - 0.034, 0.02) + 0.34 * gs(ax - 0.0555 + (Y + 0.036) * 0.35, 0.0105) * gs(Y + 0.036, 0.021) + 0.26 * gs(ax - 0.0125, 0.0045) * gs(Y + 0.004, 0.014) + 0.36 * gs(ax, 0.014) * gs(Y + 0.0605, 0.0042) + 0.3 * smooth((-Y - 0.07) / 0.03) * smooth((ax - 0.012) / 0.03)));
+      c = mx(c, claroC, fr * clamp(0.2 * gs(ax, 0.026) * gs(Y - 0.056, 0.017) + 0.26 * gs(ax, 0.0042) * gs(Y - 0.001, 0.018) + 0.24 * gs(ax - 0.043, 0.012) * gs(Y + 0.0045, 0.0075) + 0.18 * gs(ax, 0.012) * gs(Y + 0.076, 0.008)));
       const wide = 0.0235 * Math.sqrt(clamp(1 - Math.pow((B + 0.0485) / (0.0115 * LP[1]), 2))), lp = smooth((wide - ax) / 0.004) * fr; c = mx(c, lipC, lp * 0.9);
       c = mx(c, rgb('#1a0705'), 0.95 * gs(B + 0.0482, 0.0015) * smooth((0.0235 - ax) / 0.005) * fr);
       if (!lucha) c = pintaPele(L, c, P, fr); if (!lucha) c = mx(c, browC, 0.94 * brow(ax, Y) * fr * (0.86 + 0.14 * Math.sin(ax * 2600 + Y * 900)));
@@ -400,6 +406,8 @@ const bracoDef = (g) => (a, y) => {
   if (y < 0.905) { let n = 0; for (const q of NOS) n += gs(f - q, 0.13); m += O * n * (0.12 * gs(y - 0.817, 0.011) + 0.04 * gs(y - 0.846, 0.02)) + I * (0.3 * gs(y - 0.866, 0.017) * gs(f - 0.62, 0.35) + 0.2 * gs(y - 0.852, 0.024) * gs(f + 0.7, 0.35) - 0.16 * gs(y - 0.84, 0.018) * gs(f + 0.05, 0.35)); }   // nós, base do polegar e côncavo da palma
   return m;
 };
+// Dobras pintadas da manga e do calção. L: [ângulo de onde sai, altura, inclinação, comprimento, força]; cada uma é um vão escuro com a borda de cima clara
+const volta = (d) => Math.atan2(Math.sin(d), Math.cos(d)), vinco = (L) => (a, y) => { let m = 1; for (const [a0, y0, inc, comp, f, larg = 0.009] of L) { const d = volta(a - a0), e = (y - y0 - inc * d) / larg, k = gs(d, comp) * f; m -= k * (gs(e, 1) - 0.5 * gs(e - 1.7, 1)); } return m; };
 const fold = (a, y, k = 1) => 1 + k * (0.011 * Math.sin(a * 5 + y * 46) * Math.sin(y * 31 + a * 2) + 0.007 * Math.sin(a * 11 - y * 70));
 // Medidas da camisa, de baixo para cima: cai reta do peito à barra e o ombro desce do pescoço até a manga. O colar e a medalha deitam nela
 const CAMISA = [[0, 0.868, 0, 0.2, 0.1405, 'hips'], [0, 0.92, 0, 0.1975, 0.138, 'hips'], [0, 0.985, 0, 0.186, 0.1315, 'hips', 0.6, 'spine'], [0, 1.08, 0, 0.173, 0.1225, 'spine', 0.8, 'hips'], [0, 1.18, 0.002, 0.177, 0.123, 'spine', 0.5, 'chest'], [0, 1.28, 0.003, 0.189, 0.1275, 'chest'], [0, 1.36, 0.002, 0.196, 0.125, 'chest'], [0, 1.412, -0.003, 0.198, 0.1135, 'chest'], [0, 1.444, -0.007, 0.187, 0.098, 'chest'], [0, 1.47, -0.01, 0.154, 0.083, 'chest'], [0, 1.49, -0.0125, 0.109, 0.0715, 'chest'], [0, 1.503, -0.014, 0.075, 0.066, 'chest', 0.7, 'neck'], [0, 1.512, -0.014, 0.066, 0.062, 'chest', 0.6, 'neck']];
@@ -430,7 +438,8 @@ export function bodyGeo(look, kit, lod) {
   for (const s of ['L', 'R']) {
     const g = s === 'L' ? 1 : -1, ax = g * 0.205, lx = g * 0.098, A = 'arm' + s, F = 'fore' + s, H = 'hand' + s, T = 'thigh' + s, N = 'shin' + s, O = 'foot' + s, out = (a) => g * Math.cos(a);
     // manga: calota do deltoide e punho aberto
-    M.loft([[ax - g * 0.052, 1.4695, -0.0065, 0.018, 0.032, 'chest', 0.8, A], [ax - g * 0.036, 1.4635, -0.006, 0.0385, 0.05, 'chest', 0.55, A], [ax - g * 0.02, 1.446, -0.003, 0.053, 0.0605, A, 0.7, 'chest'], [ax - g * 0.009, 1.415, 0, 0.06, 0.066, A, 0.9, 'chest'], [ax - g * 0.003, 1.372, 0, 0.061, 0.0665, A], ...(comp ? [[ax, 1.31, 0, 0.0632, 0.0678, A], [ax, 1.235, 0, 0.0592, 0.063, A, 0.94, F], [ax, 1.155, 0, 0.0555, 0.0575, A, 0.5, F], [ax, 1.08, 0, 0.0525, 0.0545, F], [ax, 1.0, 0, 0.0465, 0.049, F], [ax, 0.945, 0, 0.0405, 0.0435, F], [ax, 0.932, 0, 0.0365, 0.0405, F]] : [[ax, 1.31, 0, 0.0622, 0.0668, A], [ax + g * 0.001, 1.235, 0, 0.0645, 0.0685, A]])], slv, { seg: 26, sm: comp ? 4 : 3, capB: true, dark: comp ? 1 : 0.18, rough: ROUGH.cloth, def: (a, y) => (comp ? fold(a, y, y > 1.3 ? 0.5 : 1.3) * (1 + 0.016 * Math.sin(y * 105 + a) * (gs(y - 1.155, 0.05) + gs(y - 0.97, 0.05))) : fold(a, y, lerp(1.9, 0.2, clamp((y - 1.24) / 0.2)))) * (1 - 0.3 * Math.sqrt(clamp(-out(a))) * smooth((y - 1.29) / 0.07)) /* cava: do lado de dentro a manga fica rasa e a emenda desce do ombro à axila, sem invadir o peito */, tint: (a, y) => 1 - 0.28 * clamp(-out(a)) * gs(y - 1.36, 0.08) });
+    const dentro = g > 0 ? PI : 0, mangaV = vinco([[dentro + g * 0.75, 1.352, 0.03 * g, 0.9, 0.34, 0.014], [dentro + g * 0.9, 1.296, 0.026 * g, 0.9, 0.28, 0.014], [dentro - g * 0.8, 1.34, -0.03 * g, 0.9, 0.32, 0.014], [dentro - g * 0.95, 1.285, -0.02 * g, 0.8, 0.26, 0.014]]);
+    M.loft([[ax - g * 0.052, 1.4695, -0.0065, 0.018, 0.032, 'chest', 0.8, A], [ax - g * 0.036, 1.4635, -0.006, 0.0385, 0.05, 'chest', 0.55, A], [ax - g * 0.02, 1.446, -0.003, 0.053, 0.0605, A, 0.7, 'chest'], [ax - g * 0.009, 1.415, 0, 0.06, 0.066, A, 0.9, 'chest'], [ax - g * 0.003, 1.372, 0, 0.061, 0.0665, A], ...(comp ? [[ax, 1.31, 0, 0.0632, 0.0678, A], [ax, 1.235, 0, 0.0592, 0.063, A, 0.94, F], [ax, 1.155, 0, 0.0555, 0.0575, A, 0.5, F], [ax, 1.08, 0, 0.0525, 0.0545, F], [ax, 1.0, 0, 0.0465, 0.049, F], [ax, 0.945, 0, 0.0405, 0.0435, F], [ax, 0.932, 0, 0.0365, 0.0405, F]] : [[ax, 1.31, 0, 0.0622, 0.0668, A], [ax + g * 0.001, 1.235, 0, 0.0645, 0.0685, A]])], slv, { seg: 26, sm: comp ? 4 : 3, capB: true, dark: comp ? 1 : 0.18, rough: ROUGH.cloth, def: (a, y) => (comp ? fold(a, y, y > 1.3 ? 0.5 : 1.3) * (1 + 0.016 * Math.sin(y * 105 + a) * (gs(y - 1.155, 0.05) + gs(y - 0.97, 0.05))) : fold(a, y, lerp(1.9, 0.2, clamp((y - 1.24) / 0.2)))) * (1 - 0.3 * Math.sqrt(clamp(-out(a))) * smooth((y - 1.29) / 0.07)) /* cava: do lado de dentro a manga fica rasa e a emenda desce do ombro à axila, sem invadir o peito */, tint: (a, y) => (1 - 0.34 * clamp(-out(a)) * gs(y - 1.34, 0.08)) * (1 - 0.12 * smooth((1.262 - y) / 0.02)) * mangaV(a, y) });
     if (!comp) M.loft([[ax + g * 0.001, 1.25, 0, 0.0652, 0.0692, A], [ax + g * 0.001, 1.2335, 0, 0.0662, 0.0702, A], [ax + g * 0.001, 1.2325, 0, 0.0628, 0.0668, A]], trim, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: (a, y) => fold(a, y, 1.9) });
     // braço: bíceps, tríceps, cotovelo e antebraço
     const R = bracoR(s), aDef = bracoDef(g), palma = 1 + 0.75 * clamp(0.62 - lum(sk)), pele = (a, y) => (1 - 0.32 * smooth((y - 1.215) / 0.05) - 0.1 * gs(y - 1.15, 0.018) * pos(-Math.sin(a)) - 0.07 * gs(y - 1.16, 0.006) * pos(Math.sin(a)) - 0.1 * gs(y - 0.812, 0.007) * pos(out(a))) * lerp(1, palma, smooth(-out(a) * 2 - 0.2) * smooth((0.905 - y) / 0.03));
@@ -480,10 +489,11 @@ export function bodyGeo(look, kit, lod) {
       + 0.115 * gs(y - 0.512, 0.0185) * gs(c, 0.42) * f - 0.055 * gs(y - 0.548, 0.012) * gs(c, 0.55) * f - 0.05 * gs(y - 0.5, 0.02) * gs(Math.abs(c) - 0.66, 0.17) * f + 0.06 * gs(y - 0.464, 0.011) * gs(c, 0.26) * f   // patela e tendão
       + 0.075 * gs(y - 0.525, 0.032) * gs(Math.abs(c) - 0.62, 0.18) * b - 0.09 * gs(y - 0.505, 0.028) * gs(c, 0.34) * b; },   // tendões e vão atrás do joelho
     tint: (a, y) => 1 - 0.36 * smooth((y - 0.645) / 0.06) - 0.13 * gs(y - 0.51, 0.02) * gs(Math.cos(a), 0.3) * bk(a) - 0.09 * gs(y - 0.51, 0.02) * gs(Math.cos(a), 0.45) * fr(a) - 0.07 * gs(y - 0.546, 0.008) * gs(Math.cos(a), 0.5) * fr(a) });
-    // calção com caimento, barra e faixa lateral
+    // calção com caimento, barra e faixa lateral. As dobras saem da virilha e sobem para fora; embaixo o pano cai em ondas
+    const virilha = g > 0 ? PI : 0, calcaoV = (() => { const v = vinco([[virilha - g * 0.75, 0.845, -0.045 * g, 0.85, 0.6, 0.02], [virilha - g * 0.95, 0.765, -0.03 * g, 0.8, 0.48, 0.019], [virilha + g * 0.8, 0.83, 0.045 * g, 0.85, 0.56, 0.02], [virilha + g * 1.0, 0.75, 0.03 * g, 0.8, 0.46, 0.019]]); return (a, y) => v(a, y) * (1 - 0.22 * smooth((0.76 - y) / 0.09) * Math.sin(a * 5 + g + 0.6)); })();
     const sh = kit.shorts, side = kit.sockB && kit.sockB !== sh ? kit.sockB : mix(sh, '#ffffff', 0.55), shDef = (a, y) => fold(a, y, lerp(2.4, 0.7, clamp((y - 0.62) / 0.25))) * (1 + 0.022 * Math.sin(a * 5 + g) * clamp((0.75 - y) / 0.14));
     const shR = [[lx * 0.9, 0.95, 0, 0.072, 0.098, 'hips'], [lx * 0.92, 0.9, 0, 0.079, 0.102, 'hips', 0.45, T], [lx * 0.97, 0.838, 0, 0.0925, 0.109, T, 0.85, 'hips'], [lx * 1.01, 0.74, 0.001, 0.0965, 0.1065, T], [lx * 1.03, 0.612, 0.003, 0.0965, 0.104, T]];
-    M.loft(shR, sh, { seg: 32, ex: 2.15, sm: 4, def: shDef, dark: 0.12, rough: 0.72, tint: (a, y) => 1 - 0.34 * clamp(-out(a)) * smooth((y - 0.66) / 0.1) });
+    M.loft(shR, sh, { seg: 32, ex: 2.15, sm: 4, def: shDef, dark: 0.12, rough: 0.72, tint: (a, y) => (1 - 0.38 * clamp(-out(a)) * smooth((y - 0.66) / 0.1)) * (1 - 0.22 * smooth((y - 0.86) / 0.035)) * calcaoV(a, y) });
     M.loft([[lx * 1.03, 0.63, 0.003, 0.0975, 0.105, T], [lx * 1.03, 0.6105, 0.003, 0.0982, 0.1057, T], [lx * 1.03, 0.6095, 0.003, 0.094, 0.1015, T]], side, { seg: 32, ex: 2.15, capA: false, capB: false, def: shDef, rough: 0.72 });
     if (!lod) { const st = []; for (const r of shR.slice(1).map(fitR)) st.push([r[0] + g * (r[3] - 0.0035), r[1] - (r[1] < 0.62 ? -0.004 : 0), r[2], 0.0062, 0.017, ...r.slice(5)]); M.loft(st, side, { raw: true, seg: 12, sm: 4, ex: 3, rough: 0.72, def: (a, y) => 1 + 0.02 * Math.sin(y * 60) }); }
     // meião canelado com caneleira e dobra
