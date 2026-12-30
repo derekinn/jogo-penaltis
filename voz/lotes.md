@@ -194,3 +194,11 @@ OITO seguidas no travessão!
 NOVE seguidas no travessão!
 DEZ seguidas no travessão!
 ```
+
+## zz-repete
+Frases que saíram mal pronunciadas nos lotes acima. Grave por último; o nome vem depois dos outros em ordem alfabética, então `monta.mjs` fica com esta versão.
+```
+[excited] [shouting] VOOU e PEGOU!
+```
+
+Os tempos que o ElevenLabs informa às vezes atrasam até 0,3 s: ouça ou confira cada corte. Em `viradas`, "Buscou o empate!" e "Sentiram a pressão." foram adiantados à mão.
