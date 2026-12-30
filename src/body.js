@@ -83,9 +83,11 @@ const NOSES = { medio: { b: 1, p: 1, w: 1, n: 1, s: 1, up: 0, k: 0 }, fino: { b:
 const LIPS = { medio: [1, 1], fino: [0.42, 0.7], cheio: [1.5, 1.24] }, BROWS = { normal: {}, fina: { e: 0.58 }, grossa: { e: 1.6 }, reta: { e: 1.15, a: 0.2 }, arqueada: { e: 0.9, a: 1.75 }, unida: { e: 1.2, u: 1 }, curta: { e: 1.35, f: 0.043 }, risco: { e: 1.25 }, risco2: { e: 1.25 }, riscoD: { e: 1.25 }, risco3: { e: 1.3 }, falha: { e: 1.2 } };
 let FC = FACES.oval, NS = NOSES.medio, LP = LIPS.medio, BR = BROWS.normal;   // rosto que está sendo esculpido
 // altura do meio da sobrancelha a uma distância ax do nariz
-export const arco = (ax) => { const t = clamp((ax - 0.012) / 0.037), a = BR.a ?? 1; return 0.0318 + Math.sin(t * PI * 0.78) * 0.0062 * a + (1 - a) * 0.0018 - t * 0.0028; };
+export const arco = (ax) => { const t = clamp((ax - 0.012) / 0.037), a = BR.a ?? 1; return 0.0328 + Math.sin(t * PI * 0.78) * 0.0062 * a + (1 - a) * 0.0018 - t * 0.0028; };
 // sobrancelha: 0 a 1 conforme a proximidade do arco
 const brow = (ax, Y) => { const t = clamp((ax - 0.012) / 0.037), by = arco(ax), e = BR.e ?? 1; return smooth(1.6 - Math.abs(Y - by) / (0.0032 * e * (1 - 0.45 * t) * (BR.u ? 0.55 + 0.45 * smooth(ax / 0.012) : 1) + 0.0004)) * (BR.u ? 1 : smooth((ax - 0.0095) / 0.005)) * smooth(((BR.f || 0.052) - ax) / 0.006); };
+// leve sorriso: quanto a boca sobe a uma distância ax do meio. Vale para a forma e para a cor
+const sorri = (ax) => 0.0042 * Math.pow(Math.min(1.15, ax / 0.0235), 2);
 // Ponto da superfície do rosto para uma direção unitária (x para o lado, y para cima, z para a frente)
 export function facePt(x, y, z, o) {
   const f = Math.max(0, z), dn = clamp(-y), up = clamp(y);
@@ -93,15 +95,15 @@ export function facePt(x, y, z, o) {
   if (z < 0) { Z *= 1 - 0.34 * smooth((-y - 0.15) / 0.7); X *= 1 + 0.05 * up; }                       // nuca
   Z += 0.012 * dn * f; X *= 1 - 0.05 * gs(Y - 0.03, 0.03) * f;                                          // têmporas
   if (z > 0) {
-    const ax = Math.abs(X), k = smooth(z / 0.35), nb = clamp((0.026 - Y) / 0.05), nose = Math.min(smooth((0.036 - Y) / 0.026), smooth((Y + 0.0345 - NS.up) / 0.0165));
+    const ax = Math.abs(X), B = Y - sorri(ax), k = smooth(z / 0.35), nb = clamp((0.026 - Y) / 0.05), nose = Math.min(smooth((0.036 - Y) / 0.026), smooth((Y + 0.0345 - NS.up) / 0.0165));
     let d = 0;
-    d += 0.0055 * gs(ax - 0.03, 0.022) * gs(Y - 0.034, 0.0085);                                         // arcada das sobrancelhas
-    d -= 0.0115 * gs(ax - 0.0315, 0.0155) * gs(Y - 0.0135, 0.0115);                                     // órbitas
-    d += (lerp(0.0085 * NS.b, 0.0185 * NS.p, Math.pow(nb, 1.25)) * gs(X, lerp(0.0068, 0.0105, nb) * NS.w) + NS.k * gs(Y - 0.004, 0.011) * gs(X, 0.0075)) * nose;                            // dorso e ponta do nariz
+    d += 0.0042 * gs(ax - 0.03, 0.022) * gs(Y - 0.034, 0.0095);                                         // arcada das sobrancelhas
+    d -= 0.0098 * gs(ax - 0.0315, 0.0165) * gs(Y - 0.0135, 0.0125);                                     // órbitas
+    d += (lerp(0.0068 * NS.b, 0.0172 * NS.p, Math.pow(nb, 1.35)) * gs(X, lerp(0.0078, 0.0112, nb) * NS.w) + NS.k * gs(Y - 0.004, 0.011) * gs(X, 0.0075)) * nose;                            // dorso e ponta do nariz
     d += 0.0078 * NS.n * gs(ax - 0.0118 * NS.s, 0.0052) * gs(Y + 0.0205 - NS.up * 0.6, 0.0062) - 0.0022 * gs(ax - 0.0195, 0.004) * gs(Y + 0.02, 0.008);                                     // narinas
-    d += FC.ck * gs(ax - 0.044, 0.02) * gs(Y + 0.03, 0.022) + 0.0055 * gs(ax - 0.05, 0.02) * gs(Y + 0.012, 0.016) - 0.003 * gs(ax - 0.045, 0.014) * gs(Y + 0.048, 0.018); // maçãs e bochechas
+    d += FC.ck * gs(ax - 0.044, 0.02) * gs(Y + 0.03, 0.022) + 0.0066 * gs(ax - 0.047, 0.02) * gs(Y + 0.015, 0.017) - 0.0018 * gs(ax - 0.045, 0.014) * gs(Y + 0.048, 0.018); // maçãs e bochechas
     d += 0.0055 * gs(X, 0.031) * gs(Y + 0.05, 0.026);                                                    // região da boca
-    d += brow(ax, Y) * 0.0014 + LP[0] * 0.0036 * gs(X, 0.0215) * gs(Y + 0.0428, 0.0038) * (1 - 0.3 * gs(X, 0.0035)) + LP[0] * 0.0042 * gs(X, 0.0185) * gs(Y + 0.0545, 0.0048 * LP[1]) - 0.0042 * gs(X, 0.025) * gs(Y + 0.0484, 0.0021) - 0.002 * gs(X, 0.0045) * gs(Y + 0.0355, 0.004) - 0.0025 * gs(ax - 0.0275, 0.005) * gs(Y + 0.0485, 0.006); // lábios
+    d += brow(ax, Y) * 0.0014 + LP[0] * 0.0036 * gs(X, 0.0215) * gs(B + 0.0428, 0.0038) * (1 - 0.3 * gs(X, 0.0035)) + LP[0] * 0.0042 * gs(X, 0.0185) * gs(B + 0.0545, 0.0048 * LP[1]) - 0.0042 * gs(X, 0.025) * gs(B + 0.0484, 0.0021) - 0.002 * gs(X, 0.0045) * gs(Y + 0.0355, 0.004) - 0.0025 * gs(ax - 0.0275, 0.005) * gs(B + 0.0485, 0.006); // lábios
     d -= 0.0035 * gs(X, 0.02) * gs(Y + 0.066, 0.006); d += (0.0095 + FC.q) * gs(X, 0.021 * FC.qw) * gs(Y + 0.087 * FC.h, 0.017); // queixo
     Z += d * k;
   }
@@ -111,7 +113,7 @@ export function facePt(x, y, z, o) {
 export function sculpt(lod, fn, even) {
   const nu = even > 1 ? 144 : lod ? (even ? 34 : 30) : even ? 104 : 100, nv = even > 1 ? 110 : lod ? 24 : 64, p = [], c = [], r = [], idx = [], P = new THREE.Vector3();
   for (let j = 0; j <= nv; j++) {
-    const t = j / nv, th = PI * (even === true ? t : t < 0.3 ? t / 0.3 * 0.36 : t < 0.86 ? 0.36 + (t - 0.3) / 0.56 * 0.37 : 0.73 + (t - 0.86) / 0.14 * 0.27), sy = Math.sin(th), y = Math.cos(th);
+    const t = j / nv, th = PI * (even === true ? t : t < 0.19 ? t / 0.19 * 0.36 : t < 0.87 ? 0.36 + (t - 0.19) / 0.68 * 0.37 : 0.73 + (t - 0.87) / 0.13 * 0.27), sy = Math.sin(th), y = Math.cos(th);
     for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, ph = PI * (even === true ? u : 0.36 * u + 0.64 * u * u * u), x = Math.sin(ph) * sy, z = Math.cos(ph) * sy; const q = fn(x, y, z, P); p.push(P.x, P.y, P.z); c.push(q[0], q[1], q[2]); r.push(q[3]); }
   }
   const W = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
@@ -225,7 +227,7 @@ export function locks(lod, color, L, { n, rad, twist = 0, drop, face, spread = 0
 let DETAIL = 1; export const setDetail = (k) => { DETAIL = k; }; // fração dos fios de cabelo, conforme a qualidade
 // Pálpebra de cima com os cílios. De perto ela é uma peça à parte, que gira em volta do olho e fecha
 const OLHO = [0.0315, 0.0135, 0.0705];
-const palpebra = (lid, s, ex, ey, ez, lod) => [part(new THREE.SphereGeometry(0.0152, lod ? 12 : 20, lod ? 6 : 10, 0, PI * 2, 0, 1.12), lid, ex, ey + 0.0005, ez - 0.0002, 1.06, 1, 1, 0.12, 0, s * -0.1), ...(lod ? [] : [part(new THREE.TorusGeometry(0.0149, 0.0009, 5, 14, PI * 0.72), '#120a08', ex, ey + 0.0003, ez, 1.05, 1, 1, PI / 2 - 0.36, 0, PI * 0.14, ROUGH.hair)])];
+const palpebra = (lid, s, ex, ey, ez, lod) => [part(new THREE.SphereGeometry(0.0152, lod ? 12 : 20, lod ? 6 : 10, 0, PI * 2, 0, 1.15), lid, ex, ey + 0.0005, ez - 0.0002, 1.06, 1, 1, 0.12, 0, s * -0.1), ...(lod ? [] : [part(new THREE.TorusGeometry(0.0149, 0.0009, 5, 14, PI * 0.72), '#120a08', ex, ey + 0.0003, ez, 1.05, 1, 1, PI / 2 - 0.36, 0, PI * 0.14, ROUGH.hair)])];
 export const LID = [0, CY + OLHO[1], OLHO[2]];
 export function lidGeo(L, cheia) { // cheia: a pele que cobre os cantos do olho, só com ele fechado
   const ac = lista(L.acc); if (ac.includes('lucha') || ac.includes('cego')) return null; const lid = mix(L.skinC, '#2a0f08', 0.16);
@@ -236,12 +238,12 @@ export function headGeo(L, lod = 0) {
   const G = [], skin = L.skinC, H = L.hairC, S = rgb(skin), li = lum(skin), dark = rgb(mix(skin, '#1a0703', 0.5)), lipC = rgb(mix(skin, li > 0.55 ? '#b8453f' : '#5a1c1a', li > 0.55 ? 0.5 : 0.6)), red = rgb(mix(skin, '#c2402a', 0.35)), ac = lista(L.acc), lucha = ac.includes('lucha'), touca = ac.includes('durag'), hr = lucha ? 'none' : touca && L.hair !== 'none' ? 'buzz' : (ac.includes('cap') || ac.includes('bucket')) && AMASSA.includes(L.hair) ? 'buzz' : L.hair, bd = L.beard, Hb = L.beardC || H, LN = LINE[hr] || LINHA[hr], dreadlock = /^(dreads|box|twists)/.test(hr) && hr !== 'boxeadora'; usaTinta(lucha ? {} : L);
   const rootC = mix(H, '#24130a', 0.55), hairC = rgb(dreadlock ? mix(rootC, skin, 0.25) : mix(H, skin, 0.12)), beardK = rgb(mix(Hb, skin, 0.12)), browC = rgb(L.browC || (hr === 'none' ? '#241610' : mix(H, '#0d0705', lum(H) > li ? 0.62 : 0.25))), stub = rgb(mix(skin, '#1b120d', 0.42)), A = lod ? 0.7 : 1, sg = (n) => Math.max(5, Math.round(n * A));
   G.push(sculpt(lod, (x, y, z, P) => {
-    facePt(x, y, z, P); const ax = Math.abs(P.x), Y = P.y, fr = smooth(z / 0.3); let c = S.slice();
+    facePt(x, y, z, P); const ax = Math.abs(P.x), Y = P.y, B = Y - sorri(ax), fr = smooth(z / 0.3); let c = S.slice();
     if (fr) {
-      c = mx(c, red, 0.16 * fr * (gs(ax - 0.047, 0.02) * gs(Y + 0.014, 0.018) + 0.8 * gs(P.x, 0.012) * gs(Y + 0.016, 0.011)));
-      c = mx(c, dark, fr * clamp(0.5 * gs(ax - 0.0315, 0.017) * gs(Y - 0.0165, 0.012) + 0.85 * gs(ax - 0.0075 * NS.s, 0.0036) * gs(Y + 0.0282 - NS.up * 0.7, 0.0026) + 0.3 * gs(ax - 0.0185, 0.003) * gs(Y + 0.019, 0.008) + 0.25 * gs(P.x, 0.02) * gs(Y + 0.066, 0.006)));
-      const wide = 0.0235 * Math.sqrt(clamp(1 - Math.pow((Y + 0.0485) / (0.0115 * LP[1]), 2))), lp = smooth((wide - ax) / 0.004) * fr; c = mx(c, lipC, lp * 0.9);
-      c = mx(c, rgb('#1a0705'), 0.95 * gs(Y + 0.0482, 0.0016) * smooth((0.0235 - ax) / 0.005) * fr);
+      c = mx(c, red, 0.26 * fr * (gs(ax - 0.046, 0.02) * gs(Y + 0.014, 0.018) + 0.8 * gs(P.x, 0.012) * gs(Y + 0.016, 0.011)));
+      c = mx(c, dark, fr * clamp(0.3 * gs(ax - 0.0315, 0.017) * gs(Y - 0.0185, 0.011) + 0.85 * gs(ax - 0.0075 * NS.s, 0.0036) * gs(Y + 0.0282 - NS.up * 0.7, 0.0026) + 0.3 * gs(ax - 0.0185, 0.003) * gs(Y + 0.019, 0.008) + 0.25 * gs(P.x, 0.02) * gs(Y + 0.066, 0.006)));
+      const wide = 0.0235 * Math.sqrt(clamp(1 - Math.pow((B + 0.0485) / (0.0115 * LP[1]), 2))), lp = smooth((wide - ax) / 0.004) * fr; c = mx(c, lipC, lp * 0.9);
+      c = mx(c, rgb('#1a0705'), 0.95 * gs(B + 0.0482, 0.0015) * smooth((0.0235 - ax) / 0.005) * fr);
       if (!lucha) c = pintaPele(L, c, P, fr); if (!lucha) c = mx(c, browC, 0.94 * brow(ax, Y) * fr * (0.86 + 0.14 * Math.sin(ax * 2600 + Y * 900)));
       if (bd === 'none' && li < 0.8) c = mx(c, stub, 0.13 * fr * smooth((-0.03 - Y) / 0.02) * (1 - lp));
     }
@@ -256,9 +258,9 @@ export function headGeo(L, lod = 0) {
     const ex = s * 0.0315, ey = CY + 0.0135;
     if (!ac.includes('cego')) {
       G.push(part(ball(0.0135, sg(18), sg(14)), '#f1ede6', ex, ey, ez, 1, 1, 1, 0, 0, 0, ROUGH.eye));
-      G.push(part(new THREE.SphereGeometry(0.0139, sg(16), 6, 0, PI * 2, 0, 0.47), iris, ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye), part(new THREE.SphereGeometry(0.0142, sg(12), 4, 0, PI * 2, 0, 0.22), '#050304', ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye));
-      if (!lod) G.push(part(ball(0.0016, 6, 5), '#ffffff', ex + 0.0032, ey + 0.0042, ez + 0.0129, 1, 1, 0.5, 0, 0, 0, ROUGH.eye));
-      if (!lucha) G.push(part(new THREE.SphereGeometry(0.0149, sg(18), sg(8), 0, PI * 2, 0, 1.02), lid, ex, ey - 0.0002, ez - 0.0008, 1.06, 1, 1, PI - 0.1, 0, s * 0.06)); if (!lucha && lod) G.push(...palpebra(lid, s, ex, ey, ez, lod));
+      G.push(part(new THREE.SphereGeometry(0.0139, sg(18), 6, 0, PI * 2, 0, 0.57), iris, ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye), part(new THREE.SphereGeometry(0.0142, sg(14), 4, 0, PI * 2, 0, 0.29), '#050304', ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye));
+      if (!lod) G.push(part(ball(0.0023, 8, 6), '#ffffff', ex + 0.0036, ey + 0.0046, ez + 0.0127, 1, 1, 0.5, 0, 0, 0, ROUGH.eye));
+      if (!lucha) G.push(part(new THREE.SphereGeometry(0.0149, sg(18), sg(8), 0, PI * 2, 0, 1.1), lid, ex, ey - 0.0002, ez - 0.0008, 1.06, 1, 1, PI - 0.1, 0, s * 0.06)); if (!lucha && lod) G.push(...palpebra(lid, s, ex, ey, ez, lod));
     }
     // orelha: concha, borda e lóbulo (o cabelo longo e o black cobrem)
     if (hr === 'long' || hr === 'afro' || lucha) continue;
