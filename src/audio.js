@@ -7,7 +7,9 @@ function sessao() { const S = navigator.audioSession; if (S) try { S.type = vol.
 function init() {
   if (C) return; sessao(); const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   try { C = new A(); } catch { return; }
-  const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(C.destination); saida = cp;
+  const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; 
+  // o compressor deixa passar um pico curto na entrada de um grito. Aqui ele é arredondado em vez de estalar: até 0,8 nada muda, e nunca passa de 0,95
+  const lim = C.createWaveShaper(); lim.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = i / 2048 - 1, m = Math.abs(x); return m < 0.8 ? x : Math.sign(x) * (0.8 + 0.18 * Math.tanh((m - 0.8) / 0.18)); }); cp.connect(lim); lim.connect(C.destination); saida = lim;
   bus.master = C.createGain(); bus.master.connect(cp); for (const k of ['sfx', 'crowd', 'music']) { bus[k] = C.createGain(); bus[k].connect(bus.master); } bus.voz = C.createGain(); bus.voz.connect(bus.master); falando = null;
   noise = C.createBuffer(1, C.sampleRate * 4, C.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * 0.6 + w * 0.4; d[i] = b * 1.4; }
   apply(); ambience(); if (music.on) music.start();
