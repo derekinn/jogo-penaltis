@@ -1,6 +1,6 @@
 # Lotes no tom empolgado
 
-A primeira gravação saiu contida ("sem animação, meio genérica"). Em 28/12/2026 foi aprovada uma amostra gritada, e **as 153 frases e os 6 gritos serão regravados** nesse tom: `[shouting]`, `[breathless]`, maiúsculas na palavra forte e vogais esticadas nos gritos.
+A primeira gravação saiu contida ("sem animação, meio genérica"). Em 28/12/2026 foi aprovada uma amostra gritada, e **as 153 frases e os 6 gritos foram regravados** nesse tom (pronto em 30/12/2026): `[shouting]`, `[breathless]`, maiúsculas na palavra forte e vogais esticadas nos gritos.
 
 Voz `ZgmYvdcrNoefQ4HErYZN` (Felipe Leão), modelo `eleven_v4`, uma geração por lote, um lote de cada vez: o plano gratuito recusa vários juntos. Mande cada bloco como está, com uma linha em branco entre as frases. Guarde o mp3 aqui com o nome do lote e um `.json` com `[segundo em que a frase começa, "frase como está em src/narra.js"]` (os seis primeiros do lote gols são `#gol #gol2 #golaco #gaveta #defendeu #campeao`). Só troque os antigos (`gol1`, `gol2`, `defesa1`) e publique quando todos estiverem prontos, para não misturar os dois tons. Depois: `node voz/monta.mjs`.
 
@@ -199,6 +199,14 @@ DEZ seguidas no travessão!
 Frases que saíram mal pronunciadas nos lotes acima. Grave por último; o nome vem depois dos outros em ordem alfabética, então `monta.mjs` fica com esta versão.
 ```
 [excited] [shouting] VOOU e PEGOU!
+RASPOU o chão e PEGOU!
 ```
 
 Os tempos que o ElevenLabs informa às vezes atrasam até 0,3 s: ouça ou confira cada corte. Em `viradas`, "Buscou o empate!" e "Sentiram a pressão." foram adiantados à mão.
+
+## zz-repete2
+```
+[excited] [shouting] O goleiro... SÓ OLHOU!
+PAROU no AR!
+TUDO IGUAL!
+```

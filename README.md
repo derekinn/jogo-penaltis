@@ -297,7 +297,7 @@ Nada sai entre 22h e 9h. São no máximo oito por dia, uma mensagem por hora de 
 
 ## Narração com voz
 
-O narrador fala as mesmas frases da narração em texto, com a voz Felipe Leão, do ElevenLabs. As gravações ficam em `voz/` e `node voz/monta.mjs` (precisa do ffmpeg) corta, iguala o volume e junta tudo em `public/voz.bin`, dizendo o que falta gravar. Os lotes que faltam estão em `voz/lotes.md`.
+O narrador fala as mesmas frases da narração em texto, com a voz Felipe Leão, do ElevenLabs. As gravações ficam em `voz/` e `node voz/monta.mjs` (precisa do ffmpeg) corta, iguala o volume e junta tudo em `public/voz.bin`, dizendo o que falta gravar. O texto exato de cada lote está em `voz/lotes.md`; uma frase regravada num lote `zz-…` passa por cima da antiga.
 
 - O pacote só é baixado na primeira partida com a voz ligada, e fica guardado no aparelho separado do jogo: uma atualização não baixa as falas de novo.
 - Gols, defesas e títulos têm grito. Nem todo gol grita, para não cansar, e o mesmo grito não sai duas vezes seguidas. A frase espera o grito acabar; se passar da hora, não sai.
