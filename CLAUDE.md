@@ -56,6 +56,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - Segurar em 60 fez o aparelho cair para 40, provavelmente por reduzir demais a própria velocidade. Por isso o freio de `src/ritmo.js` só entra abaixo de 72.
 - Usar só um pedaço da imagem cheia não alivia o iPhone: é preciso criar uma imagem menor (`nitidez` em `src/game.js`).
 - Teste longo de 30/12/2026, já com os personagens novos e a voz: 107 a 117 fps com nitidez de 75 a 87% por quase 2 minutos; depois caiu, o freio segurou em 60 (55 a 58 medidos, nitidez 65%) por uns 50 s, e voltou a 116. "Alto como no jogo": 72 a 89, média 83, a 75%. Por nitidez: cheia 87, 85% 102, 72% 111, 65% 120 cravado. A 65% já bate no teto da tela, então tirar sombra, folha, torcida ou jogadores não mostra diferença. O mesmo caso varia uns 20% com o ritmo do aparelho. **Não se sabe se a queda foi calor ou o modo jogado.**
+- 30 fps cravados com a bateria amarela na foto é o Modo Pouca Energia do iPhone, não o jogo.
 - A cena tem de ser desenhada num passe só (`src/saida.js`), sem trocar de alvo no meio.
 
 ## Onde paramos (28/12/2026)
