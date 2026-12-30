@@ -55,11 +55,12 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - A grama alta é o que mais pesa: sem as folhas, 120 cravado. Som, botões e lógica do jogo não pesam.
 - Segurar em 60 fez o aparelho cair para 40, provavelmente por reduzir demais a própria velocidade. Por isso o freio de `src/ritmo.js` só entra abaixo de 72.
 - Usar só um pedaço da imagem cheia não alivia o iPhone: é preciso criar uma imagem menor (`nitidez` em `src/game.js`).
+- Teste longo de 30/12/2026, já com os personagens novos e a voz: 107 a 117 fps com nitidez de 75 a 87% por quase 2 minutos; depois caiu, o freio segurou em 60 (55 a 58 medidos, nitidez 65%) por uns 50 s, e voltou a 116. "Alto como no jogo": 72 a 89, média 83, a 75%. Por nitidez: cheia 87, 85% 102, 72% 111, 65% 120 cravado. A 65% já bate no teto da tela, então tirar sombra, folha, torcida ou jogadores não mostra diferença. O mesmo caso varia uns 20% com o ritmo do aparelho. **Não se sabe se a queda foi calor ou o modo jogado.**
 - A cena tem de ser desenhada num passe só (`src/saida.js`), sem trocar de alvo no meio.
 
 ## Onde paramos (28/12/2026)
 
-- A última atualização trouxe os ajustes avançados (`src/avancado.js`), a cor da grama calculada uma vez só e a detecção da tela de 120. **Falta o resultado no iPhone**, principalmente a linha "Alto como no jogo" do teste.
+- A última atualização trouxe os ajustes avançados (`src/avancado.js`), a cor da grama calculada uma vez só e a detecção da tela de 120. O resultado no iPhone chegou em 30/12/2026 e está em Desempenho.
 - Outra conversa acrescentou no mesmo dia o botão Jogar com todos os modos, o tutorial, o nível Lendário, prêmios de sequência, preços menores e a recuperação da tela branca no computador (`src/queda.js`).
 - Goleiros com jeito próprio (`src/jeito.js`), ranking da semana (`src/ranking.js`) e eventos por tempo limitado (`src/eventos.js`) estão no ar desde 28/12/2026, com a migração do ranking já aplicada no banco. **Falta a opinião de quem joga** sobre a dificuldade dos eventos e dos pontos fracos. O nome no ranking não passa por moderação.
 - Se ainda oscilar, o próximo passo é aliviar mais a grama e, depois, a torcida no modo goleiro.
@@ -67,7 +68,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - Narração com voz (Felipe, ElevenLabs): em 30/12/2026 as 153 frases e os 6 gritos foram **regravados no tom empolgado** (`voz/lotes.md`) e o pacote de 2 MB está no ar. **Falta a opinião de quem joga**, no iPhone, com a torcida no fundo. Frase que sair feia: regrave num lote `zz-…`, que passa por cima do antigo.
 - Meião com tamanho, desenho, cores e marca : no ar desde 28/12/2026. **Falta a opinião de quem joga.**
 - Queda do 3D no Android (29/12/2026): bola preta, sem rede, placas nem alvos, vista na foto de um amigo e reproduzida aqui. Corrigida, com alvos de fogos, peixe e balão nos eventos. **Falta confirmar no aparelho dele.**
-- Personagens mais bonitos sem pesar (30/12/2026), no estilo realista e mais liso, em seis passos. **Feitos 1** (ombro, manga, tronco e calção), **2** (cabeça maior, pescoço mais curto e grosso, punhos menos finos), **3** (rosto mais simpático), **5** (movimento mais solto) e **6** (cabelo mais leve). Os cinco estão no ar desde 30/12/2026. **Falta a opinião de quem joga e o teste de desempenho no iPhone.** Falta o 4: sombra pintada na pele e no pano. Quem joga quer ver cada etapa antes da próxima. A manga ainda afina com o braço erguido; uma bola na junta ficou feia e saiu.
+- Personagens mais bonitos sem pesar (30/12/2026), no estilo realista e mais liso, em seis passos. **Feitos 1** (ombro, manga, tronco e calção), **2** (cabeça maior, pescoço mais curto e grosso, punhos menos finos), **3** (rosto mais simpático), **5** (movimento mais solto) e **6** (cabelo mais leve). Os cinco estão no ar desde 30/12/2026. O teste no iPhone não mostrou perda clara de velocidade. **Falta a opinião de quem joga.** Falta o 4: sombra pintada na pele e no pano. Quem joga quer ver cada etapa antes da próxima. A manga ainda afina com o braço erguido; uma bola na junta ficou feia e saiu.
 - Ideias oferecidas e ainda não pedidas: dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.
