@@ -103,7 +103,7 @@ Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item 
 
 `src/copa.js` tem as regras: 24 seleções em seis grupos, passam os dois primeiros e os quatro melhores terceiros, e daí são quatro jogos de mata-mata até a taça. Os outros jogos saem da semente da Copa. `src/copa-tela.js` desenha os grupos e o chaveamento, e `src/festa.js` faz a festa de campeão, com taça e papel picado.
 
-Testes: `node test/copa-regras.mjs` e `node test/copa.mjs telas|jogo|festa [390x780] [seleção]`.
+Testes: `node test/copa-regras.mjs` e `node test/copa.mjs telas|fases|jogo|festa [390x780] [seleção]`.
 
 ## Lances especiais
 

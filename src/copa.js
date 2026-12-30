@@ -70,7 +70,7 @@ export const copa = {
     const t = this.t, n = (l) => l.filter(Boolean).length, sub = +(s.so.me.length > 5 || s.so.op.length > 5), fase = faseDe(t.r); t.meus.push([n(s.so.me), n(s.so.op), sub]); t.r++; t.jogo = null;
     const e = this.estado(), win = s.over === 'win'; let moedas = win ? VITORIA[fase] : 30;
     if (!e.dentro) { if (e.campeao) { t.tit++; moedas += TACA; } t.hist = [{ n: t.n, eu: t.eu, f: e.campeao ? 5 : e.saiu }, ...t.hist].slice(0, 20); }
-    store.save(); return { copa: true, fase, moedas, passou: win && fase > 0, ...e, prox: e.fase };
+    store.save(); return { ...e, copa: true, fase, moedas, passou: win && fase > 0 };   // fase é a que acabei de jogar: a de `e` já é a próxima
   },
   // sair no meio ou depois do fim: ficam só o histórico e os títulos
   larga() { const { n, hist, tit } = store.s.copa || {}; store.s.copa = { n: n || 0, hist: hist || [], tit: tit || 0 }; store.save(); },
