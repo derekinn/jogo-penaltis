@@ -106,11 +106,22 @@ const ZERO = [0, 0, 0], E = new THREE.Euler(), Q = new THREE.Quaternion(), Q2 = 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const mixPose = (a, b, t) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[k] ?? (typeof b[k] === 'number' ? (k === 'hy' ? 0.95 : 0) : ZERO), y = b[k] ?? (typeof a[k] === 'number' ? (k === 'hy' ? 0.95 : 0) : ZERO); o[k] = typeof x === 'number' ? lerp(x, y, t) : x.map((v, i) => lerp(v, y[i], t)); } return o; };
-const track = (keys, t) => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) return mixPose(keys[i - 1][1], keys[i][1], smooth((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]))); return keys[keys.length - 1][1]; };
+// Passa pelas chaves sem parar em cada uma: a velocidade de chegada é a de saída (cúbica monótona, então nunca passa do ponto nem atravessa o chão)
+const inclina = (a, b, c, h0, h1) => { const u = (b - a) / h0, v = (c - b) / h1; return u * v <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / u + (h1 + 2 * h0) / v); };
+const track = (keys, t) => {
+  const N = keys.length; if (t <= keys[0][0]) return keys[0][1]; let i = 1; while (i < N && t >= keys[i][0]) i++; if (i >= N) return keys[N - 1][1];
+  const A = keys[i - 2], B = keys[i - 1], C = keys[i], D = keys[i + 1], h = C[0] - B[0], u = (t - B[0]) / h, u2 = u * u, u3 = u2 * u, o = {};
+  const val = (a, b, c, d) => { const m0 = A ? inclina(a, b, c, B[0] - A[0], h) : 0, m1 = D ? inclina(b, c, d, h, D[0] - C[0]) : 0; return b * (2 * u3 - 3 * u2 + 1) + c * (3 * u2 - 2 * u3) + h * (m0 * (u3 - 2 * u2 + u) + m1 * (u3 - u2)); };
+  for (const k of new Set([...Object.keys(B[1]), ...Object.keys(C[1])])) { const z = typeof (B[1][k] ?? C[1][k]) === 'number' ? (k === 'hy' ? 0.95 : 0) : ZERO, a = A?.[1][k] ?? z, b = B[1][k] ?? z, c = C[1][k] ?? z, d = D?.[1][k] ?? z; o[k] = typeof z === 'number' ? val(a, b, c, d) : [0, 1, 2].map((n) => val(a[n], b[n], c[n], d[n])); }
+  return o;
+};
+// Troca o peso de uma perna para a outra, devagar, com os pés no lugar: o quadril anda para o lado, as pernas inclinam de volta e o peito compensa
+const soma = (v, x, y, z) => [(v?.[0] || 0) + x, (v?.[1] || 0) + y, (v?.[2] || 0) + z];
+const peso = (p, t, ph = 0, f = 1) => { const w = (Math.sin(t * 0.62 + ph) + 0.35 * Math.sin(t * 0.27 + ph * 2)) * f, hx = 0.017 * w, r = 0.03 * w, i = -hx / 0.87 - r; return { ...p, hx: (p.hx || 0) + hx, hips: soma(p.hips, 0, 0.02 * w, r), thighL: soma(p.thighL, 0, 0, i), thighR: soma(p.thighR, 0, 0, i), shinL: soma(p.shinL, 0.05 * Math.max(0, -w), 0, 0), shinR: soma(p.shinR, 0.05 * Math.max(0, w), 0, 0), spine: soma(p.spine, 0, 0, -r * 0.9), chest: soma(p.chest, 0, -0.02 * w, -r * 0.5), head: soma(p.head, 0, 0, r * 0.5) }; };
 
 export const idlePose = (t, ph = 0) => { const b = Math.sin(t * 1.9 + ph); return { hy: 0.948 + b * 0.003, spine: [0.03 + b * 0.012, 0, 0], chest: [0.02 + b * 0.015, 0, 0], head: [-0.03, Math.sin(t * 0.5 + ph) * 0.12, 0], armL: [0.05, 0, 0.16 + b * 0.02], armR: [0.05, 0, -0.16 - b * 0.02], foreL: [-0.28, 0, 0], foreR: [-0.28, 0, 0], thighL: [-0.05, 0, 0.09], thighR: [-0.05, 0, -0.09], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }; };
 const hipsPose = (t) => ({ ...idlePose(t), armL: [0.35, 0, 0.72], armR: [0.35, 0, -0.72], foreL: [-1.0, 0, -1.25], foreR: [-1.0, 0, 1.25], thighR: [-0.12, 0, -0.16], thighL: [0.02, 0, 0.12] });
-const runPose = (p, k = 1) => { const s = Math.sin(p), c = Math.cos(p), th = (v) => -0.35 * k - v * 0.75 * k, sh = (v) => 0.45 * k + clamp(v) * 1.15 * k; return { punho: 0.72 * k, hy: 0.92 - Math.abs(c) * 0.03 + 0.02, spine: [0.16 * k, s * 0.12, 0], chest: [0.08, s * 0.16, 0], head: [-0.05, -s * 0.2, 0], thighL: [th(s), 0, 0.04], thighR: [th(-s), 0, -0.04], shinL: [sh(-Math.cos(p + 0.5)), 0, 0], shinR: [sh(Math.cos(p + 0.5)), 0, 0], armL: [s * 0.9 * k, 0, 0.2], armR: [-s * 0.9 * k, 0, -0.2], foreL: [-1.35, 0, 0], foreR: [-1.35, 0, 0] }; };
+const runPose = (p, k = 1) => { const s = Math.sin(p), c = Math.cos(p), th = (v) => -0.35 * k - v * 0.75 * k, sh = (v) => 0.45 * k + clamp(v) * 1.15 * k; return { punho: 0.72 * k, hy: 0.945 - Math.abs(c) * 0.042, hips: [0, -s * 0.13 * k, c * 0.035 * k], spine: [0.16 * k, s * 0.19 * k, -c * 0.03 * k], chest: [0.08, s * 0.2 * k, 0], head: [-0.05 - 0.09 * k, -s * 0.24 * k, 0], footL: [(0.28 * clamp(-s) - 0.3 * clamp(s)) * k, 0, 0], footR: [(0.28 * clamp(s) - 0.3 * clamp(-s)) * k, 0, 0], thighL: [th(s), 0, 0.04], thighR: [th(-s), 0, -0.04], shinL: [sh(-Math.cos(p + 0.5)), 0, 0], shinR: [sh(Math.cos(p + 0.5)), 0, 0], armL: [s * 0.9 * k, 0, 0.2 + 0.07 * s], armR: [-s * 0.9 * k, 0, -0.2 + 0.07 * s], foreL: [-1.3 + 0.34 * s * k, 0, 0], foreR: [-1.3 - 0.34 * s * k, 0, 0] }; };
 const swap = (p) => { const o = {}; for (const k in p) { const v = p[k]; if (typeof v === 'number') { o[k] = k === 'hx' ? -v : v; continue; } const n = k.endsWith('L') ? k.slice(0, -1) + 'R' : k.endsWith('R') ? k.slice(0, -1) + 'L' : k; o[n] = [v[0], -v[1], -v[2]]; } return o; };
 
 // Chaves do chute (perna direita chutando), tempo relativo ao contato
@@ -122,6 +133,7 @@ const KICK = (pw) => [
   [0.42, { hy: 0.92, hips: [0, -0.2, 0], spine: [0.15, 0, 0], thighR: [-0.55, 0, 0], shinR: [0.6, 0, 0], thighL: [0.2, 0, 0], shinL: [0.35, 0, 0], armL: [0.2, 0, 0.5], armR: [-0.1, 0, -0.5], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0] }],
   [0.75, { ...idlePose(0), head: [-0.05, 0, 0] }],
 ];
+const chute = (pw, t) => { const K = KICK(pw), p = track(K, t), q = track(K, t - 0.04); return { ...p, armL: q.armL, armR: q.armR, foreL: q.foreL, foreR: q.foreR }; };   // os braços chegam um instante depois do tronco
 // Postura antes do chute e jeito de correr. Só mudam a animação: o tempo até a bola é sempre o mesmo
 const STANCE = {
   cintura: hipsPose, relaxada: (t) => ({ ...idlePose(t), head: [0.06, Math.sin(t * 0.5) * 0.08, 0] }),
@@ -173,14 +185,14 @@ export class Kicker {
     h.set({ ...idlePose(clock), head: [0.02, 0.1, 0], armL: [-0.12 + b * 0.015, 0, 0.42], armR: [-0.12 - b * 0.015, 0, -0.42], foreL: [-1.5 + r, 0, -0.12], foreR: [-1.5 - r, 0, 0.12], handL: [0, 0.5, 0], handR: [0, -0.5, 0] }); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2);
   }
   // Aba do escudo: parado de frente, braços ao lado do corpo
-  posa(clock, x, z, yaw) { const h = this.h; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.set(0, 0, 0); h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true); h.set(idlePose(clock)); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2); }
+  posa(clock, x, z, yaw) { const h = this.h; this.group.position.set(x, 0, z); this.group.rotation.set(0, yaw, 0); h.root.rotation.set(0, 0, 0); h.root.position.set(0, 0, 0); this.group.updateMatrixWorld(true); h.set(peso(idlePose(clock), clock)); h.flat('L', yaw + 0.2); h.flat('R', yaw - 0.2); }
   // Cabeçada. this.cab: { x, z } = direção do gol; de = { x, z } de onde vem a bola; this.ball = ponto do contato
   cabeceia(clock, t, mood) {
     const h = this.h, b = this.ball, c = this.cab, J = PULO(b.y), a = Math.sqrt(J / 4.905), frente = Math.atan2(c.x, c.z), olha = Math.atan2(c.de.x - b.x, c.de.z - b.z), para = t == null || t < -CAB_RUN; let s, y = 0, face = frente, pose;
     if (para) { s = -2.5; face = frente + wrap(olha - frente) * 0.62; pose = { ...idlePose(clock, b.x), hy: 0.92, spine: [0.12, 0, 0], thighL: [-0.22, 0, 0.13], thighR: [-0.12, 0, -0.13], shinL: [0.3, 0, 0], shinR: [0.26, 0, 0], foreL: [-0.9, 0, 0], foreR: [-0.9, 0, 0] }; }
     else if (t < -a) { const k = clamp((t + CAB_RUN) / (CAB_RUN - a)); s = lerp(-2.5, -0.72, Math.pow(k, 1.3)); face = frente + wrap(olha - frente) * 0.62 * (1 - smooth(k * 1.6)); pose = mixPose(runPose(k * 10.5, clamp(k * 5)), CABECA(a)[0][1], smooth((k - 0.72) / 0.28)); }
     else { s = t < 0 ? lerp(-0.72, -0.24, (t + a) / a) : -0.24 + 1.5 * Math.min(t, a) + 0.35 * smooth((t - a) / 0.4); y = Math.max(0, J - 4.905 * t * t); pose = track(CABECA(a), t); }
-    let px = b.x + c.x * s, pz = b.z + c.z * s; this.flip = this.roll = 0; if (mood && t > a + 0.15) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); y = m.y || 0; px += c.x * (m.f || 0); pz += c.z * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; this.roll = m.roll || 0; if (m.lado) { px += Math.cos(face) * m.lado; pz -= Math.sin(face) * m.lado; } }
+    let px = b.x + c.x * s, pz = b.z + c.z * s; this.flip = this.roll = 0; if (mood && t > a + 0.15) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, smooth(mood.t * 3)); y = m.y || 0; px += c.x * (m.f || 0); pz += c.z * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; this.roll = m.roll || 0; if (m.lado) { px += Math.cos(face) * m.lado; pz -= Math.sin(face) * m.lado; } }
     this.group.position.set(px, y, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.set(0, 0, 0); this.vira();
     this.group.updateMatrixWorld(true); h.set(pose); if (mood && t > a + 0.15) MOODS[mood.id].after?.(h, mood.t); if (para) { h.flat('L', face + 0.25); h.flat('R', face - 0.25); }
   }
@@ -198,19 +210,19 @@ export class Kicker {
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;         // frente e direita do batedor
     const at = (f, r) => ({ x: b.x + fx * f + rx * r * s, z: b.z + fz * f + rz * r * s });
     const c0 = this.yaw0 == null ? at(-2.35, -1.5) : { x: b.x - Math.sin(this.yaw0) * 2.35 - Math.cos(this.yaw0) * 1.5 * s, z: b.z + Math.cos(this.yaw0) * 2.35 - Math.sin(this.yaw0) * 1.5 * s }, c1 = at(-0.3, -0.2), c2 = at(0.35, -0.12);
-    const parado = STANCE[this.stance] || hipsPose, C = CORRE[this.corrida] || CORRE.normal; let px, pz, face, pose, plant = 0, gy = 0, solto = false, espera = false;
+    const post = STANCE[this.stance] || hipsPose, parado = ['aberta', 'quicando', 'aquece'].includes(this.stance) ? post : (c) => peso(post(c), c), C = CORRE[this.corrida] || CORRE.normal; let px, pz, face, pose, plant = 0, gy = 0, solto = false, espera = false;
     if (t == null || t < -RUN) { px = c0.x; pz = c0.z; face = Math.atan2(b.x - px, b.z - pz); pose = parado(clock); solto = ['aberta', 'quicando', 'aquece'].includes(this.stance); espera = true; }
     else if (t < 0) {
       const k0 = 1 + t / RUN, k = C.para ? (k0 < 0.34 ? k0 * 1.35 : k0 < 0.56 ? 0.459 + (k0 - 0.34) * 0.12 : lerp(0.4854, 1, Math.pow((k0 - 0.56) / 0.44, 0.9))) : k0, e = Math.pow(k, 1.35); px = lerp(c0.x, c1.x, e); pz = lerp(c0.z, c1.z, e);
       const a = Math.atan2(b.x - c0.x, b.z - c0.z), g = Math.atan2(fx, fz); face = a + wrap(g - a) * smooth(k * 1.2 - 0.35);
       if (C.zig) { const l = C.zig * Math.sin(k * Math.PI * 3) * (1 - smooth((k - 0.7) / 0.3)); px += Math.cos(a) * l; pz -= Math.sin(a) * l; face += Math.cos(k * Math.PI * 3) * 0.6 * (1 - smooth((k - 0.55) / 0.3)) * smooth(k * 6); }
       if (C.gira) face -= Math.PI * 2 * smooth((k - 0.1) / 0.5) * (k < 0.6 ? 1 : 0);
-      const run = runPose(k * C.f + 1.2, clamp(k * 4) * C.a); if (C.up) gy = C.up * Math.abs(Math.sin(k * 7)) * smooth((0.72 - k) / 0.15); pose = mixPose(run, track(KICK(this.pw), t), smooth((t + 0.26) / 0.12)); if (k < 0.12) pose = mixPose(parado(clock), pose, k / 0.12);
+      const run = runPose(k * C.f + 1.2, clamp(k * 4) * C.a); if (C.up) gy = C.up * Math.abs(Math.sin(k * 7)) * smooth((0.72 - k) / 0.15); pose = mixPose(run, chute(this.pw, t), smooth((t + 0.26) / 0.12)); if (k < 0.12) pose = mixPose(parado(clock), pose, smooth(k / 0.12));
       plant = smooth((t + 0.16) / 0.06);
     } else {
-      const e = smooth(t / 0.5); px = lerp(c1.x, c2.x, e); pz = lerp(c1.z, c2.z, e); face = Math.atan2(fx, fz); pose = track(KICK(this.pw), t); plant = 1 - smooth((t - 0.12) / 0.12);
+      const e = smooth(t / 0.5); px = lerp(c1.x, c2.x, e); pz = lerp(c1.z, c2.z, e); face = Math.atan2(fx, fz); pose = chute(this.pw, t); plant = 1 - smooth((t - 0.12) / 0.12);
     }
-    if (mood && t > 0.5) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, clamp(mood.t * 3.5)); gy = m.y || 0; px += fx * (m.f || 0); pz += fz * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; this.roll = m.roll || 0; if (m.lado) { px += Math.cos(face) * m.lado; pz -= Math.sin(face) * m.lado; } } else this.flip = this.roll = 0;
+    if (mood && t > 0.5) { const m = MOODS[mood.id](mood.t, clock); pose = mixPose(pose, m.p, smooth(mood.t * 3)); gy = m.y || 0; px += fx * (m.f || 0); pz += fz * (m.f || 0); face += (m.spin || 0) + (m.turn || 0) * smooth(mood.t * 2); this.flip = m.flip || 0; this.roll = m.roll || 0; if (m.lado) { px += Math.cos(face) * m.lado; pz -= Math.sin(face) * m.lado; } } else this.flip = this.roll = 0;
     if (s < 0) pose = swap(pose);
     this.group.position.set(px, gy, pz); this.group.rotation.set(0, face, 0); h.root.position.set(0, 0, 0); h.root.rotation.set(0, 0, 0);
     this.vira();
@@ -348,6 +360,6 @@ export class WallMan {
     if (m.corre) return h.set(runPose(clock * 10 + this.ph));
     if (m.ginga != null) { const g = Math.sin(m.ginga), q = Math.abs(Math.cos(m.ginga)); return h.set({ hy: 0.92 + q * 0.03, spine: [0.05, 0, g * 0.12], chest: [0.05, g * 0.18, 0], head: [0, 0, -g * 0.12], armL: [-0.3, 0, 0.5 + g * 0.3], armR: [-0.3, 0, -0.5 + g * 0.3], foreL: [-1, 0, 0], foreR: [-1, 0, 0] }); }   // samba no Carnaval
     if (m.marca) { h.set({ ...idlePose(clock, this.ph), hy: 0.92, spine: [0.14, 0, 0], head: [-0.1 - k * 0.2, 0, 0], armL: [-0.25 - k * 0.5, 0, 0.45 + k * 0.4], armR: [-0.25 - k * 0.5, 0, -0.45 - k * 0.4], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0], thighL: [-0.2 - k * 0.1, 0, 0.14], thighR: [-0.1, 0, -0.14], shinL: [0.28 + k * 0.7, 0, 0], shinR: [0.24 + k * 0.6, 0, 0] }); if (!j) { const f = m.yaw || 0; h.flat('L', f + 0.2); h.flat('R', f - 0.2); } return; }
-    h.set({ hy: 0.945 + Math.sin(clock * 1.7 + this.ph) * 0.004, spine: [0.06, 0, 0], chest: [0.05, 0, 0], head: [0.05 + k * 0.15, Math.sin(clock * 0.8 + this.ph) * 0.1, 0], armL: [-0.32, 0, -0.02], armR: [-0.32, 0, 0.02], foreL: [-0.62, 0, -0.72], foreR: [-0.62, 0, 0.72], thighL: [-0.04 - k * 0.12, 0, 0.05], thighR: [-0.04 - k * 0.12, 0, -0.05], shinL: [0.08 + k * 0.5, 0, 0], shinR: [0.08 + k * 0.5, 0, 0], footL: [k * 0.5, 0, 0], footR: [k * 0.5, 0, 0] });
+    h.set(peso({ hy: 0.945 + Math.sin(clock * 1.7 + this.ph) * 0.004, spine: [0.06, 0, 0], chest: [0.05, 0, 0], head: [0.05 + k * 0.15, Math.sin(clock * 0.8 + this.ph) * 0.1, 0], armL: [-0.32, 0, -0.02], armR: [-0.32, 0, 0.02], foreL: [-0.62, 0, -0.72], foreR: [-0.62, 0, 0.72], thighL: [-0.04 - k * 0.12, 0, 0.05], thighR: [-0.04 - k * 0.12, 0, -0.05], shinL: [0.08 + k * 0.5, 0, 0], shinR: [0.08 + k * 0.5, 0, 0], footL: [k * 0.5, 0, 0], footR: [k * 0.5, 0, 0] }, clock * 1.2, this.ph, 1 - k));
   }
 }

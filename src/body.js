@@ -261,7 +261,7 @@ export function headGeo(L, lod = 0) {
     if (!ac.includes('cego')) {
       G.push(part(ball(0.0135, sg(18), sg(14)), '#f1ede6', ex, ey, ez, 1, 1, 1, 0, 0, 0, ROUGH.eye));
       G.push(part(new THREE.SphereGeometry(0.0139, sg(18), 6, 0, PI * 2, 0, 0.57), iris, ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye), part(new THREE.SphereGeometry(0.0142, sg(14), 4, 0, PI * 2, 0, 0.29), '#050304', ex, ey, ez, 1, 1, 1, PI / 2 - 0.03, 0, s * -0.02, ROUGH.eye));
-      if (!lod) G.push(part(ball(0.0023, 8, 6), '#ffffff', ex + 0.0036, ey + 0.0046, ez + 0.0127, 1, 1, 0.5, 0, 0, 0, ROUGH.eye));
+      if (!lod) G.push(part(ball(0.0023, 8, 6), '#ffffff', ex + 0.0035, ey + 0.0045, ez + 0.0119, 1, 1, 0.5, 0, 0, 0, ROUGH.eye));
       if (!lucha) G.push(part(new THREE.SphereGeometry(0.0149, sg(18), sg(8), 0, PI * 2, 0, 1.1), lid, ex, ey - 0.0002, ez - 0.0008, 1.06, 1, 1, PI - 0.1, 0, s * 0.06)); if (!lucha && lod) G.push(...palpebra(lid, s, ex, ey, ez, lod));
     }
     // orelha: concha, borda e lóbulo (o cabelo longo e o black cobrem)
