@@ -84,7 +84,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - **Goleiro que aprende o seu chute** (31/12/2026): `src/estudo.js`. No ar desde 31/12/2026. **Falta a opinião de quem joga** sobre a dificuldade.
 - **Prêmios por feito** (31/12/2026): `src/raros.js` e quatro peças novas. O jogo já tinha 27 prêmios que não se compram, então o maior ganho é o aviso "Prêmio perto" no fim do jogo. No ar desde 31/12/2026. **Falta a opinião de quem joga.**
 - **Dois no mesmo celular** (31/12/2026): `src/dois.js`, o último item da lista da análise. No ar desde 31/12/2026. **Falta jogar com duas pessoas de verdade**: aqui só foi testado por programa.
-- **Medalha que sumia** (31/12/2026), vista por quem joga: de longe o jogo usa um boneco leve, montado sem colar, então a medalha sumia no replay e voltava de perto. O leve agora leva todos os colares (`colar` em `src/body.js`, teste `test/colar.mjs`). O brinco ainda fica de fora do leve. **Falta publicar e a confirmação de quem joga.**
+- **Medalha que sumia** (31/12/2026), vista por quem joga: de longe o jogo usa um boneco leve, montado sem colar, então a medalha sumia no replay e voltava de perto. O leve agora leva todos os colares (`colar` em `src/body.js`, teste `test/colar.mjs`). O brinco ainda fica de fora do leve. No ar desde 31/12/2026. **Falta a confirmação de quem joga.**
 - Ideias oferecidas e ainda não pedidas: companheiros que comemoram junto, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.
