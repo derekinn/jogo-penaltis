@@ -202,6 +202,44 @@ Frases que saíram mal pronunciadas nos lotes acima. Grave por último; o nome v
 RASPOU o chão e PEGOU!
 ```
 
+## embalo
+Gravado em 31/12/2026, com o de baixo, para acabar com "X gols seguidos" a cada gol. O número ficou só no quinto e no décimo; as gravações dos outros continuam aqui, fora do pacote.
+```
+[excited] [shouting] Mais UM! Já virou ROTINA!
+E não PARA de fazer!
+Assim fica FÁCIL demais!
+De NOVO na rede!
+Esse aí não PERDOA!
+Está IMPOSSÍVEL hoje!
+Pode contar MAIS UM!
+Que FASE é essa!
+[breathless] [shouting] Que BATIDA!
+GUARDOU!
+Que FRIEZA!
+Sem CHANCE para o goleiro!
+[excited] [shouting] Quem vai PARAR?
+Está com TODA a confiança!
+```
+
+## embalo2
+```
+[excited] [shouting] Mais UMA! Que MURALHA!
+De novo ELE!
+Assim NINGUÉM faz gol!
+Que JOGO do goleiro!
+Pode CHUTAR que ele PEGA!
+Outra DEFESA! IMPRESSIONANTE!
+TRANCOU o gol e jogou a CHAVE fora!
+Já PERDI a conta!
+[breathless] [shouting] ESTICOU tudo e PEGOU!
+Foi BUSCAR!
+Que mão FIRME!
+[excited] [shouting] No travessão OUTRA VEZ!
+Parece FÁCIL, mas NÃO é!
+MAIS UMA no ferro!
+Que MIRA é essa!
+```
+
 Os tempos que o ElevenLabs informa às vezes atrasam até 0,3 s: ouça ou confira cada corte. Em `viradas`, "Buscou o empate!" e "Sentiram a pressão." foram adiantados à mão.
 
 ## zz-repete2

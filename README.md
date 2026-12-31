@@ -92,6 +92,10 @@ Cada aba tem um quadro em `QUADRO` (`src/game.js`): a altura que precisa caber, 
 
 Campo novo em `equip` precisa de valor padrão em `fresh()` e, se não for item de `SHOP` nem cor, de uma regra em `limpo()`, que confere o que vem da nuvem. Teste: `node test/personaliza.mjs telas|uso|juntos|placar|corrida|tudo [WxH]`.
 
+A pessoa leva três comemorações para o jogo (`celeb`, `celeb2` e `celeb3`; `store.festas()` evita repetição). A primeira sai sozinha e, depois do gol, três botões (`#festas`) trocam na hora, só naquele gol. Na disputa ao vivo os botões não aparecem: o adversário vê sempre a primeira.
+
+O goleiro também comemora (`SHOP.defesa`, aba Goleiro): o que foi escolhido sai quando ele espalma, e "Do jeito dele" varia sozinho. Se agarrar firme, fica com a bola na mão, menos no lance que decide. `node test/festa.mjs` cobre as comemorações, as vagas, os botões e o lance que decide.
+
 ## Times reais e temporada
 
 - `src/clubes.js` guarda os clubes e as seleções (nome, sigla, cores, desenho da camisa, força, goleiro e estádio), separados em Série A, Seleções e Mundial (`GRUPOS`). Os números 2 e 3 em `DIVS` eram as Séries B e C e só dão nome ao histórico antigo. Os escudos são desenhados no estilo do jogo: nada de escudo oficial nem de marca de patrocinador, porque o site é aberto.
@@ -153,6 +157,10 @@ Três missões por semana, uma de cada grupo (bater, defender, disputar), sortea
 ## Narração e torcida
 
 `disputa()` em `src/narra.js` diz o que a cobrança mudou (virada, empate, fim, defesa que salva) e escolhe a frase, o título e o grito. Os gritos ficam em `src/audio.js`: `gaveta`, `ole` (cavadinha), `virada`, `decide` e `paredao`. Cada time tem sempre o mesmo canto. Fora de casa a torcida vaia o seu gol e comemora o deles. `node test/semana.mjs telas|regras|fala|som|traje` cobre as três partes.
+
+Numa sequência, o número (`X gols seguidos!`, `X defesas seguidas!`) só é dito no quinto e no décimo acerto. No resto, do terceiro em diante, metade das vezes a frase fala do embalo (`embalo`, `embaloD`, `embaloT`) e metade do lance. `diz()` sorteia só entre as frases que estão há mais tempo sem sair, então nenhuma vem duas vezes seguidas.
+
+Lance que decide (`pressao` em `momento()`): pênalti que pode acabar a disputa, última cobrança que vale o desafio, fim de jogo na carreira. A torcida se cala, o coração bate (`sfx.coracao`, com uma parte aguda o bastante para o alto-falante do celular), a borda da tela escurece (`#aperta`) e, no pênalti, a câmera chega mais perto do chão. A imagem pulsa de leve com o coração, menos com o dedo na bola e com movimento reduzido no aparelho. A última vida dos modos longos não conta: ali só os tambores se calam.
 
 ## Defesa de bola rasteira
 

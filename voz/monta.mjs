@@ -18,6 +18,7 @@ for (const nome of readdirSync(D).filter((f) => f.endsWith('.json')).sort()) {
     const mp3 = ff(['-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', '-id3v2_version', '0', '-f', 'mp3', '-'], Buffer.from(x.buffer)); falas[frase] = mp3;   // gravada de novo num lote que vem depois (zz-repete): só a última vai no pacote
   });
 }
+const usa = new Set(frases()), fora = Object.keys(falas).filter((t) => t[0] !== '#' && !usa.has(t)); for (const t of fora) delete falas[t];   // gravada, mas o jogo não diz mais: fica em voz/ e não vai no pacote
 const idx = {}, pedacos = Object.values(falas); let pos = 0; for (const f in falas) { idx[f] = [pos, falas[f].length]; pos += falas[f].length; }
 const cab = Buffer.from(JSON.stringify(idx)), tam = Buffer.alloc(4); tam.writeUInt32LE(cab.length); writeFileSync(D + '../public/voz.bin', Buffer.concat([tam, cab, ...pedacos]));
-const falta = frases().filter((t) => !idx[t]), sobra = Object.keys(idx).filter((t) => t[0] !== '#' && !frases().includes(t)); console.log(`${pedacos.length} falas, ${Math.round((pos + cab.length) / 1024)} KB. Faltam ${falta.length} de ${frases().length}${falta.length ? ':\n' + falta.join('\n') : ''}${sobra.length ? '\nSobram: ' + sobra.join(' | ') : ''}`);
+const falta = frases().filter((t) => !idx[t]); console.log(`${pedacos.length} falas, ${Math.round((pos + cab.length) / 1024)} KB. Faltam ${falta.length} de ${frases().length}${falta.length ? ':\n' + falta.join('\n') : ''}${fora.length ? '\nFora do pacote: ' + fora.join(' | ') : ''}`);
