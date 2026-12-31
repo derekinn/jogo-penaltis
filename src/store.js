@@ -2,7 +2,7 @@
 import { eventos } from './eventos.js';
 import { album } from './album.js';
 import { PROVAS, PREMIO_FRACO } from './jeito.js';
-import { SHOP, MISSIONS, SEMANAIS, DA_SEMANA, PREMIOS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
+import { APOSENTADAS, SHOP, MISSIONS, SEMANAIS, DA_SEMANA, PREMIOS, ACHIEVEMENTS, CHALLENGES, KEEPERS, SKINS, TIMES, WEATHERS, keeperById, SOMA, confere } from './data.js';
 import { SHOT_IDS } from './shots.js';
 import { clubePor } from './clubes.js';
 import { temporada } from './temporada.js';
@@ -30,6 +30,8 @@ const CATDE = { gkPat: 'pat', tatE: 'tat' };
 // a primeira versão guardava uma tatuagem só e o lado dela
 // e o meião baixo era um item das pernas
 const antigo = (e) => { if (e && /(^|\+)baixo(\+|$)/.test(e.perna)) e = { ...e, meiaH: 'baixo', perna: String(e.perna).split('+').filter((x) => x !== 'baixo').join('+') || 'none' }; if (!e || !e.tatP) return e; const { tatP, ...o } = e; return { ...o, tatE: tatP === 'R' ? 'none' : o.tat, tat: tatP === 'L' ? 'none' : o.tat }; };
+// peça aposentada: devolve as moedas a quem comprou e troca a que estava em uso pela primeira da lista
+const aposenta = (x) => { for (const [c, P] of Object.entries(APOSENTADAS)) { const L = x.owned?.[c]; if (Array.isArray(L)) { for (const id of Object.keys(P)) if (L.includes(id)) x.coins = (Number(x.coins) || 0) + P[id]; x.owned[c] = L.filter((i) => !(i in P)); } if (x.equip?.[c] in P) x.equip[c] = SHOP[c][0].id; } return x; };
 const listaDe = (c) => (c === 'keeper' ? KEEPERS : SHOP[c] || []);
 const ordenado = (v) => (Array.isArray(v) ? v.map(ordenado) : v && typeof v === 'object' ? Object.keys(v).sort().map((k) => [k, ordenado(v[k])]) : v);   // o banco devolve as chaves em outra ordem
 const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31 + c) | 0; } return t.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36); };
@@ -37,7 +39,7 @@ const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; fo
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
-  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.alb) this.s.alb = album.limpo(this.s.alb); if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); if (this.s.carr) this.s.carr = carreira.limpa(this.s.carr) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); aposenta(x); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.alb) this.s.alb = album.limpo(this.s.alb); if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); if (this.s.carr) this.s.carr = carreira.limpa(this.s.carr) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
   flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
   reset() { this.s = fresh(); this.daily(); this.semanal(); this.dirty = true; this.flush(); },
@@ -49,7 +51,7 @@ export const store = {
   // tudo que vem de fora é remontado campo a campo: nada desconhecido entra no jogo
   limpo(x) {
     const o = fresh(), obj = (v) => (v && typeof v === 'object' ? v : {}), num = (v, d = 0, a = 0, b = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d), int = (...a) => Math.round(num(...a)), tem = (l, id) => l.some((i) => i.id === id);
-    x = obj(x); o.coins = int(x.coins); o.xp = int(x.xp, 0, 0, 1e7); o.seen = int(x.seen); const E = antigo(obj(x.equip)), S = obj(x.st), W = obj(x.owned);
+    x = obj(x); if (x.owned) x = aposenta({ ...x, owned: { ...obj(x.owned) }, equip: { ...obj(x.equip) } }); o.coins = int(x.coins); o.xp = int(x.xp, 0, 0, 1e7); o.seen = int(x.seen); const E = antigo(obj(x.equip)), S = obj(x.st), W = obj(x.owned);
     for (const c of [...Object.keys(SHOP), 'keeper']) if (Array.isArray(W[c])) { const l = listaDe(c).filter((i) => W[c].includes(i.id)).map((i) => i.id); if (l.length) o.owned[c] = l; }
     for (const c of CHALLENGES) { const n = int(obj(x.challenges)[c.id], 0, 0, 3); if (n) o.challenges[c.id] = n; }
     for (const a of ACHIEVEMENTS) if (obj(x.done)[a.id]) o.done[a.id] = 1;

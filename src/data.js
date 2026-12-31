@@ -142,18 +142,20 @@ export const SHOP = {
     { id: 'finalissima', name: 'Finalíssima', premio: 'Complete as 3 fases do evento Final de campeonato', vai: 'evento', a: '#1533b5', b: '#ffcf4a', p: (s, t) => [t.evs?.final?.f || 0, 3] },
     { id: 'muralha', name: 'Muralha', premio: 'Faça 100 defesas', vai: 'gol', a: '#b9502c', b: '#e9dcc6', tijolo: true, p: (s) => [s.mySaves, 100] }, { id: 'aranha', name: 'Aranha Negra', premio: 'Tire 3 estrelas nas 8 defesas históricas', vai: 'defesas3', a: '#141419', b: '#e8e8ee', teia: true, p: (s, t) => [tres(t.defesas), 8] },
   ],
-  celeb: [
-    { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 }, { id: 'joelhos', name: 'De joelhos', price: 300 },
-    { id: 'protesto', name: 'Protesto', price: 0 },
-    { id: 'silencio', name: 'Pedindo silêncio', price: 0 }, { id: 'aviao', name: 'Aviãozinho', price: 200 }, { id: 'nana', name: 'Embala o bebê', price: 300 },
-    { id: 'medita', name: 'Meditação', price: 400 }, { id: 'giro', name: 'Salto com giro', price: 550 }, { id: 'peixinho', name: 'Peixinho', price: 650 },
-    { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'mortal', name: 'Mortal para trás', price: 800, level: 6 },
-    { id: 'ceu', name: 'Aponta para o céu', price: 0 }, { id: 'escudo', name: 'Bate no escudo', price: 100 }, { id: 'orelha', name: 'Não estou ouvindo', price: 200 }, { id: 'continencia', name: 'Continência', price: 200 },
-    { id: 'coracao', name: 'Coração com as mãos', price: 250 }, { id: 'frio', name: 'Que frio', price: 300 }, { id: 'mascara', name: 'Máscara', price: 350 }, { id: 'dab', name: 'Dab', price: 300 },
-    { id: 'arqueiro', name: 'Arco e flecha', price: 500 }, { id: 'robo', name: 'Robô', price: 500 }, { id: 'passinho', name: 'Passinho', price: 500 }, { id: 'lua', name: 'Passo da lua', price: 550, level: 3 },
-    { id: 'flexao', name: 'Flexões', price: 500 }, { id: 'estrelinha', name: 'Estrelinha', price: 700, level: 4 }, { id: 'erguer', name: 'Ergue a taça', premio: 'Ganhe 3 títulos: copas, ligas ou carreira', vai: 'mata', p: (s, t) => [titulos(s, t), 3] },
+  celeb: [ // `de`: o jogador que deixou a comemoração famosa
+    { id: 'bracos', name: 'Braços abertos', price: 0 }, { id: 'soco', name: 'Soco no ar', price: 0 },
+    { id: 'biquinho', name: 'Biquinho', de: 'Enzo Fernández', price: 0 }, { id: 'aberto', name: 'Olha pra mim', de: 'Bellingham', price: 0 },
+    { id: 'silencio', name: 'Pedindo silêncio', price: 0 }, { id: 'protesto', name: 'Protesto', price: 0 }, { id: 'ceu', name: 'Aponta para o céu', de: 'Messi', price: 0 },
+    { id: 'escudo', name: 'Bate no escudo', price: 100 }, { id: 'tempora', name: 'Dedo na têmpora', de: 'Rashford', price: 200 }, { id: 'aviao', name: 'Aviãozinho', price: 200 }, { id: 'orelha', name: 'Não estou ouvindo', price: 200 }, { id: 'continencia', name: 'Continência', price: 200 },
+    { id: 'muque', name: 'Muque', de: 'Gabigol', price: 250 }, { id: 'coracao', name: 'Coração com as mãos', price: 250 }, { id: 'nana', name: 'Embala o bebê', de: 'Bebeto', price: 300 }, { id: 'cruzados', name: 'Braços cruzados', de: 'Mbappé', price: 300 }, { id: 'calma', name: 'Calma, tô aqui', de: 'Cristiano Ronaldo', price: 300 },
+    { id: 'joelhos', name: 'De joelhos', price: 300 }, { id: 'frio', name: 'Que frio', de: 'Cole Palmer', price: 300 }, { id: 'trava', name: 'Boca fechada', de: 'Gyökeres', price: 350 }, { id: 'foto', name: 'Câmera', de: 'Son', price: 350 },
+    { id: 'medita', name: 'Meditação', de: 'Haaland', price: 400 }, { id: 'gorila', name: 'Gorila', de: 'Endrick', price: 450 }, { id: 'samba', name: 'Samba no pé', price: 500 }, { id: 'robo', name: 'Robô', de: 'Peter Crouch', price: 500 }, { id: 'passinho', name: 'Passinho', price: 500 }, { id: 'flexao', name: 'Flexões', price: 500 },
+    { id: 'giro', name: 'Siuu', de: 'Cristiano Ronaldo', price: 550 }, { id: 'lua', name: 'Passo da lua', price: 550, level: 3 }, { id: 'peixinho', name: 'Peixinho', de: 'Klinsmann', price: 650 }, { id: 'estrelinha', name: 'Estrelinha', price: 700, level: 4 }, { id: 'mortal', name: 'Mortal para trás', price: 800, level: 6 },
+    { id: 'erguer', name: 'Ergue a taça', premio: 'Ganhe 3 títulos: copas, ligas ou carreira', vai: 'mata', p: (s, t) => [titulos(s, t), 3] },
   ],
 };
+// Saíram da loja por ficarem feias. Quem tinha comprado recebe as moedas de volta (store.limpo)
+export const APOSENTADAS = { celeb: { mascara: 350, dab: 300, arqueiro: 500 } };
 export const TIMES = [{ id: 'dia', name: 'Tarde de sol' }, { id: 'poente', name: 'Fim de tarde' }, { id: 'noite', name: 'Noite' }];
 export const WEATHERS = [{ id: 'limpo', name: 'Céu limpo' }, { id: 'nublado', name: 'Nublado' }, { id: 'chuva', name: 'Chuva' }, { id: 'neblina', name: 'Neblina' }];
 export const WINDS = [{ id: 'nenhum', name: 'Sem vento', v: 0 }, { id: 'fraco', name: 'Fraco', v: 4 }, { id: 'forte', name: 'Forte', v: 9 }];

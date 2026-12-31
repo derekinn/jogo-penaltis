@@ -15,8 +15,28 @@ export const BONES = [ // nome, pai, posição absoluta na pose de repouso
   ['thighR', 'hips', -0.098, 0.93, 0], ['shinR', 'thighR', -0.098, 0.5, 0], ['footR', 'shinR', -0.098, 0.085, 0],
   // dedos, cada um com raiz e ponta: indicador, médio, e anelar com mínimo (grip). O polegar tem um osso só
   ...['L', 'R'].flatMap((s) => { const g = s === 'L' ? 1 : -1; return [...[['ind', 'itip'], ['mid', 'mtip'], ['grip', 'tip']].flatMap(([a, b]) => [[a + s, 'hand' + s, g * 0.202, 0.808, 0], [b + s, a + s, g * 0.198, 0.779, 0]]), ['thumb' + s, 'hand' + s, g * 0.2, 0.882, 0.026]]; }),
+  // ossos de apoio, calculados em auxilia(): o ombro faz metade do giro do braço, a manga segue o braço com metade da torção e o cotovelo dobra pela metade. Sem eles a pele e o pano afinam na junta
+  ...['L', 'R'].flatMap((s) => { const x = s === 'L' ? 0.205 : -0.205; return [['armo' + s, 'chest', x, 1.44, 0], ['armm' + s, 'chest', x, 1.44, 0], ['forec' + s, 'arm' + s, x, 1.155, 0]]; }),
 ];
 export const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
+const D0 = new THREE.Vector3(0, -1, 0), DB = new THREE.Vector3(), DM = new THREE.Vector3(), QB = new THREE.Quaternion();
+export function auxilia(B) {
+  for (const s of ['L', 'R']) {
+    const a = B[BI['arm' + s]], f = B[BI['fore' + s]], o = B[BI['armo' + s]], m = B[BI['armm' + s]], c = B[BI['forec' + s]];
+    DB.copy(D0).applyQuaternion(a.quaternion); DM.copy(DB).add(D0); DM.x += (s === 'L' ? 0.7 : -0.7) * (1 - DM.length() / 2); DM.normalize();   // meio do caminho; com o braço para cima ele passa por fora, nunca por dentro do corpo
+    o.quaternion.setFromUnitVectors(D0, DM); m.quaternion.setFromUnitVectors(DM, DB).multiply(o.quaternion); m.quaternion.slerp(a.quaternion, 0.5); c.quaternion.identity().slerp(f.quaternion, 0.5); o.position.copy(a.position); m.position.copy(a.position); c.position.copy(f.position);
+    for (const b of [o, m, c]) { b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); }
+  }
+}
+// Reparte com os ossos de apoio o que estava só no peito e no braço. A camisa e a manga usam a mesma conta: na costura as duas andam juntas
+function ombreia(M, v0, look, comp) {
+  const ch = BUILDS[look?.build]?.ch || 1, { p, si, sw } = M;
+  for (let i = v0; i < p.length / 3; i++) {
+    const x = p[i * 3], y = p[i * 3 + 1], s = x > 0 ? 'L' : 'R', k = 0.42 * smooth((Math.abs(x) / ch - 0.085) / 0.105) * smooth((y - 1.25) / 0.16), w = {}, mais = (b, v) => { if (v > 0) w[b] = (w[b] || 0) + v; };
+    for (let j = 0; j < 4; j++) { const b = si[i * 4 + j], v = sw[i * 4 + j]; if (!v) continue; if (b === BI.chest) { mais(b, v * (1 - k)); mais(BI['armo' + s], v * k); } else if (b === BI['arm' + s]) { const t = comp ? smooth((y - 1.165) / 0.2) : 1, u = 0.65 * smooth((y - 1.32) / 0.12); mais(b, v * (1 - t)); mais(BI['armm' + s], v * t * (1 - u)); mais(BI['armo' + s], v * t * u); } else mais(b, v); }
+    const L = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), tt = L.reduce((n, e) => n + e[1], 0) || 1; for (let j = 0; j < 4; j++) { si[i * 4 + j] = L[j] ? +L[j][0] : 0; sw[i * 4 + j] = L[j] ? L[j][1] / tt : 0; }
+  }
+}
 const PI = Math.PI; export const gs = (x, s) => Math.exp(-(x * x) / (s * s)); const COL = new THREE.Color();
 // aspereza por vértice; acima de 1 indica pele (a parte decimal é a aspereza)
 export const ROUGH = { skin: 1.52, cloth: 0.86, hair: 0.5, eye: 0.06, boot: 0.34, sock: 0.92, glove: 0.7, metal: 0.25, lip: 1.4 };
@@ -425,12 +445,12 @@ const fitOf = (look) => {
 };
 // Braço com a mão numa peça só, da manga até os nós dos dedos: a película da tatuagem usa a mesma forma.
 // Anéis em repouso, com o polegar para a frente (+z) e a palma para o corpo. out: 1 no lado de fora
-const PUNHO = 11, bracoR = (s) => { const g = s === 'L' ? 1 : -1, ax = g * 0.205, A = 'arm' + s, F = 'fore' + s, H = 'hand' + s; return [[ax, 1.31, 0, 0.049, 0.054, A], [ax, 1.27, 0.0005, 0.0475, 0.053, A], [ax, 1.225, 0.001, 0.0435, 0.049, A], [ax, 1.19, 0, 0.0398, 0.0438, A, 0.92, F], [ax, 1.155, -0.0005, 0.039, 0.0398, A, 0.5, F], [ax + g * 0.001, 1.12, 0, 0.0422, 0.0412, F, 0.92, A], [ax + g * 0.001, 1.085, 0.0005, 0.0422, 0.041, F], [ax, 1.04, 0.0005, 0.0395, 0.0398, F], [ax, 0.985, 0, 0.0325, 0.0345, F], [ax, 0.94, 0, 0.0268, 0.0308, F], [ax, 0.922, 0, 0.0247, 0.0297, F, 0.75, H], [ax, 0.905, 0, 0.0229, 0.0293, F, 0.4, H], [ax, 0.888, 0.001, 0.0221, 0.0318, H], [ax - g * 0.001, 0.866, 0.0025, 0.0204, 0.0373, H], [ax - g * 0.002, 0.838, 0.004, 0.0176, 0.0412, H], [ax - g * 0.003, 0.816, 0.004, 0.0146, 0.0402, H], [ax - g * 0.004, 0.802, 0.004, 0.0102, 0.037, H], [ax - g * 0.004, 0.794, 0.004, 0.005, 0.03, H]]; };
+const PUNHO = 11, bracoR = (s) => { const g = s === 'L' ? 1 : -1, ax = g * 0.205, A = 'arm' + s, F = 'fore' + s, H = 'hand' + s, C = 'forec' + s; return [[ax, 1.31, 0, 0.049, 0.054, A], [ax, 1.27, 0.0005, 0.0475, 0.053, A], [ax, 1.225, 0.001, 0.0435, 0.049, A], [ax, 1.19, 0, 0.0398, 0.0438, A, 0.7, C], [ax, 1.155, -0.0005, 0.039, 0.041, C], [ax + g * 0.001, 1.12, 0, 0.0422, 0.0412, F, 0.7, C], [ax + g * 0.001, 1.085, 0.0005, 0.0422, 0.041, F], [ax, 1.04, 0.0005, 0.0395, 0.0398, F], [ax, 0.985, 0, 0.0325, 0.0345, F], [ax, 0.94, 0, 0.0268, 0.0308, F], [ax, 0.922, 0, 0.0247, 0.0297, F, 0.75, H], [ax, 0.905, 0, 0.0229, 0.0293, F, 0.4, H], [ax, 0.888, 0.001, 0.0221, 0.0318, H], [ax - g * 0.001, 0.866, 0.0025, 0.0204, 0.0373, H], [ax - g * 0.002, 0.838, 0.004, 0.0176, 0.0412, H], [ax - g * 0.003, 0.816, 0.004, 0.0146, 0.0402, H], [ax - g * 0.004, 0.802, 0.004, 0.0102, 0.037, H], [ax - g * 0.004, 0.794, 0.004, 0.005, 0.03, H]]; };
 const NOS = [0.0335, 0.0137, -0.0061, -0.0259].map((z) => (z - 0.001) / 0.041), pos = (x) => (x > 0 ? x : 0);
 const bracoDef = (g) => (a, y) => {
   const f = Math.sin(a), o = g * Math.cos(a), F = pos(f), B = pos(-f), O = pos(o), I = pos(-o); let m = 1;
   if (y > 0.93) m += 0.105 * gs(y - 1.252, 0.042) * F * F + 0.085 * gs(y - 1.275, 0.05) * B * (0.6 + 0.6 * O) - 0.045 * gs(y - 1.24, 0.055) * gs(f + 0.05, 0.28)   // bíceps, tríceps e o sulco entre os dois
-    - 0.075 * gs(y - 1.16, 0.013) * F * F + 0.115 * gs(y - 1.15, 0.0145) * Math.pow(B, 5) - 0.04 * gs(y - 1.15, 0.018) * gs(f + 0.55, 0.16)   // dobra e ponta do cotovelo
+    - 0.075 * gs(y - 1.16, 0.013) * F * F + 0.06 * gs(y - 1.152, 0.02) * Math.pow(B, 3) - 0.04 * gs(y - 1.15, 0.018) * gs(f + 0.55, 0.16)   // dobra e ponta do cotovelo
     + 0.13 * gs(y - 1.103, 0.036) * pos(O * 0.75 + F * 0.6 - 0.25) + 0.085 * gs(y - 1.082, 0.042) * I - 0.035 * gs(y - 1.09, 0.045) * gs(f - 0.15, 0.2) * I - 0.03 * gs(y - 1.02, 0.05) * gs(f + 0.35, 0.22) * O;   // músculos do antebraço
   if (y < 0.96) m += 0.11 * gs(y - 0.917, 0.0085) * gs(f + 0.75, 0.3) * O + 0.05 * gs(y - 0.925, 0.02) * I * gs(f, 0.2);   // osso do punho e tendões
   if (y < 0.905) { let n = 0; for (const q of NOS) n += gs(f - q, 0.13); m += O * n * (0.12 * gs(y - 0.817, 0.011) + 0.04 * gs(y - 0.846, 0.02)) + 0.2 * gs(y - 0.872, 0.02) * gs(f - 1, 0.4) + I * (0.3 * gs(y - 0.866, 0.017) * gs(f - 0.62, 0.35) + 0.2 * gs(y - 0.852, 0.024) * gs(f + 0.7, 0.35) - 0.16 * gs(y - 0.84, 0.018) * gs(f + 0.05, 0.35)); }   // nós, base do polegar e côncavo da palma
@@ -440,7 +460,7 @@ const bracoDef = (g) => (a, y) => {
 // Manga costurada no tronco. Cada anel vai da linha de cima (ombro) à de baixo (axila), então começa em pé, na cava, e só deita no punho.
 // O começo fica preso ao peito e solta aos poucos: com o braço erguido o pano estica da costela até o braço, em vez de virar um tubo solto.
 // [x de cima, y de cima, x de baixo, y de baixo, meia largura, preso em cima, preso embaixo], x a partir do eixo do braço
-const CAVA = [[-0.062, 1.4715, -0.036, 1.3, 0.054, 1, 1], [-0.026, 1.468, -0.044, 1.29, 0.0625, 0.85, 0.92], [0.016, 1.4515, -0.051, 1.279, 0.0655, 0.5, 0.74], [0.0445, 1.413, -0.056, 1.268, 0.0662, 0.2, 0.5], [0.0572, 1.362, -0.0585, 1.257, 0.0652, 0.05, 0.22], [0.0602, 1.3, -0.0602, 1.247, 0.0645, 0, 0.03], [0.0622, 1.235, -0.0605, 1.235, 0.0655, 0, 0]];
+const CAVA = [[-0.062, 1.4715, -0.036, 1.3, 0.054, 1, 1], [-0.026, 1.468, -0.044, 1.29, 0.0625, 0.8, 0.75], [0.016, 1.4515, -0.051, 1.279, 0.0655, 0.4, 0.42], [0.0445, 1.413, -0.056, 1.268, 0.0662, 0.12, 0.16], [0.0572, 1.362, -0.0585, 1.257, 0.0652, 0.02, 0.04], [0.0602, 1.3, -0.0602, 1.247, 0.0645, 0, 0], [0.0622, 1.235, -0.0605, 1.235, 0.0655, 0, 0]];
 const mangaForma = (g, ax, n, fitR) => (a, k, m) => { const u = k * (n - 1), i = Math.floor(u); if (u > CAVA.length - 1) return null; const at = (j) => CAVA[clamp(j, 0, CAVA.length - 1)], A = at(i - 1), B = at(i), C = at(i + 1), D = at(i + 2), q = B.map((_, j) => (j > 4 ? lerp(B[j], C[j], u - i) : cat(A[j], B[j], C[j], D[j], u - i))), F = fitR([ax, 1.3, 0, 1, 1, g > 0 ? 'armL' : 'armR']), c = g * Math.cos(a), o = (1 + c * m) / 2, e = F[3]; return [F[0] + g * lerp(q[2], q[0], o) * e, lerp(q[3], q[1], o), Math.sin(a) * q[4] * e * m, clamp(lerp(q[6], q[5], (1 + c) / 2))]; };
 const volta = (d) => Math.atan2(Math.sin(d), Math.cos(d)), vinco = (L) => (a, y) => { let m = 1; for (const [a0, y0, inc, comp, f, larg = 0.009] of L) { const d = volta(a - a0), e = (y - y0 - inc * d) / larg, k = gs(d, comp) * f; m -= k * (gs(e, 1) - 0.5 * gs(e - 1.7, 1)); } return m; };
 const fold = (a, y, k = 1) => 1 + k * (0.011 * Math.sin(a * 5 + y * 46) * Math.sin(y * 31 + a * 2) + 0.007 * Math.sin(a * 11 - y * 70));
@@ -450,7 +470,7 @@ export function shirtGeo(kit, lod, look) {
   const S = new Mesher(lod); S.fit = fitOf(look);
   const def = (a, y) => { const f = Math.sin(a), c = Math.abs(Math.cos(a)); let m = 1; if (f > 0) m += 0.055 * gs(y - 1.365, 0.055) * gs(c - 0.5, 0.35) - 0.03 * gs(y - 1.375, 0.05) * gs(c, 0.14); else m += 0.045 * gs(y - 1.36, 0.08) * gs(c - 0.55, 0.3) - 0.035 * gs(y - 1.3, 0.14) * gs(c, 0.12); return m * fold(a, y, lerp(1.7, 0.35, clamp((y - 0.93) / 0.4))) * (1 + 0.02 * Math.sin(a * 4 + 1) * clamp((1 - y) / 0.12)); };
   S.loft(CAMISA, '#ffffff', { seg: 40, ex: 2.35, v: [0.868, 1.512], sm: 3, def, rough: ROUGH.cloth, dark: 0.15, tint: (a, y) => 1 - 0.3 * gs(Math.abs(Math.cos(a)) - 1, 0.2) * gs(y - 1.33, 0.08) - 0.1 * clamp((1 - y) / 0.14) });
-  return S.geo();
+  ombreia(S, 0, look, 0); return S.geo();
 }
 // O meião e a película com o desenho dele usam as mesmas medidas. alt: 'baixo', 'medio' ou 'alto'
 // batata com as duas cabeças do músculo (a de dentro desce mais), canela com caneleira
@@ -474,10 +494,10 @@ export function bodyGeo(look, kit, lod) {
     const g = s === 'L' ? 1 : -1, ax = g * 0.205, lx = g * 0.098, A = 'arm' + s, F = 'fore' + s, H = 'hand' + s, T = 'thigh' + s, N = 'shin' + s, O = 'foot' + s, out = (a) => g * Math.cos(a);
     // manga: calota do deltoide e punho aberto
     const dentro = g > 0 ? PI : 0, mangaV = vinco([[dentro + g * 0.75, 1.352, 0.03 * g, 0.9, 0.34, 0.014], [dentro + g * 0.9, 1.296, 0.026 * g, 0.9, 0.28, 0.014], [dentro - g * 0.8, 1.34, -0.03 * g, 0.9, 0.32, 0.014], [dentro - g * 0.95, 1.285, -0.02 * g, 0.8, 0.26, 0.014]]);
-    const mR = [...[1.4695, 1.45, 1.42, 1.385, 1.345, 1.3, 1.235].map((y) => [ax, y, 0, 0.06, 0.065, A, 0.9, 'chest']), ...(comp ? [[ax, 1.155, 0, 0.0555, 0.0575, A, 0.5, F], [ax, 1.08, 0, 0.0525, 0.0545, F], [ax, 1.0, 0, 0.0465, 0.049, F], [ax, 0.945, 0, 0.0405, 0.0435, F], [ax, 0.932, 0, 0.0365, 0.0405, F]] : [])];
-    if (comp) { mR[6] = [ax, 1.235, 0, 0.0592, 0.063, A, 0.94, F]; mR[5] = [ax, 1.3, 0, 0.06, 0.065, A]; }
-    M.loft(mR, slv, { seg: 26, sm: comp ? 3 : 2, capA: false, capB: true, dark: comp ? 1 : 0.18, rough: ROUGH.cloth, forma: mangaForma(g, ax, mR.length, fitR), def: (a, y) => (comp ? fold(a, y, y > 1.3 ? 0.5 : 1.3) * (1 + 0.016 * Math.sin(y * 105 + a) * (gs(y - 1.155, 0.05) + gs(y - 0.97, 0.05))) : fold(a, y, lerp(1.9, 0.2, clamp((y - 1.24) / 0.2)))), tint: (a, y) => (1 - 0.3 * clamp(-out(a)) * gs(y - 1.36, 0.08)) * (1 - 0.12 * smooth((1.262 - y) / 0.02)) * mangaV(a, y) });
-    if (!comp) M.loft([[ax + g * 0.001, 1.25, 0, 0.0642, 0.0682, A], [ax + g * 0.001, 1.2335, 0, 0.0652, 0.0691, A], [ax + g * 0.001, 1.2325, 0, 0.0605, 0.0643, A]], trim, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: (a, y) => fold(a, y, 1.9) });
+    const mR = [...[1.4695, 1.45, 1.42, 1.385, 1.345, 1.3, 1.235].map((y) => [ax, y, 0, 0.06, 0.065, A, 0.9, 'chest']), ...(comp ? [[ax, 1.155, 0, 0.0555, 0.0575, 'forec' + s], [ax, 1.08, 0, 0.0525, 0.0545, F], [ax, 1.0, 0, 0.0465, 0.049, F], [ax, 0.945, 0, 0.0405, 0.0435, F], [ax, 0.932, 0, 0.0365, 0.0405, F]] : [])];
+    if (comp) { mR[6] = [ax, 1.235, 0, 0.0592, 0.063, A, 0.94, 'forec' + s]; mR[5] = [ax, 1.3, 0, 0.06, 0.065, A]; }
+    const vm = M.p.length / 3; M.loft(mR, slv, { seg: 26, sm: comp ? 3 : 2, capA: false, capB: true, dark: comp ? 1 : 0.18, rough: ROUGH.cloth, forma: mangaForma(g, ax, mR.length, fitR), def: (a, y) => (comp ? fold(a, y, y > 1.3 ? 0.5 : 1.3) * (1 + 0.016 * Math.sin(y * 105 + a) * (gs(y - 1.155, 0.05) + gs(y - 0.97, 0.05))) : fold(a, y, lerp(1.9, 0.2, clamp((y - 1.24) / 0.2)))), tint: (a, y) => (1 - 0.3 * clamp(-out(a)) * gs(y - 1.36, 0.08)) * (1 - 0.12 * smooth((1.262 - y) / 0.02)) * mangaV(a, y) }); ombreia(M, vm, look, comp);
+    if (!comp) M.loft([[ax + g * 0.001, 1.25, 0, 0.0642, 0.0682, 'armm' + s], [ax + g * 0.001, 1.2335, 0, 0.0652, 0.0691, 'armm' + s], [ax + g * 0.001, 1.2325, 0, 0.0605, 0.0643, 'armm' + s]], trim, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: (a, y) => fold(a, y, 1.9) });
     // braço: bíceps, tríceps, cotovelo e antebraço
     const R = bracoR(s), aDef = bracoDef(g), palma = 1 + 0.75 * clamp(0.62 - lum(sk)), pele = (a, y) => (1 - 0.32 * smooth((y - 1.215) / 0.05) - 0.1 * gs(y - 1.15, 0.018) * pos(-Math.sin(a)) - 0.07 * gs(y - 1.16, 0.006) * pos(Math.sin(a)) - 0.1 * gs(y - 0.812, 0.007) * pos(out(a))) * lerp(1, palma, smooth(-out(a) * 2 - 0.2) * smooth((0.905 - y) / 0.03));
     if (long && !comp) M.loft(R.slice(0, PUNHO + 1).map((r) => { r = r.slice(); r[3] *= 1.13; r[4] *= 1.13; return r; }), slv, { seg: 24, sm: 3, def: (a, y) => (aDef(a, y) * 0.6 + 0.4) * fold(a, y, 1.3), rough: ROUGH.cloth });
@@ -490,10 +510,10 @@ export function bodyGeo(look, kit, lod) {
     const cap = ex.includes('captain'), ouro = ex.includes('dourada');
     if ((cap || ouro) && s === 'L') { // braçadeira em cor que contrasta com a manga, com o C. A de ouro brilha e leva uma estrela
       const a = rgb(slv), y = rgb('#ffd21f'), near = Math.hypot(a[0] - y[0], a[1] - y[1], a[2] - y[2]) < 0.45, bc = ouro ? '#f0a911' : near ? '#c8202b' : '#ffd21f', ink = ouro ? '#fff4c8' : near ? '#ffffff' : '#14161c', fio = ouro ? 0.2 : ROUGH.cloth, d = (a, y) => fold(a, y, 0.5);
-      M.loft([[ax, 1.349, 0, 0.0635, 0.0685, A], [ax, 1.343, 0, 0.0667, 0.0715, A], [ax, 1.283, 0, 0.0667, 0.0713, A], [ax, 1.277, 0, 0.0637, 0.0683, A]], bc, { seg: 26, rough: fio, def: d });
-      for (const y of [1.3395, 1.2865]) M.loft([[ax, y + 0.0028, 0, 0.0673, 0.072, A], [ax, y - 0.0028, 0, 0.0671, 0.0718, A]], ink, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: d });
-      if (ouro) { const x = (([q, , , r]) => q + g * r)(fitR([ax, 1.313, 0, 0.0725, 0.076, A])); for (let i = 0; i < 5; i++) { const t = i / 5 * PI * 2; M.rigid(new THREE.ConeGeometry(0.0072, 0.0165, 4), ink, A, x + g * 0.0005, 1.313 + Math.cos(t) * 0.0088, 0.004 + Math.sin(t) * 0.0088, 0.45, 1, 1, t, 0, 0, 0.2); } M.rigid(new THREE.SphereGeometry(0.0072, 10, 8), ink, A, x, 1.313, 0.004, 0.5, 1, 1, 0, 0, 0, 0.2); }
-      else M.rigid(new THREE.TorusGeometry(0.0135, 0.0036, 6, 22, PI * 1.45), ink, A, (([x, , , r]) => x + g * r)(fitR([ax, 1.313, 0, 0.0725, 0.076, A])), 1.313, 0.004, 1, 1.15, 0.6, 0, g * PI / 2, PI * 0.275, ROUGH.cloth);
+      M.loft([[ax, 1.349, 0, 0.0635, 0.0685, 'armmL'], [ax, 1.343, 0, 0.0667, 0.0715, 'armmL'], [ax, 1.283, 0, 0.0667, 0.0713, 'armmL'], [ax, 1.277, 0, 0.0637, 0.0683, 'armmL']], bc, { seg: 26, rough: fio, def: d });
+      for (const y of [1.3395, 1.2865]) M.loft([[ax, y + 0.0028, 0, 0.0673, 0.072, 'armmL'], [ax, y - 0.0028, 0, 0.0671, 0.0718, 'armmL']], ink, { seg: 26, capA: false, capB: false, rough: ROUGH.cloth, def: d });
+      if (ouro) { const x = (([q, , , r]) => q + g * r)(fitR([ax, 1.313, 0, 0.0725, 0.076, 'armmL'])); for (let i = 0; i < 5; i++) { const t = i / 5 * PI * 2; M.rigid(new THREE.ConeGeometry(0.0072, 0.0165, 4), ink, 'armmL', x + g * 0.0005, 1.313 + Math.cos(t) * 0.0088, 0.004 + Math.sin(t) * 0.0088, 0.45, 1, 1, t, 0, 0, 0.2); } M.rigid(new THREE.SphereGeometry(0.0072, 10, 8), ink, 'armmL', x, 1.313, 0.004, 0.5, 1, 1, 0, 0, 0, 0.2); }
+      else M.rigid(new THREE.TorusGeometry(0.0135, 0.0036, 6, 22, PI * 1.45), ink, 'armmL', (([x, , , r]) => x + g * r)(fitR([ax, 1.313, 0, 0.0725, 0.076, 'armmL'])), 1.313, 0.004, 1, 1.15, 0.6, 0, g * PI / 2, PI * 0.275, ROUGH.cloth);
     }
     if (ex.includes('pulseiras') && s === 'L' && !kit.gloves && !comp) { const cs = [look.time?.[0] || '#ffd21f', '#17171c', look.time?.[1] || '#0f8a56']; for (let k = 0; k < 3; k++) { const y = 0.9205 - k * 0.0088, f = long ? 1.24 : 1.13; M.loft([[ax, y + 0.0038, 0, 0.0222 * f, 0.0287 * f, F, 0.6, H], [ax, y + 0.001, 0, 0.0242 * f, 0.0307 * f, F, 0.6, H], [ax, y - 0.0018, 0, 0.0238 * f, 0.0303 * f, F, 0.6, H], [ax, y - 0.0038, 0, 0.0214 * f, 0.0285 * f, F, 0.6, H]], cs[k], { seg: 24, sm: 2, capA: false, capB: false, rough: 0.55, def: (a) => 1 + 0.05 * Math.sin(a * 12) }); } }
     if (kit.gloves) { // luva de goleiro: punho com fecho, corpo acolchoado, palma de látex, gomos no dorso e dedos que dobram (a palma fica virada para -z)
@@ -546,7 +566,8 @@ export function bodyGeo(look, kit, lod) {
     // calção com caimento, barra e faixa lateral. As dobras saem da virilha e sobem para fora; embaixo o pano cai em ondas
     const virilha = g > 0 ? PI : 0, calcaoV = (() => { const v = vinco([[virilha - g * 0.75, 0.845, -0.045 * g, 0.85, 0.6, 0.02], [virilha - g * 0.95, 0.765, -0.03 * g, 0.8, 0.48, 0.019], [virilha + g * 0.8, 0.83, 0.045 * g, 0.85, 0.56, 0.02], [virilha + g * 1.0, 0.75, 0.03 * g, 0.8, 0.46, 0.019]]); return (a, y) => v(a, y) * (1 - 0.22 * smooth((0.76 - y) / 0.09) * Math.sin(a * 5 + g + 0.6)); })();
     const sh = kit.shorts, side = kit.sockB && kit.sockB !== sh ? kit.sockB : mix(sh, '#ffffff', 0.55), shDef = (a, y) => fold(a, y, lerp(2.4, 0.7, clamp((y - 0.62) / 0.25))) * (1 + 0.022 * Math.sin(a * 5 + g) * clamp((0.75 - y) / 0.14));
-    const shR = [[lx * 0.9, 0.95, 0, 0.072, 0.098, 'hips'], [lx * 0.92, 0.9, 0, 0.079, 0.102, 'hips', 0.45, T], [lx * 0.97, 0.838, 0, 0.0925, 0.109, T, 0.85, 'hips'], [lx * 1.01, 0.74, 0.001, 0.0965, 0.1065, T], [lx * 1.03, 0.612, 0.003, 0.0965, 0.104, T]];
+    // o cós fica baixo e justo: mais alto, ele furava a camisa quando o tronco dobra para a frente
+    const shR = [[lx * 0.9, 0.922, 0, 0.066, 0.078, 'hips'], [lx * 0.92, 0.892, 0, 0.077, 0.096, 'hips', 0.45, T], [lx * 0.97, 0.838, 0, 0.0925, 0.109, T, 0.85, 'hips'], [lx * 1.01, 0.74, 0.001, 0.0965, 0.1065, T], [lx * 1.03, 0.612, 0.003, 0.0965, 0.104, T]];
     M.loft(shR, sh, { seg: 32, ex: 2.15, sm: 4, def: shDef, dark: 0.12, rough: 0.72, tint: (a, y) => (1 - 0.38 * clamp(-out(a)) * smooth((y - 0.66) / 0.1)) * (1 - 0.22 * smooth((y - 0.86) / 0.035)) * calcaoV(a, y) });
     M.loft([[lx * 1.03, 0.63, 0.003, 0.0975, 0.105, T], [lx * 1.03, 0.6105, 0.003, 0.0982, 0.1057, T], [lx * 1.03, 0.6095, 0.003, 0.094, 0.1015, T]], side, { seg: 32, ex: 2.15, capA: false, capB: false, def: (a, y) => shDef(a, y) + 0.012, rough: 0.72 });
     if (!lod) { const st = []; for (const r of shR.slice(1).map(fitR)) st.push([r[0] + g * (r[3] - 0.0015), r[1] - (r[1] < 0.62 ? -0.004 : 0), r[2], 0.0062, 0.017, ...r.slice(5)]); M.loft(st, side, { raw: true, seg: 12, sm: 4, ex: 3, rough: 0.72, def: (a, y) => 1 + 0.02 * Math.sin(y * 60) }); }
@@ -586,7 +607,7 @@ export function bodyGeo(look, kit, lod) {
       for (const [x, z] of [[-0.02, -0.064], [0.02, -0.064], [-0.02, -0.032], [0.02, -0.032], [-0.028, 0.062], [0.031, 0.062], [-0.031, 0.104], [0.035, 0.104], [-0.017, 0.147], [0.024, 0.147]]) M.rigid(new THREE.CylinderGeometry(0.0082, 0.0046, 0.0125, 8), mix(bt.b, '#808080', 0.25), O, lx + g * x + (z > 0 ? g * 0.004 : 0), 0.0065, z);
     }
   }
-  M.loft([[0, 0.975, 0, 0.161, 0.117, 'hips'], [0, 0.93, 0, 0.17, 0.121, 'hips'], [0, 0.88, 0, 0.158, 0.117, 'hips'], [0, 0.84, 0, 0.11, 0.1, 'hips'], [0, 0.815, 0, 0.05, 0.07, 'hips']], kit.shorts, { seg: 28, ex: 2.3, sm: 2, rough: 0.72, tint: (a, y) => 1 - 0.35 * smooth((0.89 - y) / 0.06) });
+  M.loft([[0, 0.94, 0, 0.15, 0.098, 'hips'], [0, 0.915, 0, 0.165, 0.112, 'hips'], [0, 0.88, 0, 0.158, 0.117, 'hips'], [0, 0.84, 0, 0.11, 0.1, 'hips'], [0, 0.815, 0, 0.05, 0.07, 'hips']], kit.shorts, { seg: 28, ex: 2.3, sm: 2, rough: 0.72, tint: (a, y) => 1 - 0.35 * smooth((0.89 - y) / 0.06) });
   if (!lod && look.colar && look.colar !== 'none' && !kit.gloves) colar(M, look, fitR); void skinD; return M.geo();
 }
 // Corrente: contorna o pescoço por fora da gola e deita no peito, seguindo a forma da camisa
@@ -648,20 +669,27 @@ function patchChar(s) { // aspereza por vértice, luz de contorno e tom quente n
       outgoingLight=clamp(outgoingLight,vec3(0.),vec3(6.));
       #include <opaque_fragment>`);
 }
+// uB faz o bico: junta os cantos da boca e leva os lábios para a frente
 // Expressão: o rosto é uma peça só, então quem se mexe é o lugar dos pontos. uE = boca aberta, sorriso (negativo entristece), sobrancelha (negativo é bravo, positivo é aflito) e sobrancelhas para cima.
 // Entre os lábios os pontos se afastam; a pele esticada ali vira o escuro da boca, com os dentes em cima. Parado (tudo zero) não custa conta
 function patchRosto(s) {
-  patchChar(s); s.uniforms.uE = this.userData.uE;
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uE;varying vec3 vB;float gE(float x,float k){return exp(-x*x/(k*k));}').replace('#include <begin_vertex>', `#include <begin_vertex>
-    vB=vec3(0.,9.,0.);if(uE!=vec4(0.)&&position.z>.03){float ax=abs(position.x),y=position.y-CY_,b=y-.0042*pow(min(1.15,ax/.0235),2.)+.0484,fr=smoothstep(.03,.062,position.z);
+  patchChar(s); s.uniforms.uE = this.userData.uE; s.uniforms.uB = this.userData.uB;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uE;uniform float uB;varying vec3 vB;float gE(float x,float k){return exp(-x*x/(k*k));}').replace('#include <begin_vertex>', `#include <begin_vertex>
+    vB=vec3(0.,9.,0.);if((uE!=vec4(0.)||uB>0.)&&position.z>.03){float ax=abs(position.x),y=position.y-CY_,b=y-.0042*pow(min(1.15,ax/.0235),2.)+.0484,fr=smoothstep(.03,.062,position.z);
       float larg=sqrt(max(0.,1.-ax*ax/.00058)),q=smoothstep(.0012,-.0012,b);
       float abre=fr*uE.x*(.0025*larg*smoothstep(-.0008,.002,b)*gE(b,.012)-.0185*q*mix(larg,1.-smoothstep(.045,.08,ax),smoothstep(-.008,-.03,b)));transformed.y+=abre;vB=vec3(position.x,b+abre,1.);
       float c=gE(ax-.0245,.0125)*gE(b,.0135)*fr;transformed.y+=c*uE.y*.0066;transformed.x+=sign(position.x)*c*uE.y*.0032;transformed.y+=uE.y*max(0.,uE.y)*.0022*gE(ax-.04,.016)*gE(y+.012,.014)*fr;
-      float s=gE(y-.036,.0125)*fr;transformed.y+=s*(uE.z*.0072*(gE(ax-.012,.013)-.45*gE(ax-.044,.012))+uE.w*.0056*smoothstep(.058,.03,ax));}`.replace('CY_', CY.toFixed(4)));
+      float s=gE(y-.036,.0125)*fr;transformed.y+=s*(uE.z*.0072*(gE(ax-.012,.013)-.45*gE(ax-.044,.012))+uE.w*.0056*smoothstep(.058,.03,ax));
+      if(uB>0.){float k=uB*fr,gx=gE(ax,.0145),gy=gE(b,.0125),g=k*gx*gy;transformed.x-=position.x*k*.5*gE(b,.017)*smoothstep(.05,.024,ax);transformed.z+=.021*g;transformed.y+=.0045*k*gx*(smoothstep(0.,.006,b)*gE(b-.007,.008)-smoothstep(0.,-.006,b)*gE(b+.008,.008));
+        vec3 dn=vec3(position.x/.00021,b/.000156,0.)*.021*g*.55;
+        #ifdef USE_SKINNING
+        dn=(skinMatrix*vec4(dn,0.)).xyz;
+        #endif
+        vNormal=normalize(vNormal+normalMatrix*dn);}}`.replace('CY_', CY.toFixed(4)));
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uE;varying vec3 vB;').replace('#include <opaque_fragment>', `if(uE.x>.02&&vB.z>.99&&vR>=1.&&vR<2.){float l=sqrt(max(0.,1.-vB.x*vB.x/.00054)),c=uE.x*.0024*l+.0002,h=uE.x*.0205*l+.0002,t=(c-vB.y)/h,e=smoothstep(0.,.0007,c-vB.y)*smoothstep(0.,.0007,h-c+vB.y);if(l>0.){float d=smoothstep(.02,.08,t)*smoothstep(.36,.3,t)*smoothstep(.0185,.016,abs(vB.x)),g=smoothstep(.62,.8,t);outgoingLight=mix(outgoingLight,mix(mix(vec3(.03,.005,.005),vec3(.2,.04,.04),g),vec3(.6,.58,.54)*(ambientLightColor+.35),d),e);}}
       #include <opaque_fragment>`);
 }
 export function charMats(shirtMap) {
   const body = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.6 }), shirt = new THREE.MeshStandardMaterial({ map: shirtMap, vertexColors: true, envMapIntensity: 0.5, bumpMap: clothBump(), bumpScale: 2.2 }), head = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.6, side: THREE.DoubleSide });
-  for (const m of [body, shirt]) m.onBeforeCompile = patchChar; head.userData.uE = { value: new THREE.Vector4() }; head.onBeforeCompile = patchRosto; return { body, shirt, head };
+  for (const m of [body, shirt]) m.onBeforeCompile = patchChar; head.userData.uE = { value: new THREE.Vector4() }; head.userData.uB = { value: 0 }; head.onBeforeCompile = patchRosto; return { body, shirt, head };
 }

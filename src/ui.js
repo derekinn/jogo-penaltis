@@ -231,7 +231,7 @@ export class UI {
     if (cat === 'meia' || cat === 'marca') pic = `<img class="pic f" alt="" data-meia="${cat}:${i.id}" src="${this.meiaPic(cat, i.id)}">`;
     if (cat === 'trail') pic = `<i class="pic" style="background:${i.c ? i.c[0] === 'rainbow' ? 'linear-gradient(90deg,#e23b2e,#ffd21f,#12934f,#1c86d1,#7a2bbd)' : `linear-gradient(90deg,${i.c[1]},${i.c[0]})` : '#dfe5e0'};height:22px"></i>`;
     if (cat === 'grass') pic = `<i class="pic" style="background:${{ listrado: 'repeating-linear-gradient(#4b8f2e 0 12px,#3a7a26 12px 24px)', xadrez: 'repeating-conic-gradient(#4c9130 0 25%,#3a7826 0 50%) 0 0/24px 24px', diagonal: 'repeating-linear-gradient(45deg,#50932f 0 10px,#3b7a28 10px 20px)', circulos: 'repeating-radial-gradient(#4a9034 0 9px,#387829 9px 18px)', terrao: 'radial-gradient(circle at 35% 40%,#a9774a 35%,#6d8a3c 75%)', azul: 'repeating-linear-gradient(#2a6fc4 0 12px,#1f5caa 12px 24px)' }[i.id]}"></i>`;
-    return `<button data-act="pick" data-c="${cat}" data-v="${i.id}" aria-pressed="${on}" class="${tr ? 'try' : ''}${pic ? '' : ' np'}">${pic}<span>${i.name}</span>${has ? '' : i.premio ? `<small>${i.p ? store.anda(i).map((v) => fmt(v)).join('/') : 'Prêmio'}</small>` : `<small><i class="coin"></i>${fmt(i.price)}</small>`}</button>`;
+    return `<button data-act="pick" data-c="${cat}" data-v="${i.id}" aria-pressed="${on}" class="${tr ? 'try' : ''}${pic ? '' : ' np'}">${pic}<span>${i.name}${i.de ? `<i class="de">${i.de}</i>` : ''}</span>${has ? '' : i.premio ? `<small>${i.p ? store.anda(i).map((v) => fmt(v)).join('/') : 'Prêmio'}</small>` : `<small><i class="coin"></i>${fmt(i.price)}</small>`}</button>`;
   }
   // peças que não se compram: o que falta para cada uma. Tocar abre o Vestiário com a peça vestida
   pecas() {
