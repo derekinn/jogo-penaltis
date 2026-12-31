@@ -257,6 +257,11 @@ export class World {
     g.attributes.position.array.set(sag.rest); this.shakeG = 0;
   }
   paraRede() { const N = this.net; N.off.fill(0); N.vel.fill(0); N.live = 0.1; }   // rede em repouso: o replay volta no tempo
+  // a pancada espalha uma onda pela rede em volta de onde a bola bateu
+  golpeRede(p, hit) {
+    const { rest, vel, nor, pin } = this.net, f = Math.min(hit, 28) * 0.42; this.net.live = 2.5;
+    for (let i = 0; i < pin.length; i++) { if (!pin[i]) continue; const k = i * 3, l2 = (p.x - rest[k]) ** 2 + (p.y - rest[k + 1]) ** 2 + (p.z - rest[k + 2]) ** 2, w = f * Math.exp(-l2 * 1.1); if (w > 0.05) { vel[k] += nor[k] * w; vel[k + 1] += nor[k + 1] * w; vel[k + 2] += nor[k + 2] * w; } }
+  }
   updateNet(dt, ball, scored) {
     const N = this.net, { rest, off, vel, nor, pin, nb } = N, cnt = pin.length;
     const near = ball && ball.z < 0.1 && ball.z > -3.4 && Math.abs(ball.x) < PX + 0.9 && ball.y < BY + 0.8;

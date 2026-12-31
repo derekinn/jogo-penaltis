@@ -11,7 +11,6 @@ export const telaEventos = {
   tpDiz() { const x = eventos.agora(); if (!x) { const p = eventos.proximo(); return `${p.e.nome} começa em ${data(p.de)}`; } const n = eventos.meu(x).s.filter(Boolean).length; return n === 3 ? `Completo. ${resta(x)}` : `${resta(x)}. ${n} de 3 fases`; },
   // faixa colorida no alto da tela Jogar, só enquanto dura
   tpFaixa() { const x = eventos.agora(); return x ? `<button class="tpf" data-act="open" data-v="evento" style="--a:${x.e.cores[0]};--b:${x.e.cores[1]};--c:${x.e.cores[2]}"><span><b>${x.e.nome}</b><small>${this.tpDiz()}</small></span><i>Ver</i></button>` : ''; },
-  tpMenu() { const x = eventos.agora(), e = $('#jogar small'); if (e) e.textContent = x && eventos.meu(x).s.some((n) => !n) ? `Evento: ${x.e.nome}. ${resta(x)}` : 'Pênaltis, faltas, carreira, copa e mais'; },
   tpRival() { return rivalDe(store.s.equip.clube); },
   tpPeca(x) { const [c, id] = x.e.peca, i = store.item(c, id), tem = store.has(c, id); return `<div class="teams"><button data-act="verPeca" data-v="${c}:${id}"><i class="av" style="background:linear-gradient(120deg,${x.e.cores[0]} 50%,${x.e.cores[2]} 50%)"></i><span>${CAT[c]} ${i.name}<small>${tem ? 'Já é sua. Toque para usar.' : `Complete as três fases até ${data(x.ate)}. Só sai neste evento.`}</small></span></button></div>`; },
   eventoScreen() {

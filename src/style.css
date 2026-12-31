@@ -350,12 +350,14 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 .medindo #panel{visibility:hidden}.medindo #modal{background:none;place-items:start center;align-items:start;padding-top:calc(var(--st,0px) + 120px)}.medindo #modal .box{padding:12px 16px}.medindo #modal h2{font-size:20px;margin:0}.medindo #modal p{margin:4px 0;font-size:14px}
 /* botão Jogar e a tela com os modos */
 #jogar{pointer-events:auto;flex:none;display:flex;align-items:center;gap:16px;width:min(100%,370px);min-height:clamp(66px,11.5vh,96px);padding:8px 22px 10px 20px;background:var(--can);color:var(--ink);border-radius:4px;text-align:left;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);transition:transform .15s,filter .15s}#jogar:hover{transform:translateX(5px);filter:brightness(1.06)}#jogar:active{transform:scale(.98)}#jogar:focus-visible{outline:0;box-shadow:inset 0 0 0 4px #fff}
-#jogar svg{width:clamp(34px,5.4vh,46px);flex:none}#jogar span{display:grid;min-width:0}#jogar b{font-size:clamp(38px,6.4vh,56px);font-weight:900;font-stretch:66%;line-height:.92}#jogar small{font-size:15px;font-weight:650;line-height:1.2}
+#jogar svg{width:clamp(34px,5.4vh,46px);flex:none}#jogar span{display:grid;min-width:0}#jogar b{font-size:clamp(38px,6.4vh,56px);font-weight:900;font-stretch:66%;line-height:.92}#jogar small{font-size:15px;font-weight:650;line-height:1.2;margin-top:.45em}
 .modos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.modos.um{grid-template-columns:1fr}
 .modo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:center;text-align:left;background:#fff;border-radius:4px;padding:9px 11px 10px 9px;min-height:70px;transition:transform .15s,box-shadow .15s}.modo:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 2px var(--cob)}
 .modo i{width:44px;height:44px;border-radius:4px;background:var(--cob);color:#fff;display:grid;place-items:center;font-style:normal}.modo i svg{width:30px}.modo span{display:grid;gap:1px;min-width:0}.modo b{font-size:20.5px;font-weight:800;font-stretch:74%;line-height:1.05}.modo small{font-size:14.5px;font-weight:550;line-height:1.2;color:var(--mut)}
 .modo em{font-style:normal;font-size:14px;font-weight:700;background:var(--bad);color:#fff;border-radius:10px;padding:1px 7px;margin-left:7px;vertical-align:middle}
-@media(max-width:480px){.modos:not(.um) .modo{grid-template-columns:1fr;gap:7px;align-content:start}.modos:not(.um) .modo i{width:38px;height:38px}.modos:not(.um) .modo i svg{width:26px}}
+@media(max-width:480px){.modos:not(.um)>.modo:not(.at){grid-template-columns:1fr;gap:7px;align-content:start}.modos:not(.um)>.modo:not(.at) i{width:38px;height:38px}.modos:not(.um)>.modo:not(.at) i svg{width:26px}}
+.modos .todo{grid-column:1/-1;display:grid}
+.modo.at{min-height:50px;padding:6px 9px 6px 7px;gap:9px}.modo.at i{width:34px;height:34px}.modo.at i svg{width:23px}.modo.at b{font-size:17px;font-weight:750}.modo.at small{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-aspect-ratio:21/20){#jogar{width:100%}}
 @media(max-height:480px) and (min-aspect-ratio:21/20){#jogar{width:min(100%,300px);min-height:62px;padding:5px 20px 7px 16px}#jogar b{font-size:36px}#jogar small{font-size:14px;font-stretch:70%;white-space:nowrap}}
 /* prêmios da sequência */

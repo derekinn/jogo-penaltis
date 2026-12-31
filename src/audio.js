@@ -74,10 +74,25 @@ export const sfx = {
   // batida do coração no lance que decide. O grave puro some no alto-falante do celular: quem se ouve ali é a parte de 150 a 330 Hz
   coracao(f = 1) { if (!ok()) return; const t = C.currentTime + 0.01; for (const [d, v] of [[0, 1], [0.23, 0.72]]) { osc('sine', 74, t + d, 0.22, 0.5 * v * f, bus.sfx, 42, 0.006); osc('triangle', 168, t + d, 0.13, 0.3 * v * f, bus.sfx, 88, 0.005); osc('sine', 330, t + d, 0.05, 0.1 * v * f, bus.sfx, 150, 0.003); hiss(t + d, 0.05, 0.1 * v * f, 'lowpass', 420, 0.7, bus.sfx); } },
   step() { if (ok()) hiss(C.currentTime, 0.06, 0.12, 'lowpass', 500, 0.6, bus.sfx); },
-  kick(p = 0.6, soft) { if (!ok()) return; const t = C.currentTime; osc('sine', 165 + p * 60, t, 0.13 + p * 0.05, 0.75 * (soft ? 0.5 : 0.65 + p * 0.5), bus.sfx, 48, 0.002); hiss(t, 0.05, 0.5 * (0.4 + p), 'bandpass', 1700 + p * 900, 0.8, bus.sfx); osc('triangle', 420, t, 0.045, 0.25 * p, bus.sfx, 120, 0.001); if (p > 0.6) hiss(t + 0.03, 0.5, 0.05 * p, 'bandpass', 900, 0.7, bus.sfx, 350, 0.1); },
+  // Batida: o estalo do couro, o corpo entre 200 e 450 Hz (é o que o alto-falante do celular toca), o grave, o eco curto do estádio e o vento da bola forte. Cada uma sai um pouco diferente
+  kick(p = 0.6, soft) {
+    if (!ok()) return; const t = C.currentTime, z = rand(0.94, 1.06), k = soft ? 0.42 : 0.6 + p * 0.5;
+    hiss(t, 0.016, 0.75 * k, 'highpass', 2600 * z, 0.7, bus.sfx, null, 0.001); hiss(t, 0.045, 0.6 * k, 'bandpass', (1300 + p * 900) * z, 0.9, bus.sfx, 700, 0.001);
+    osc('triangle', (430 + p * 70) * z, t, 0.075, 0.5 * k, bus.sfx, 170, 0.001); osc('sine', (178 + p * 55) * z, t, 0.13 + p * 0.06, 0.72 * k, bus.sfx, 50, 0.002); if (soft) return;
+    for (const [d, v] of [[0.105, 0.13], [0.21, 0.06]]) { hiss(t + d, 0.09, v * k, 'bandpass', 850 * z, 0.8, bus.sfx, 450, 0.006); osc('triangle', 300 * z, t + d, 0.08, v * 0.8 * k, bus.sfx, 140, 0.005); }
+    if (p > 0.55) hiss(t + 0.03, 0.42, 0.14 * p, 'bandpass', 1500, 0.8, bus.sfx, 380, 0.07);
+  },
+  // a torcida prende o ar enquanto a bola viaja: sobe até a hora em que ela chega
+  sobe(T) { if (!ok()) return; const t = C.currentTime + 0.02; hiss(t, 0.28, 0.2, 'bandpass', 620, 0.7, bus.crowd, 1250, T); choir(t, 0.25, [440, 860, 2500], 165, 250, 10, 0.34, T); },
   bounce(h) { if (ok()) { const k = clamp(h / 8); osc('sine', 130, C.currentTime, 0.09, 0.3 * k, bus.sfx, 60); hiss(C.currentTime, 0.05, 0.14 * k, 'lowpass', 700, 0.7, bus.sfx); } },
-  post(h) { if (!ok()) return; const t = C.currentTime, k = clamp(h / 18, 0.25, 1); for (const [f, a, d] of [[412, 0.4, 0.9], [1105, 0.28, 0.6], [1987, 0.2, 0.42], [3140, 0.12, 0.25], [4420, 0.07, 0.16]]) osc('sine', f, t, d, a * k, bus.sfx, null, 0.001); hiss(t, 0.03, 0.5 * k, 'highpass', 2500, 0.7, bus.sfx); },
-  net(h) { if (!ok()) return; const t = C.currentTime, k = clamp(h / 20, 0.2, 1); hiss(t, 0.32, 0.42 * k, 'bandpass', 3800, 0.6, bus.sfx, 1300, 0.012); hiss(t + 0.05, 0.3, 0.2 * k, 'highpass', 5200, 0.5, bus.sfx, null, 0.03); osc('sine', 90, t, 0.12, 0.25 * k, bus.sfx, 50); },
+  post(h) { if (!ok()) return; const t = C.currentTime, k = clamp(h / 18, 0.25, 1); osc('triangle', 208, t, 0.16, 0.42 * k, bus.sfx, 150, 0.001); osc('sine', 415.5, t, 1.1, 0.26 * k, bus.sfx, null, 0.001); hiss(t + 0.11, 0.12, 0.09 * k, 'bandpass', 1100, 1.2, bus.sfx, null, 0.01); for (const [f, a, d] of [[412, 0.4, 0.9], [1105, 0.28, 0.6], [1987, 0.2, 0.42], [3140, 0.12, 0.25], [4420, 0.07, 0.16]]) osc('sine', f, t, d, a * k, bus.sfx, null, 0.001); hiss(t, 0.03, 0.5 * k, 'highpass', 2500, 0.7, bus.sfx); },
+  // rede: a pancada na malha, o chiado dela esticando e os fios balançando depois
+  net(h) {
+    if (!ok()) return; const t = C.currentTime, k = clamp(h / 20, 0.2, 1);
+    hiss(t, 0.06, 0.55 * k, 'lowpass', 1100, 0.8, bus.sfx, 400, 0.002); osc('sine', 125, t, 0.14, 0.4 * k, bus.sfx, 52, 0.002); osc('triangle', 260, t, 0.06, 0.18 * k, bus.sfx, 130, 0.002);
+    hiss(t + 0.008, 0.4, 0.78 * k, 'bandpass', 4300, 0.7, bus.sfx, 1500, 0.02); hiss(t + 0.03, 0.28, 0.32 * k, 'highpass', 5600, 0.5, bus.sfx, null, 0.03);
+    for (let i = 0; i < 7; i++) hiss(t + 0.14 + i * 0.055 + rand(0, 0.03), 0.04, 0.13 * k * (1 - i / 8), 'bandpass', rand(2400, 5200), 1.4, bus.sfx, null, 0.006);
+  },
   save(h) { if (!ok()) return; const t = C.currentTime, k = clamp(h / 22, 0.3, 1); hiss(t, 0.08, 0.75 * k, 'lowpass', 1500, 0.8, bus.sfx); osc('sine', 200, t, 0.1, 0.55 * k, bus.sfx, 70, 0.002); },
   body(h) { if (ok()) { const t = C.currentTime; osc('sine', 120, t, 0.12, 0.6, bus.sfx, 50); hiss(t, 0.07, 0.4, 'lowpass', 900, 0.7, bus.sfx); } },
   cheer(k = 1, d = 0) { if (!ok()) return; const t = C.currentTime + d; hiss(t, 3.6 * k + 0.6, 0.5 * k, 'bandpass', 900, 0.55, bus.crowd, 700, 0.22); hiss(t, 2.4 * k, 0.24 * k, 'bandpass', 2300, 0.8, bus.crowd, 1700, 0.18); choir(t + 0.02, 1.9 * k + 0.3, [470, 860, 2550], 205, 235, 16, 0.75 * k); if (k > 0.9) for (let i = 0; i < 5; i++) osc('square', rand(380, 520), t + rand(0.5, 2.6), rand(0.3, 0.8), 0.018, bus.crowd); },

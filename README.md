@@ -33,7 +33,7 @@ Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mj
 
 ## Menu, tela Jogar e tutorial
 
-O menu tem o botão Jogar, que abre a tela com todos os modos (`src/jogar-tela.js`): jogo rápido, campeonatos, desafios, amigos e tutorial. Cada modo mostra ali o recorde ou o que está em andamento.
+O menu tem o botão Jogar, que abre a tela com todos os modos (`src/jogar-tela.js`). Quatro ficam em destaque: Pênaltis, Faltas, Goleiro e Modo carreira, com o recorde ou o que está em andamento. O resto são atalhos curtos em "Mais modos", que só ganham uma segunda linha quando há algo da pessoa para mostrar. Copa ou liga em andamento sobe para o destaque. O evento aparece uma vez só, na faixa. Antes eram dezesseis cartões iguais: modo novo entra em "Mais modos", não no destaque.
 
 O tutorial (`src/tutorial.js`) tem seis aulas em `AULAS`: chutar, defender, falta com curva, goleiro, travessão e cabeceio. Cada uma é uma sessão comum do jogo com `aula` preenchido, e `after()` devolve a vez para `aulaPassa` em vez de fechar o placar. Três erros oferecem seguir em frente. A pergunta "Primeira vez no jogo?" só aparece para quem não tem progresso e abriu o jogo sem link de desafio. O tutorial pode ser refeito em Jogar e em Ajustes, mas as moedas saem uma vez só. Com `#debug` a pergunta não aparece; com `#debug&novo`, sim.
 
@@ -324,6 +324,18 @@ O narrador fala as mesmas frases da narração em texto, com a voz Felipe Leão,
 ## Embaixadinhas
 
 Tocar no jogador do menu abre o jogo de embaixadinhas: um toque na tela é um toque do pé na bola. O tempo da bola e a folga do toque estão em `src/emba.js` (a folga e o tempo da bola diminuem, a altura varia mais, toque torto sai baixo e o aro some até o toque 25), as telas em `src/emba-tela.js`. O recorde fica em `store.s.emba`. `node test/embaixada.mjs jogo|pausa|telas [390x780]` testa, junto com os ajustes abertos na pausa; `node test/embaixada-taxa.mjs 200` simula jogadores e mostra a dificuldade.
+
+## O peso do chute
+
+`src/impacto.js` cuida do instante do chute. Nada ali muda trajetória, goleiro ou dificuldade, só o jeito de mostrar.
+
+- **Contato:** o jogo para por 2 a 7 centésimos, conforme a força. A bola achata no pé e estica no voo (`impBola`), sai grama e poeira rente ao chão, e a torcida prende o ar até a bola chegar (`sfx.sobe`). No lance que decide ela fica muda.
+- **Voo:** a câmera corre atrás da bola e o batedor sai da frente do gol.
+- **Rede:** o gol vale na linha, mas a câmera lenta, o cartaz, a vibração e o tranco esperam a bola tocar na rede (`impGol`, `naRede`, `impRede`). Se ela não chegar em 0,32 s, saem do mesmo jeito. A malha recebe uma onda em volta da pancada (`golpeRede` em `src/world.js`).
+- **Sons:** batida, rede e trave têm corpo entre 200 e 500 Hz, que é o que o alto-falante do celular toca.
+- Na disputa ao vivo o tempo não para, porque os dois aparelhos andam juntos. Com movimento reduzido no aparelho, a câmera só acompanha.
+
+Até 31/12/2026 a física dava "bateu na rede" na própria linha do gol, e o som saía antes da hora. `node test/impacto.mjs` cobre isso, o ritmo e a bola.
 
 ## Replay com câmera de TV
 

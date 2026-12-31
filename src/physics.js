@@ -111,7 +111,8 @@ function net(b, dt, W) {
     if (bd + R > 0) { netPlane(b, 0, NB.y, NB.z, bd + R, dt); hit = sp; }
     if (sd + R > 0 && p.z < -0.15) { netPlane(b, sg, 0, 0, sd + R, dt); hit = sp; }
     if (td + R > 0 && p.z < -0.2) { netPlane(b, 0, 1, 0, td + R, dt); hit = sp; }
-  } else if (sd < R && bd < R && td < R) {    // bateu na rede pelo lado de fora
+  } else if (p.z > -R && sd < 0 && td < 0) return;   // cruzando a linha por dentro da boca do gol: ainda não há rede ali
+  else if (sd < R && bd < R && td < R) {    // bateu na rede pelo lado de fora
     const m = Math.max(sd, bd, td); hit = len(v);
     if (m === sd) netPlane(b, -sg, 0, 0, R - sd, dt);
     else if (m === td) netPlane(b, 0, -1, 0, R - td, dt);
