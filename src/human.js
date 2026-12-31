@@ -59,10 +59,12 @@ export class Human {
     this.list.forEach((b, i) => { b.position.copy(saved[i][0]); b.quaternion.copy(saved[i][1]); });
   }
   dispose() { vivos.delete(this); for (const g of this.leves || []) g.dispose(); this.group.removeFromParent(); this.skeleton.dispose(); this.blob.material.dispose(); for (const m of this.meshes) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } }
+  // rosto: [boca aberta, sorriso, sobrancelha brava (-) ou aflita (+), sobrancelhas para cima]
+  cara(c, w = 1) { const u = this.meshes[2].material.userData.uE.value; c ||= ZERO; u.set(lerp(u.x, c[0], w), lerp(u.y, c[1], w), lerp(u.z, c[2], w), lerp(u.w, c[3], w)); }
   // Aplica pose: { osso: [x,y,z] }, hy = altura do quadril; w mistura com a pose atual
   set(p, w = 1) {
-    this.olhos = 0; if (this.copo) this.copo.visible = false; const pu = p.punho || 0;   // punho: quanto as mãos estão fechadas
-    for (const b of this.list) { const r = p[b.name] || ZERO, d = pu && DEDO[b.name]; if (d) E.set(d[0] * pu, 0, d[1] * pu); else E.set(r[0], r[1], r[2], 'YXZ'); Q.setFromEuler(E); w >= 1 ? b.quaternion.copy(Q) : b.quaternion.slerp(Q, w); }
+    this.olhos = p.olhos || 0; this.cara(p.cara, w); if (this.copo) this.copo.visible = false; const luva = this.veste.kit.gloves, pu = p.punho ?? (luva ? 0.17 : 0);   // punho: quanto as mãos estão fechadas
+    for (const b of this.list) { const r = p[b.name] || ZERO, d = pu && DEDO[b.name]; if (d && luva) b.name.startsWith('thumb') ? E.set(0.85 * pu, 0, Math.sign(d[1]) * -0.3 * pu) : E.set(Math.abs(d[1]) * 0.92 * pu, 0, 0); /* na luva os dedos dobram para a palma, que olha para trás */ else if (d) E.set(d[0] * pu, 0, d[1] * pu); else E.set(r[0], r[1], r[2], 'YXZ'); Q.setFromEuler(E); w >= 1 ? b.quaternion.copy(Q) : b.quaternion.slerp(Q, w); if (d && luva && b.name.includes('tip')) { const a = 2 * Math.asin(clamp(b.quaternion.x, -1, 1)), r = this.rest[BI[b.name]]; b.position.set(r.x, r.y - 0.017 * (1 - Math.cos(a)), r.z + 0.017 * Math.sin(a)); } /* o dedo da luva é mais comprido: dobra mais embaixo que o da mão */ }
     const h = this.bones.hips.position, y = p.hy ?? 0.95, x = p.hx || 0, z = p.hz || 0;
     if (w >= 1) h.set(x, y, z); else { h.x = lerp(h.x, x, w); h.y = lerp(h.y, y, w); h.z = lerp(h.z, z, w); }
     for (const s of ['L', 'R']) { T.set(0, -1, 0).applyQuaternion(this.bones['arm' + s].quaternion); this.ombro(s, T.y); this.bones['fore' + s].position.y = -0.285; this.bones['hand' + s].position.y = -0.255; this.bones['shin' + s].position.y = -0.43; this.bones['foot' + s].position.y = -0.415; }
@@ -104,7 +106,7 @@ export class Human {
   }
 }
 const DEDO = Object.fromEntries(['L', 'R'].flatMap((s) => { const g = s === 'L' ? -1 : 1; return [...['ind', 'mid', 'grip'].map((n, i) => [n + s, [0, g * (1.3 + i * 0.08)]]), ...['itip', 'mtip', 'tip'].map((n) => [n + s, [0, g * 1.5]]), ['thumb' + s, [-0.1, g * 0.55]]]; }));
-const ZERO = [0, 0, 0], E = new THREE.Euler(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), T = new THREE.Vector3(), PO = new THREE.Vector3(), DU = new THREE.Vector3(), DL = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), MX = new THREE.Matrix4();
+const ZERO = [0, 0, 0, 0], E = new THREE.Euler(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), T = new THREE.Vector3(), PO = new THREE.Vector3(), DU = new THREE.Vector3(), DL = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), MX = new THREE.Matrix4();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const mixPose = (a, b, t) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[k] ?? (typeof b[k] === 'number' ? (k === 'hy' ? 0.95 : 0) : ZERO), y = b[k] ?? (typeof a[k] === 'number' ? (k === 'hy' ? 0.95 : 0) : ZERO); o[k] = typeof x === 'number' ? lerp(x, y, t) : x.map((v, i) => lerp(v, y[i], t)); } return o; };
@@ -124,7 +126,7 @@ const peso = (p, t, ph = 0, f = 1) => { const w = (Math.sin(t * 0.62 + ph) + 0.3
 export const idlePose = (t, ph = 0) => { const b = Math.sin(t * 1.9 + ph); return { hy: 0.948 + b * 0.003, spine: [0.03 + b * 0.012, 0, 0], chest: [0.02 + b * 0.015, 0, 0], head: [-0.03, Math.sin(t * 0.5 + ph) * 0.12, 0], armL: [0.05, 0, 0.16 + b * 0.02], armR: [0.05, 0, -0.16 - b * 0.02], foreL: [-0.28, 0, 0], foreR: [-0.28, 0, 0], thighL: [-0.05, 0, 0.09], thighR: [-0.05, 0, -0.09], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }; };
 const hipsPose = (t) => ({ ...idlePose(t), armL: [0.35, 0, 0.72], armR: [0.35, 0, -0.72], foreL: [-1.0, 0, -1.25], foreR: [-1.0, 0, 1.25], thighR: [-0.12, 0, -0.16], thighL: [0.02, 0, 0.12] });
 const runPose = (p, k = 1) => { const s = Math.sin(p), c = Math.cos(p), th = (v) => -0.35 * k - v * 0.75 * k, sh = (v) => 0.45 * k + clamp(v) * 1.15 * k; return { punho: 0.72 * k, hy: 0.945 - Math.abs(c) * 0.042, hips: [0, -s * 0.13 * k, c * 0.035 * k], spine: [0.16 * k, s * 0.19 * k, -c * 0.03 * k], chest: [0.08, s * 0.2 * k, 0], head: [-0.05 - 0.09 * k, -s * 0.24 * k, 0], footL: [(0.28 * clamp(-s) - 0.3 * clamp(s)) * k, 0, 0], footR: [(0.28 * clamp(s) - 0.3 * clamp(-s)) * k, 0, 0], thighL: [th(s), 0, 0.04], thighR: [th(-s), 0, -0.04], shinL: [sh(-Math.cos(p + 0.5)), 0, 0], shinR: [sh(Math.cos(p + 0.5)), 0, 0], armL: [s * 0.9 * k, 0, 0.2 + 0.07 * s], armR: [-s * 0.9 * k, 0, -0.2 + 0.07 * s], foreL: [-1.3 + 0.34 * s * k, 0, 0], foreR: [-1.3 - 0.34 * s * k, 0, 0] }; };
-const swap = (p) => { const o = {}; for (const k in p) { const v = p[k]; if (typeof v === 'number') { o[k] = k === 'hx' ? -v : v; continue; } const n = k.endsWith('L') ? k.slice(0, -1) + 'R' : k.endsWith('R') ? k.slice(0, -1) + 'L' : k; o[n] = [v[0], -v[1], -v[2]]; } return o; };
+const swap = (p) => { const o = {}; for (const k in p) { const v = p[k]; if (typeof v === 'number' || k === 'cara') { o[k] = k === 'hx' ? -v : v; continue; } const n = k.endsWith('L') ? k.slice(0, -1) + 'R' : k.endsWith('R') ? k.slice(0, -1) + 'L' : k; o[n] = [v[0], -v[1], -v[2]]; } return o; };
 
 // Chaves do chute (perna direita chutando), tempo relativo ao contato
 const KICK = (pw) => [
@@ -247,10 +249,17 @@ export const MOODS = {
   samba: (t) => { const a = Math.sin(t * 12), b = Math.cos(t * 12); return { p: { hy: 0.93 + Math.abs(a) * 0.02, hips: [0, a * 0.35, b * 0.1], spine: [0.05, -a * 0.3, -b * 0.08], head: [-0.05, a * 0.12, 0], ...arms([-0.35 + a * 0.3, 0, 0.75], [-0.35 - a * 0.3, 0, -0.75], [-1.35, 0, 0], [-1.35, 0, 0]), thighL: [-0.25 - a * 0.3, 0, 0.12], shinL: [0.5 + a * 0.35, 0, 0], thighR: [-0.25 + a * 0.3, 0, -0.12], shinR: [0.5 - a * 0.35, 0, 0] }, turn: 0 }; },
   mortal: (t) => { const k = clamp((t - 0.35) / 0.75), tuck = Math.sin(k * Math.PI), pre = smooth(t / 0.3) * (1 - smooth((t - 0.3) / 0.1)); return { p: { hy: 0.95 - pre * 0.25 , spine: [0.1 + tuck * 0.5 + pre * 0.3, 0, 0], ...arms([-2.6 * (1 - tuck) * (t > 0.3 ? 1 : 0) + pre * 0.9 - tuck, 0, 0.4], [-2.6 * (1 - tuck) * (t > 0.3 ? 1 : 0) + pre * 0.9 - tuck, 0, -0.4], [-0.5, 0, 0], [-0.5, 0, 0]), thighL: [-1.9 * tuck - pre * 0.9, 0, 0.1], thighR: [-1.9 * tuck - pre * 0.9, 0, -0.1], shinL: [1.9 * tuck + pre * 1.4, 0, 0], shinR: [1.9 * tuck + pre * 1.4, 0, 0] }, y: Math.sin(k * Math.PI) * 1.15, flip: -k * Math.PI * 2 * (k < 1 ? 1 : 0), turn: 0 }; },
   // goleiro frio: ajeita as luvas e nem comemora. Goleiro provocador: balança o dedo, "aqui não"
-  calmo: (t) => { const a = Math.sin(t * 5) * 0.1; return { p: { ...idlePose(t), head: [0.12, 0, 0], ...arms([-0.75, 0, -0.1 + a], [-0.75, 0, 0.1 + a], [-1.45, 0, -0.55], [-1.45, 0, 0.55]) } }; },
-  provoca: (t) => ({ p: { hy: 0.945, spine: [-0.04, 0, 0], chest: [-0.1, 0, 0], head: [-0.12, Math.sin(t * 5) * 0.16, 0], ...arms([0.15, 0, 0.35], [-1.35, 0, -0.3 + Math.sin(t * 9) * 0.22], [-1.1, 0, -0.5], [-1.25, 0, 0]), thighL: [-0.05, 0, 0.18], thighR: [-0.05, 0, -0.18], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] } }),
-  triste: (t) => ({ p: { hy: 0.94, spine: [0.22, 0, 0], chest: [0.16, 0, 0], head: [0.45, Math.sin(t * 2) * 0.12, 0], ...arms([-2.3, 0, 0.75], [-2.3, 0, -0.75], [-2.05, 0, -0.5], [-2.05, 0, 0.5]), thighL: [-0.05, 0, 0.1], thighR: [-0.05, 0, -0.1], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }, f: Math.min(t, 1) * 0.3 }),
-  vibra: (t) => ({ p: { punho: 1, hy: 0.92, spine: [0.15, 0, 0], head: [-0.2, 0, 0], ...arms([-1.1 + Math.sin(t * 11) * 0.35, 0, 0.35], [-1.1 + Math.sin(t * 11) * 0.35, 0, -0.35], [-1.7, 0, 0], [-1.7, 0, 0]), thighL: [-0.3, 0, 0.22], thighR: [-0.3, 0, -0.22], shinL: [0.5, 0, 0], shinR: [0.5, 0, 0] } }),
+  calmo: (t) => { const a = Math.sin(t * 5) * 0.1; return { p: { ...idlePose(t), cara: [0, 0.75, -0.15, 0.2], punho: 0.3, head: [0.12, 0, 0], ...arms([-0.75, 0, -0.1 + a], [-0.75, 0, 0.1 + a], [-1.45, 0, -0.55], [-1.45, 0, 0.55]) } }; },
+  provoca: (t) => ({ p: { cara: [0.1, 0.9, -0.5, 0.3], hy: 0.945, spine: [-0.04, 0, 0], chest: [-0.1, 0, 0], head: [-0.12, Math.sin(t * 5) * 0.16, 0], ...arms([0.15, 0, 0.35], [-1.35, 0, -0.3 + Math.sin(t * 9) * 0.22], [-1.1, 0, -0.5], [-1.25, 0, 0]), thighL: [-0.05, 0, 0.18], thighR: [-0.05, 0, -0.18], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] } }),
+  triste: (t) => ({ p: { cara: [0.22, -0.9, 1, 0.2], olhos: 0.45 + 0.3 * smooth(Math.sin(t * 1.3)), hy: 0.94, spine: [0.22, 0, 0], chest: [0.16, 0, 0], head: [0.45, Math.sin(t * 2) * 0.12, 0], ...arms([-2.3, 0, 0.75], [-2.3, 0, -0.75], [-2.05, 0, -0.5], [-2.05, 0, 0.5]), thighL: [-0.05, 0, 0.1], thighR: [-0.05, 0, -0.1], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] }, f: Math.min(t, 1) * 0.3 }),
+  // defesa: soca o ar com os dois braços e solta o grito
+  vibra: (t) => { const q = t * 7.5, a = Math.sin(q), b = Math.max(0, a); return { p: { punho: 1, cara: [0.75 + 0.25 * b, 0.35, -0.9, 0.1], olhos: 0.3 * b, hy: 0.9 + 0.035 * b, spine: [0.16 - 0.12 * b, 0, 0], chest: [0.04 - 0.1 * b, 0, 0], head: [-0.2 - 0.12 * b, 0, 0], ...arms([-1.05 + a * 0.4, 0, 0.42], [-1.05 + a * 0.4, 0, -0.42], [-1.75 + 0.2 * a, 0, 0], [-1.75 + 0.2 * a, 0, 0]), thighL: [-0.32, 0, 0.24], thighR: [-0.32, 0, -0.24], shinL: [0.55 - 0.12 * b, 0, 0], shinR: [0.55 - 0.12 * b, 0, 0] } }; },
+  // defesa grande: abre os braços, enche o peito e ruge para a torcida
+  ruge: (t) => { const k = smooth((t - 0.55) / 0.35), v = Math.sin(t * 23) * 0.02 * k; return { p: { punho: 1, cara: [lerp(0.3, 1, k), 0.15, -1, 0], olhos: 0.45 * k, hy: 0.915, spine: [0.12 - 0.26 * k, v, 0], chest: [0.06 - 0.2 * k, v, 0], head: [-0.05 - 0.3 * k + v, v, 0], ...arms([-0.9 + 0.75 * k, 0, lerp(0.2, 0.95, k) + v], [-0.9 + 0.75 * k, 0, -lerp(0.2, 0.95, k) - v], [-1.5 + 0.35 * k, 0, 0], [-1.5 + 0.35 * k, 0, 0]), thighL: [-0.26, 0, 0.28], thighR: [-0.26, 0, -0.28], shinL: [0.42, 0, 0], shinR: [0.42, 0, 0] } }; },
+  // gol sofrido: cai de joelhos e bate no chão; reclama com a defesa; mãos na cintura, balançando a cabeça
+  chao: (t) => { const k = smooth((t - 0.25) / 0.6), q = Math.max(0, t - 0.95) / 0.75, b = q > 0 && q < 2 ? Math.sin((q % 1) * Math.PI) ** 2 : 0; return { p: { punho: 0.9, cara: [0.25 + 0.4 * b, -0.8, 0.5 - 1.2 * b, 0], olhos: 0.5 + 0.4 * b, hy: lerp(0.93, 0.44, k), spine: [0.5 * k - 0.1 * b, 0, 0], chest: [0.42 * k - 0.1 * b, 0, 0], head: [0.3 * k, 0, 0], ...arms([-1.0 * k, 0, 0.16], [-1.0 * k - 0.95 * b, 0, -0.16], [-0.3, 0, 0], [-0.3 - 0.75 * b, 0, 0]), thighL: [-0.45 * k, 0, 0.2], thighR: [-0.45 * k, 0, -0.2], shinL: [2.0 * k, 0, 0], shinR: [2.0 * k, 0, 0], footL: [0.6 * k, 0, 0], footR: [0.6 * k, 0, 0] } }; },
+  bronca: (t) => { const b = Math.sin(t * 7), g = Math.sin(t * 1.7); return { p: { punho: 0.08, cara: [0.55 + 0.35 * Math.sin(t * 13), -0.5, -1, 0.15], hy: 0.935, spine: [0.04, g * 0.22, 0], chest: [-0.04, g * 0.16, 0], head: [-0.06 + b * 0.05, g * 0.3, 0], ...arms([-0.42 + b * 0.14, 0, 0.34], [-0.42 + b * 0.14, 0, -0.34], [-1.0 - b * 0.22, 0, 0.62], [-1.0 - b * 0.22, 0, -0.62]), thighL: [-0.08, 0, 0.18], thighR: [-0.08, 0, -0.18], shinL: [0.14, 0, 0], shinR: [0.14, 0, 0] } }; },
+  cintura: (t) => { const n = Math.sin(t * 3.4) * 0.3; return { p: { punho: 0.5, cara: [0, -0.8, 0.45, 0], olhos: 0.35, hy: 0.945, spine: [0.07, 0, 0], chest: [0.06, 0, 0], head: [0.28, n, 0], ...arms([0.32, 0, 0.72], [0.32, 0, -0.72], [-0.95, 0, -1.25], [-0.95, 0, 1.25]), thighL: [-0.04, 0, 0.14], thighR: [-0.04, 0, -0.14], shinL: [0.08, 0, 0], shinR: [0.08, 0, 0] } }; },
 };
 
 // Protesto: para, cobre a boca com uma mão e aponta os dedos da outra, em forma de arma, para a têmpora
@@ -340,8 +349,9 @@ export class KeeperRig {
     const h = this.h, H = K.hip, phi = K.phi, dv = K.state === 'dive', k = dv ? smooth(K.dive.t / 0.18) : 0, q = (dv && K.vi) || K, est = q.est, g0 = q.s || 1, arco = q.arco || 0, est2 = arco * ({ uma: 1, troca: -1, chao: 0.6, cima: 1.3 }[est] || 0) * g0;   // est2: ombro da mão que defende sobe em direção à bola
     this.group.position.set(0, 0, 0); this.group.rotation.set(0, 0, 0);
     const up = mood ? smooth((mood.t - 0.5) * 1.6) : 0;
+    const rosto = dv ? [0.5 * k, -0.2, -0.75, 0.25] : [0, -0.15, -0.6, 0];   // concentrado na espera; no pulo, faz força
     const crouch = dv ? 0.4 * (1 - Math.abs(phi)) * (1 - k * 0.6) : 0.34, tw = dv ? clamp(phi, -1, 1) * 0.25 : 0;
-    h.set({ hy: 0.95, spine: [crouch * 0.5 - arco * 0.12, tw, -phi * 0.08 + est2 * 0.06], chest: [crouch * 0.5 - arco * 0.16, tw + est2 * 0.12, -phi * 0.1 + est2 * 0.14], head: [-crouch * 0.6 - arco * 0.3, 0, phi * 0.25 * (1 - arco * 0.8)] });
+    h.set({ cara: rosto, punho: dv ? 0.03 : 0.2, hy: 0.95, spine: [crouch * 0.5 - arco * 0.12, tw, -phi * 0.08 + est2 * 0.06], chest: [crouch * 0.5 - arco * 0.16, tw + est2 * 0.12, -phi * 0.1 + est2 * 0.14], head: [-crouch * 0.6 - arco * 0.3, 0, phi * 0.25 * (1 - arco * 0.8)] });
     const hb = h.bones.hips; hb.position.set(H.x / 1.05, H.y / 1.05, H.z / 1.05); hb.rotation.set(dv ? 0 : 0.18, 0, -phi); h.root.updateWorldMatrix(true, true);
     const ux = Math.sin(phi), uy = Math.cos(phi);
     for (const [s, g, hand, foot] of [['L', 1, q.hl, q.fl], ['R', -1, q.hr, q.fr]]) {
@@ -350,7 +360,8 @@ export class KeeperRig {
       if (Math.abs(phi) < 0.5) h.flat(s, g * 0.3);
       h.bones['hand' + s].rotation.set(dv ? -0.35 + ((g === g0) !== (est === 'troca') ? (q.m || 0) * 0.75 : 0) : -0.5, 0, 0);
     }
-    if (up > 0) { const m = MOODS[mood.id](mood.t, clock); if (mood.id === 'triste') m.p.head = [0.5, 0, 0]; const px = H.x / 1.05; m.p.hx = px; m.p.hz = H.z / 1.05; h.set(m.p, up); }
+    if (mood?.id === 'segura') h.cara([0, 0.8, -0.2, 0.15], up);   // com a bola na mão: só o rosto muda
+    else if (up > 0) { const m = MOODS[mood.id](mood.t, clock); if (mood.id === 'triste') m.p.head = [0.42, Math.sin(mood.t * 2) * 0.08, 0]; const px = H.x / 1.05; m.p.hx = px; m.p.hz = H.z / 1.05; h.set(m.p, up); if (mood.id === 'triste') for (const [s, g] of [['L', 1], ['R', -1]]) h.toHead(s, [g * 0.142, 0.165, 0.005], [-g, 0.42, -0.1], [0, 0, -1], [g * 0.55, 0.12, 0.16], up); }   // mãos na cabeça, de luva: quem aponta para trás é o polegar
   }
 }
 // Jogador da barreira

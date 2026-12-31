@@ -256,6 +256,7 @@ export class World {
     const sag = this.net; for (let i = 0; i < pin.length; i++) if (pin[i]) { const y = pos[i * 3 + 1]; sag.rest[i * 3 + 2] -= Math.sin(y / BY * Math.PI) * 0.05 * (nor[i * 3] ? 0 : 1); }
     g.attributes.position.array.set(sag.rest); this.shakeG = 0;
   }
+  paraRede() { const N = this.net; N.off.fill(0); N.vel.fill(0); N.live = 0.1; }   // rede em repouso: o replay volta no tempo
   updateNet(dt, ball, scored) {
     const N = this.net, { rest, off, vel, nor, pin, nb } = N, cnt = pin.length;
     const near = ball && ball.z < 0.1 && ball.z > -3.4 && Math.abs(ball.x) < PX + 0.9 && ball.y < BY + 0.8;
