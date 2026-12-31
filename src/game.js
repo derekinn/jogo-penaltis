@@ -44,6 +44,7 @@ import { evolucao, evoVale } from './evolucao.js';
 import { ajudaDe, bolaD, chuteD, cruza, sessaoDefesa } from './defesas.js';
 import { CRAQUES, chuteira } from './craques.js';
 import { sessaoLance, lancePor, bolaDe, barreiraDe, chuteDe, guia, nota, prepara, PREMIO } from './lances.js';
+import { chaveGol, goleiroPor } from './goleiros.js';
 import { KEEPERS, keeperById, TEAMS, CUP, SKINS, SHOP, CHALLENGES, WINDS } from './data.js';
 import { ballCanvas, toTex, lum, mix } from './tex.js';
 import { ritmo } from './ritmo.js';
@@ -144,7 +145,7 @@ export class Game {
   // o craque do amigo aparece no lugar do meu enquanto o convite está aberto
   visita(e) { this.hosp = e; if (this.eu) this.dress(); this.spinY = 0; if (e) this.menu('body'); }
   dressBall() { const e = store.s.equip, m = this.bm.material; m.map?.dispose(); m.map = toTex(ballCanvas(e.ball)); const neon = e.ball === 'neon'; m.emissiveMap = neon ? m.map : null; m.emissive.set(neon ? '#ffffff' : '#000000'); m.emissiveIntensity = neon ? 1.6 : 0; m.metalness = e.ball === 'ouro' ? 0.75 : 0; m.roughness = e.ball === 'ouro' ? 0.22 : e.ball === 'capotao' ? 0.75 : 0.34; m.needsUpdate = true; }
-  setOppKeeper(id) { if (this.okId === id) return; this.okId = id; this.opK?.h.dispose(); const lc = id.startsWith('l:') && lancePor(id.slice(2)), q = lc && CRAQUES[lc.id], k0 = keeperById(lc ? lc.k : id), k = q?.gol ? { look: { ...q.gol, accC: q.gol.accC }, kit: { ...k0.kit, ...q.kit } } : k0, e = this.rivais?.[id];
+  setOppKeeper(id) { if (this.okId === id) return; this.okId = id; this.opK?.h.dispose(); const lc = id.startsWith('l:') && lancePor(id.slice(2)), q = lc && CRAQUES[lc.id], k0 = goleiroPor(lc ? lc.k : id), k = q?.gol ? { look: { ...q.gol, accC: q.gol.accC }, kit: { ...k0.kit, ...q.kit } } : k0, e = this.rivais?.[id];
     // desafio de amigo: quem está no gol é o craque de quem desafiou, com a roupa de goleiro dele
     this.opK = e ? new KeeperRig({ ...this.myLook(e), far: true }, { ...k.kit, crest: this.time(e).esc, pat: e.gkPat, a: e.gkA, b: e.gkB, number: e.number, name: e.name, gloves: SHOP.gloves.find((g) => g.id === e.gloves), boots: this.myKit(e).boots }) : false; if (!e) this.opK = new KeeperRig({ ...k.look, skinC: k.look.skinC || SKINS[k.look.skin], accC: k.look.accC || k.kit.b, extra: 'none', far: true }, { ...k.kit, number: 1, name: '', gloves: { a: '#f2f2ee', b: k.kit.b }, boots: { a: '#18181b', b: '#ffffff' } }); this.scene.add(this.opK.group); }
   randLook(r) { const h = ['short', 'buzz', 'afro', 'none', 'short', 'dreads', 'mohawk', 'bun', 'degrade', 'cachosD', 'topete', 'trancas']; return { skinC: SKINS[(r() * 6) | 0], hair: h[(r() * h.length) | 0], hairC: r() < 0.85 ? '#17100d' : '#b07a3a', beard: ['none', 'none', 'goatee', 'full'][(r() * 4) | 0], acc: 'none', extra: 'none', lod: 1, face: ['oval', 'quad', 'redondo', 'comprido', 'triangulo'][(r() * 5) | 0], nose: ['medio', 'fino', 'largo', 'largo', 'adunco'][(r() * 5) | 0], mouth: ['medio', 'cheio'][(r() * 2) | 0], build: ['magro', 'medio', 'medio', 'forte', 'robusto'][(r() * 5) | 0] }; }
@@ -217,7 +218,7 @@ export class Game {
       s.windV = calma ? 0 : c.rajada ? pick([-1, 1]) * rand(4, c.rajada) : c.wind || 0; this.bal = calma ? null : c.bal || null; this.fx.setBar(s.trave || c.barra);
     }
     this.fk = !(ball.x === 0 && ball.z === 11); this.bp = { x: ball.x, y: R, z: ball.z }; this.ball = makeBall(this.bp); this.bq.setFromEuler(new THREE.Euler(rand(0, 6), rand(0, 6), 0)); this.dist = Math.hypot(ball.x, ball.z);
-    this.setWall(wall); s.willJump = s.jump === 'pula' || (s.jump === 'sorteio' && Math.random() < 0.7); this.setOppKeeper(s.gk || s.keeper || 'tiao');
+    this.setWall(wall); s.willJump = s.jump === 'pula' || (s.jump === 'sorteio' && Math.random() < 0.7); this.setOppKeeper(s.gk || (s.keeper && chaveGol(s)) || 'tiao');
     this.keeper.setup(keeperById(s.keeper || 'tiao'), s.nivel ?? s.level); if (!comJeito(s)) this.keeper.jt = ''; this.keeper.manual = false; this.keeper.reset({ mode: this.fk ? 'fk' : 'pen', ball, wall, tendency: s.kind === 'amigo' || s.kind === 'dia' || s.lance ? [1, 1, 1] : store.s.tend, memo: s.memo || 0 }); if (s.lance) prepara(s.lance, this.keeper); this.me.reset(this.bp, this.pe, this.aimYaw());
     if (s.targets && (!this.fx.targets.length || this.fx.targets.some((t) => t.hit))) this.newTargets(); if (!s.targets) this.fx.clearTargets();
     const spot = ball.x + ',' + ball.z; if (this.spot !== spot) { this.spot = spot; this.view = null; } this.orb = null;   // a câmera escolhida vale enquanto a bola estiver no mesmo lugar
@@ -243,7 +244,7 @@ export class Game {
   crTreino() { const s = this.ses, x = carreira.exercicio(carreira.c, s.tr.n); return { tipo: x.tipo, z: x, gk: x.gk, cob: x.cob, def: x.def }; }
   // entre um lance e outro: o relógio anda sobre o estádio, de longe
   crEntre() {
-    this.defTurn = false; this.bp = { x: 0, y: R, z: 11 }; this.dist = 11; this.ball = makeBall(this.bp); this.view = null; this.setWall([]); this.setOppKeeper(this.ses.keeper); this.keeper.setup(keeperById(this.ses.keeper), 1); this.keeper.manual = false; this.keeper.reset({ mode: 'pen', ball: PEN }); this.me.reset(this.bp, this.pe, 0); this.lock = null; this.g = null; this.fx.setLock(null); this.fx.hideAim(); this.fx.clear(); this.warnOff(); this.mood = this.kmood = this.k = null; this.scale = 1; this.kt = null; this.spot = null;
+    this.defTurn = false; this.bp = { x: 0, y: R, z: 11 }; this.dist = 11; this.ball = makeBall(this.bp); this.view = null; this.setWall([]); this.setOppKeeper(chaveGol(this.ses)); this.keeper.setup(keeperById(this.ses.keeper), 1); this.keeper.manual = false; this.keeper.reset({ mode: 'pen', ball: PEN }); this.me.reset(this.bp, this.pe, 0); this.lock = null; this.g = null; this.fx.setLock(null); this.fx.hideAim(); this.fx.clear(); this.warnOff(); this.mood = this.kmood = this.k = null; this.scale = 1; this.kt = null; this.spot = null;
     this.go('sim'); this.entre = true; this.show(); this.me.group.visible = this.bm.visible = false; const W = this.w > this.h; this.cut(V(W ? 9 : 4, W ? 7.5 : 10, W ? 34 : 40), V(0, 2.2, -4), W ? 42 : 58); this.world.focus({ x: 0, z: 13 }); this.telao(); this.ui.hud(this); this.ui.crAbre(this);
   }
   // chegou a minha vez

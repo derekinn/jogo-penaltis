@@ -1,4 +1,5 @@
 // Ponto de entrada: carrega o progresso, monta o jogo e inicia o laço.
+import * as goleiros from './goleiros.js';
 import { eventos, EVENTOS, pascoa, rivalDe } from './eventos.js';
 import { ranking } from './ranking.js';
 import { trocas } from './trocas.js';
@@ -51,6 +52,6 @@ async function boot() {
   const loop = (t) => { requestAnimationFrame(loop); game.ritmoTela(t - pediu); pediu = t; if (game.limite()) { if (t < vez - 2) return; vez = Math.max(vez + 1000 / 60, t); } else vez = t; const dt = Math.max(0.001, (t - last) / 1000); last = t; const c = performance.now(); game.frame(Math.min(dt, 0.5)); if (!game.medindo) ui.tick(t); if (game.pintou >= c) game.cpu = (game.cpu || 0) * 0.97 + (performance.now() - c) * 0.03; }; requestAnimationFrame(loop);
   addEventListener('pagehide', () => { ui.revert(); store.flush(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { store.flush(); ui.emPausa(); if (game.aoVivo) game.cancel(); else if (game.ses && !game.paused && !ui.edSes) ui.pause(); } });
   for (const n of ['touchmove', 'gesturestart']) document.addEventListener(n, (ev) => { if (!ev.target.closest?.('.pb,.tabs,.box')) ev.preventDefault(); }, { passive: false });
-  if (location.hash.startsWith('#debug')) Object.assign(window, { voz, game, ui, store, nuvem, amigo, gente, aovivo, linha, dia, turma, ranking, album: Object.assign(album, { FIGS, PAGINAS }), trocas, avisos, copaTurma: Object.assign(copaTurma, { faseCopa }), eventos: Object.assign(eventos, { EVENTOS, pascoa, rivalDe }), temporada, copa, carreira, lances, defesas, data: { PREMIOS, ACHIEVEMENTS, MISSIONS, SEMANAIS, COMO }, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx }, audioT: { sfx, music, medidor, setVol, faixa: trilha } });
+  if (location.hash.startsWith('#debug')) Object.assign(window, { goleiros, voz, game, ui, store, nuvem, amigo, gente, aovivo, linha, dia, turma, ranking, album: Object.assign(album, { FIGS, PAGINAS }), trocas, avisos, copaTurma: Object.assign(copaTurma, { faseCopa }), eventos: Object.assign(eventos, { EVENTOS, pascoa, rivalDe }), temporada, copa, carreira, lances, defesas, data: { PREMIOS, ACHIEVEMENTS, MISSIONS, SEMANAIS, COMO }, evo, gesto: Gesture, dureza, reserva, narra, trilhaTeste: medidor, clubes: CLUBES, KEEPERS, __sfx: { sfx }, audioT: { sfx, music, medidor, setVol, faixa: trilha } });
 }
 boot();

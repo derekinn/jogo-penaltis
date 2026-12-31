@@ -1,6 +1,6 @@
 // Narração curta em texto. Só fala quando há algo a dizer, e não repete a última frase.
 import { GOAL } from './physics.js';
-import { keeperById } from './data.js';
+import { goleiroDaSes } from './goleiros.js';
 import { JEITOS } from './jeito.js';
 const F = {
   ganha: ['Se fizer, acabou!', 'Um gol e a vitória é sua.', 'A torcida já está de pé.'],
@@ -72,7 +72,7 @@ export function momento(g) {
 }
 export function antes(g, m) {
   const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (s.est) return ''; if (s.lance || (s.lan && s.lan.tipo !== 'falta' && !m.t)) return ''; if (m.t) return diz(m.t); if (disputam(s)) { const N = nomes(g), n = s.so.me.length; if (!n && !s.so.op.length) return diz(s.fora ? 'abreFora' : 'abre', N); if (n === 5 && s.so.op.length === 5) return diz('subita'); } if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 3 === 0 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 3 === 0 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';
-  if (g.keeper?.jt && s.keeperOn !== false && s.visto !== s.keeper && !g.defTurn) { s.visto = s.keeper; const k = keeperById(s.keeper); return `${k.name}: ${JEITOS[k.jeito].nome.toLowerCase()}.`; }   // apresenta o hábito do goleiro uma vez por jogo
+  if (g.keeper?.jt && s.keeperOn !== false && s.visto !== s.keeper && !g.defTurn) { s.visto = s.keeper; const k = goleiroDaSes(s); return `${k.name}: ${JEITOS[k.jeito].nome.toLowerCase()}.`; }   // apresenta o hábito do goleiro uma vez por jogo
   if (novo && Math.abs(w) > 3) return diz(w > 0 ? 'ventoD' : 'ventoE'); if (m.seq >= 3 && m.seq % 3 === 0) return diz('quente'); if (m.seco >= 3 && m.seco % 2) return diz('seco');
   if (novo && g.dist > 27) return diz('longe'); if (novo && !s.kicks && g.world.wet) return diz('chuva'); return '';
 }
