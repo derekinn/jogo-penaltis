@@ -52,6 +52,21 @@ Com o celular em pé, a câmera fica na arquibancada atrás do gol (`defCam` em 
 
 `src/subir.js`: duas vitórias seguidas no Fácil, ou três nos outros níveis, trazem no resultado um botão para subir, com quanto a vitória passa a pagar. Três derrotas seguidas oferecem descer. Nada muda sozinho, e quem recusa só ouve de novo depois de mais três. O nível escolhido agora fica guardado (`niv` no progresso); antes voltava para Normal a cada abertura. Só vale na disputa comum. Teste: `node test/subir.mjs`.
 
+## O goleiro aprende o seu chute
+
+`src/estudo.js`: três chutes iguais no mesmo canto, entre os últimos quatro do jogo, e o goleiro passa a esperar aquele chute. Aparece "Ele espera: forte à direita". Repetir fica mais difícil e marcar de outro jeito dá o bônus "Enganou o goleiro" (60 pontos antes do multiplicador do nível). No Fácil ele não aprende; do Difícil para cima já entra sabendo o seu costume, pelo histórico. Vale em disputa, copa, temporada, carreira e série de faltas. O efeito no goleiro está em `kick` (`src/keeper.js`).
+
+Medido em `node test/estudo-taxa.mjs 900`, pessoa comum, pênalti colocado:
+
+| Nível | Sem aprender | Repetindo | Trocando de canto |
+|---|---|---|---|
+| Normal | 78% | 68% | 82% |
+| Difícil | 66% | 44% | 70% |
+| Profissional | 60% | 37% | 65% |
+| Lendário | 51% | 34% | 57% |
+
+O forte quase não muda no Normal (89% repetindo) e cai para 50% no Profissional. Teste na tela: `node test/estudo.mjs`.
+
 ## O passo entre os lances
 
 Quanto se espera depois que o lance acabou (`src/passo.js`). Lance comum anda depressa; a festa inteira fica para o primeiro gol da partida, golaço, bola na gaveta, defesaça, virada, lance que decide e comemoração escolhida nos botões.

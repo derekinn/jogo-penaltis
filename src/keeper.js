@@ -59,7 +59,8 @@ export class Keeper {
   }
   // Posiciona o goleiro antes da cobrança.
   // memo: lado do último chute, -1, 0 ou 1
-  reset({ mode, ball, wall, tendency, memo = 0 }) {
+  reset({ mode, ball, wall, tendency, memo = 0, espera = null }) {
+    this.esp = espera;   // o chute que ele aprendeu a esperar (estudo.js)
     this.mode = mode; this.tendency = tendency || [1, 1, 1];
     let x = 0, z = 0.28; const J = this.jt; this.memo = memo; this.isca = J === 'isca' ? (Math.random() < 0.5 ? -1 : 1) : 0; this.bs = 0;
     if (mode === 'fk') {
@@ -77,7 +78,7 @@ export class Keeper {
     return this;
   }
   // Momento do contato com a bola. cue = leitura (ruidosa) do corpo do batedor.
-  kick(cueX, slow) {
+  kick(cueX, slow, id = '') {
     this.k = 0;
     const fk = this.mode === 'fk', cab = this.mode === 'cab', n = this.noise * (fk ? 1.55 : cab ? 1.2 : 1);
     this.err = { x: gauss() * n, y: gauss() * n * 0.7 };
@@ -93,6 +94,13 @@ export class Keeper {
     if (J === 'leitor' && this.memo) { if (fk) { this.home += this.memo * 0.35; this.pende = this.memo; } else { g = lerp(g, 1, 0.45 * w); vai = this.memo; } }
     if (J === 'isca') { if (fk) { this.home -= this.isca * 0.9; this.pende = -this.isca; } else { g = lerp(g, 1, 0.5 * w); vai = -this.isca; } if (slow) g *= 0.45; }
     if (J === 'leitor' && slow) g *= 0.45; this.firme = 1;
+    const E = this.manual || cab || this.cai ? null : this.esp;
+    if (E) {   // reconheceu o chute: lê melhor e reage antes, sem se jogar no escuro. Era do outro lado: às vezes cai na troca
+      const forca = E.f > 1 ? 1 : 0.5, la = E.l === (Math.abs(cueX) < 0.9 ? 0 : Math.sign(cueX)), k = forca * (E.id === id ? 1 : 0.5);
+      if (la) { this.err.x *= 1 - 0.32 * k; this.err.y *= 1 - 0.32 * k; this.tr = Math.max(0.1, this.tr - (id === 'forte' ? 0.075 : 0.035) * k); g *= 1 - 0.35 * k; vai = 0; }
+      else if (E.l && !fk) { if (Math.random() < 0.14 * forca) { g = 1; vai = E.l; } } else this.tr += 0.02 * forca;
+      if (fk && E.l) this.home += E.l * 0.3 * forca;
+    }
     if (this.mode === 'pen' && !this.manual && (this.cai || Math.random() < g)) {
       const w = this.tendency, sum = w[0] + w[1] + w[2];
       let side;

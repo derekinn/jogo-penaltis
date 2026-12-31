@@ -8,7 +8,7 @@ export const GENTE = { começando: { react: 0.72, dedo: 0.4, q: 0.58, mira: 0.5 
 const ATR = Array(6).fill(+(process.env.ATR || 60)), EB = efeitoB(ATR), EG = efeitoG(ATR);
 const pula = (wall, t) => { for (const m of wall) { const j = t - m.delay; m.y = j > 0 ? Math.max(0, 3.05 * j - 4.9 * j * j) : 0; } };
 export function voa(s, p0, wall, K, pul) {
-  const b = makeBall(p0); b.v = { ...s.v }; b.w = { ...s.w }; b.kn = s.kn; let r = ''; const W = { wall, keeper: K, emit: (e) => { if (!r && (e === 'goal' || e === 'out')) r = e; } }; if (K) K.kick(p0.x - s.v.x / s.v.z * p0.z + rnd(-0.5, 0.5), s.id === 'cavadinha');
+  const b = makeBall(p0); b.v = { ...s.v }; b.w = { ...s.w }; b.kn = s.kn; let r = ''; const W = { wall, keeper: K, emit: (e) => { if (!r && (e === 'goal' || e === 'out')) r = e; } }; if (K) K.kick(p0.x - s.v.x / s.v.z * p0.z + rnd(-0.5, 0.5), s.id === "cavadinha", s.id);
   for (let t = 0; t < 3 && !r && !b.held; t += DT * 2) { if (pul) pula(wall, t); K?.update(DT * 2, b); step(b, DT, W); step(b, DT, W); if (b.v.z > 0.3) break; } return r === 'goal';
 }
 // batida minha: escolhe um chute que entraria sem goleiro e erra como gente
