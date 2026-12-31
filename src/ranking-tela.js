@@ -15,6 +15,7 @@ export const telaRanking = {
     if (!nuvem.ligada) return; ranking.mudou = () => { if (this.g?.ses) return; const v = this.stack[this.stack.length - 1]; if (v === 'rank' && $('#modal').hidden && document.activeElement?.tagName !== 'INPUT' && (this.sel.rk == null || this.sel.rk === ranking.r?.divisao)) this.rankScreen(true); this.rsFim(); }; ranking.iniciar();
   },
   // onde estou, numa linha, para o menu Jogar e o desafio do dia
+  rsDiz() { if (!nuvem.ligada) return 'Só no site do jogo'; if (!ranking.s().on) return 'Todo mundo que joga, em quatro divisões'; const r = ranking.tabela(); return r ? (r.eu ? `${r.eu.pos}º de ${r.eu.total} ${EM[r.divisao]}` : `Divisão ${DIVISOES[r.divisao]}. Jogue hoje para somar`) : 'Veja como você está'; },
   rsDia() { return nuvem.ligada ? `<div id="rsDia">${ranking.s().on && ranking.tabela()?.eu ? `<p><strong>Ranking da semana:</strong> ${this.rsDiz()}.</p>` : ''}<button class="btn blue" data-act="rsVai">${ranking.s().on ? 'Ver o ranking da semana' : 'Entrar no ranking da semana'}</button></div>` : ''; },
   rsCartao() { return nuvem.ligada ? `<div class="teams"><button data-act="open" data-v="rank">${taca(ranking.r?.divisao || 0)}<span>Ranking da semana<small>${this.rsDiz()}</small></span></button></div>` : ''; },
   rsDepois() { ranking.atualiza().then(() => { const e = $('#rsDia'); if (e && !$('#modal').hidden) e.outerHTML = this.rsDia(); }); },
