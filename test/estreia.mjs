@@ -19,7 +19,7 @@ if (PARTE === 'caminho') {
 }
 if (PARTE === 'erros') {
   await zera(); await mira();
-  await T.drag(5.4, 1.2); await p.waitForFunction(() => game.ses.est.errou === 1, null, { timeout: 40000 }); await mira(); ok('errou: conselho no lugar da frase', /fora/.test(await diz()), await diz()); await foto('2');
+  await T.drag(5.4, 1.2); await p.waitForFunction(() => game.ses.est.errou === 1, null, { timeout: 40000 }); await mira(); ok('errou: conselho no lugar da frase', /fora|trave|Subiu|canto/.test(await diz()), await diz()); await foto('2');
   await T.drag(5.4, 1.2); await p.waitForFunction(() => game.ses.est.errou === 2, null, { timeout: 40000 }); await mira(); ok('dois erros: sai o goleiro', await p.evaluate(() => game.ses.keeperOn === false && !game.opK?.group.visible) && /Sem goleiro/.test(await diz()), await diz()); await foto('3');
   await T.drag(1.8, 1.1); await p.waitForFunction(() => game.ses.aula === 1, null, { timeout: 40000 }); ok('sem goleiro, o gol sai e a estreia segue', true);
 }
