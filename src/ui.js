@@ -54,6 +54,7 @@ import { JEITOS, PROVAS, comJeito, curtoDe } from './jeito.js';
 import { telaTutorial, AULAS } from './tutorial.js';
 import { telaEstreia } from './estreia.js';
 import { telaSubir } from './subir.js';
+import { telaRaros } from './raros.js';
 import { SEL, ABAS, clubePor, daDiv } from './clubes.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
@@ -423,7 +424,7 @@ export class UI {
     if (s.kind === 'amigo') return setTimeout(() => { if (g.phase === 'over') this.amOver(g, gain); }, 900);
     if (s.kind === 'dia') return setTimeout(() => { if (g.phase === 'over') this.diaOver(g, gain); }, 900);
     const [nvT, nvB] = this.nvFim(s, win); if (nvB) next = nvB;
-    const again = s.lig || s.kind === 'carr' ? '' : s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' && (s.kind !== 'desafio' || win) ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}${nvT}${this.alvoFim()}<div class="acts">${s.kind === 'trave' || (s.kind === 'desafio' && !win) ? again + next : next + again}${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, s.fimLig?.campeao || s.campeao ? 5200 : 900);   // a festa aparece inteira antes do resultado
+    const again = s.lig || s.kind === 'carr' ? '' : s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' && (s.kind !== 'desafio' || win) ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}${nvT}${this.alvoFim() || this.raroFim(s)}<div class="acts">${s.kind === 'trave' || (s.kind === 'desafio' && !win) ? again + next : next + again}${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, s.fimLig?.campeao || s.campeao ? 5200 : 900);   // a festa aparece inteira antes do resultado
   }
   again() { this.wipe(() => { this.hudOn(); this.g.fresh = true; this.g.restart(); }); } nextCup() { this.sel.mode = 'copa'; this.playPen(); }
 
@@ -517,4 +518,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaSubir, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir, telaAvancado, telaJogar, telaTutorial, telaEstreia, telaCaderno, telaRanking, telaEventos, telaAlbum, telaCopaTurma, telaAvisos);
+Object.assign(UI.prototype, telaSubir, telaRaros, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir, telaAvancado, telaJogar, telaTutorial, telaEstreia, telaCaderno, telaRanking, telaEventos, telaAlbum, telaCopaTurma, telaAvisos);

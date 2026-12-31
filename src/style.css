@@ -40,6 +40,7 @@ nav button em{font-style:normal;font-size:15px;font-weight:700;background:var(--
 #mInfo .mv{padding:0;background:none}#mInfo .mv small,#mInfo .mv em{display:none}
 .nv{background:#e3e9ff;border-left:4px solid #1533b5;border-radius:4px;padding:10px 12px;margin:0;font-weight:600}
 .mfim{display:grid;grid-template-columns:1fr auto;gap:6px 12px;width:100%;text-align:left;background:#e8ede9;border-radius:4px;padding:10px 12px 12px;font-size:16px;font-weight:600;min-height:44px}.mfim b{font-weight:800}
+.mfim small{display:block;font-weight:500;font-size:14px;opacity:.75}
 .mis .got{color:var(--ok);font-weight:750}
 
 /* painéis */

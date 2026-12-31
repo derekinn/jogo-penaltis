@@ -36,7 +36,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 ## Testes
 
 - Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
-- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`, `subir`, `estudo`.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`, `subir`, `estudo`, `raros`.
 - Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
 - Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
 - Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
@@ -82,6 +82,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - **Goleiro certo em cada time** (31/12/2026): `src/goleiros.js`, 51 times com goleiro real com rosto próprio e a mesma força de antes. No ar desde 31/12/2026. **Falta a opinião de quem joga** sobre os nomes escolhidos.
 - **Convite para subir de nível** (31/12/2026): `src/subir.js`. O nível escolhido agora fica guardado. No ar desde 31/12/2026. **Falta a opinião de quem joga.**
 - **Goleiro que aprende o seu chute** (31/12/2026): `src/estudo.js`. No ar desde 31/12/2026. **Falta a opinião de quem joga** sobre a dificuldade.
+- **Prêmios por feito** (31/12/2026): `src/raros.js` e quatro peças novas. O jogo já tinha 27 prêmios que não se compram, então o maior ganho é o aviso "Prêmio perto" no fim do jogo. No ar desde 31/12/2026. **Falta a opinião de quem joga.**
 - Ideias oferecidas e ainda não pedidas: companheiros que comemoram junto, dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.

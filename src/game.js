@@ -46,6 +46,7 @@ import { CRAQUES, chuteira } from './craques.js';
 import { sessaoLance, lancePor, bolaDe, barreiraDe, chuteDe, guia, nota, prepara, PREMIO } from './lances.js';
 import { chaveGol, goleiroPor } from './goleiros.js';
 import { espera, anota, enganou } from './estudo.js';
+import { retrato } from './raros.js';
 import { KEEPERS, keeperById, TEAMS, CUP, SKINS, SHOP, CHALLENGES, WINDS } from './data.js';
 import { ballCanvas, toTex, lum, mix } from './tex.js';
 import { ritmo } from './ritmo.js';
@@ -177,7 +178,7 @@ export class Game {
   start(cfg) {
     if (!store.s.set.mute) voz.baixa();
     this.festaFim();
-    this.ses = { goals: 0, kicks: 0, points: 0, coins: 0, xp0: store.s.xp, best: null, keeperOn: true, level: 1, log: [], ...cfg }; const s = this.ses; this.paused = false; this.spinY = 0; sfx.drums = true;
+    this.ses = { goals: 0, kicks: 0, points: 0, coins: 0, xp0: store.s.xp, best: null, keeperOn: true, level: 1, log: [], ...cfg }; const s = this.ses; s.pr0 = retrato(); this.paused = false; this.spinY = 0; sfx.drums = true;
     if (s.kind === 'pen') { s.team = s.team || TEAMS[0]; s.keeper = s.keeper || s.team.k; s.so = s.so || { me: [], op: [] }; }
     if (s.kind === 'serie') { s.lives = 3; s.stage = 1; } if (s.kind === 'vivo') this.vvComeca(s);
     if (s.kind === 'amigo') { const a = s.am, m = a.d && amigo.meio(a.d.codigo); s.keeper = goleiroDe(a.nivel); s.level = a.nivel; s.env = { weather: 'limpo' }; s.eu = m ? m.lances : ''; s.points = m ? m.pts : 0; s.kicks = s.eu.length; s.goals = gols(s.eu); s.trave = a.modo === 'trave'; s.keeperOn = !s.trave; s.spots = s.trave ? pontos(a.semente) : faltas(a.semente); s.rival = doAmigo(a.d?.visual); if (s.rival) { s.gk = '@' + a.d.codigo; this.rivais = { [s.gk]: s.rival }; s.team = this.time(s.rival); } }   // clima igual para os dois lados
@@ -570,7 +571,7 @@ export class Game {
   }
   end() {
     const s = this.ses; this.go('over'); sfx.whistle(3); let ev = [], bonus = 0; const S = store.s.st;
-    if (s.kind === 'pen') { if (s.lig) { s.fimLig = liga(s).conclui(s); bonus = s.fimLig.moedas; } if (s.over === 'win') { S.wins++; if (s.level === 4) S.lenda++; bonus ||= Math.round(40 * LEVELS[s.level].mult); ev.push(...store.track('win'), ...store.track(this.time().div === SEL ? 'winSel' : ''), ...store.track(s.lig ? 'winLig' : ''), ...store.track(s.cup != null || s.copa ? 'winCopa' : '')); if (s.cup != null && s.cup === CUP.length - 1) { S.cups++; bonus += 400; } } else { S.losses++; bonus ||= CONSOLO; } }
+    if (s.kind === 'pen') { if (s.lig) { s.fimLig = liga(s).conclui(s); bonus = s.fimLig.moedas; } if (s.over === 'win') { S.wins++; if (s.level === 4) S.lenda++; if (s.level > 2) S.duras++; if (store.s.set.defend && s.so.op.length > 2 && !s.so.op.includes(true)) S.limpas++; bonus ||= Math.round(40 * LEVELS[s.level].mult); ev.push(...store.track('win'), ...store.track(this.time().div === SEL ? 'winSel' : ''), ...store.track(s.lig ? 'winLig' : ''), ...store.track(s.cup != null || s.copa ? 'winCopa' : '')); if (s.cup != null && s.cup === CUP.length - 1) { S.cups++; bonus += 400; } } else { S.losses++; bonus ||= CONSOLO; } }
     if (s.kind === 'vivo') { this.vvDespacha(); if (this.defTurn) this.aimCam(true); this.vvConta(s.over); aovivo.terminou(); if (s.over === 'win') { ev.push(...store.track('win')); bonus = s.wo && this.vvN() < 4 ? 0 : 60; } else bonus = s.over === 'lose' && !s.wo ? 20 : 0; }
     if (s.kind === 'carr') { const f = (s.fimCr = s.tr ? carreira.treina(s.tr.ok) : carreira.conclui(s.cr)); if (f.win) ev.push(...store.track('win')); bonus = f.moedas || 0; s.over = (s.tr ? s.tr.ok > 1 : f.win) ? 'win' : 'fim'; if (f.tit || f.liga) s.campeao = `${this.time().name} é campeão`; }
     if (s.kind === 'serie') { bonus = 8 * (s.stage - 1); s.record = s.stage > S.bestSeries; S.bestSeries = Math.max(S.bestSeries, s.stage); S.bestScore = Math.max(S.bestScore, s.points); }

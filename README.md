@@ -67,6 +67,10 @@ Medido em `node test/estudo-taxa.mjs 900`, pessoa comum, pênalti colocado:
 
 O forte quase não muda no Normal (89% repetindo) e cai para 50% no Profissional. Teste na tela: `node test/estudo.mjs`.
 
+## Prêmios por feito e o aviso de prêmio perto
+
+Quatro peças novas que não se compram: chuteira Elite (10 vitórias no Profissional ou Lendário), luva Rede limpa (5 disputas sem sofrer gol), bola Poliglota (10 gols com cada um dos 6 chutes) e rastro Miragem (enganar 15 vezes o goleiro que esperava outro chute). As contas `duras`, `limpas` e `engana` começam do zero. No fim do jogo, `raroFim` (`src/raros.js`) mostra a peça que andou naquela partida e já passou da metade; se nada andou, não aparece. Testes: `node test/raros.mjs` e `node test/premios.mjs`.
+
 ## O passo entre os lances
 
 Quanto se espera depois que o lance acabou (`src/passo.js`). Lance comum anda depressa; a festa inteira fica para o primeiro gol da partida, golaço, bola na gaveta, defesaça, virada, lance que decide e comemoração escolhida nos botões.

@@ -65,6 +65,7 @@ export const SHOP = {
     { id: 'meteoro', name: 'Meteoro', premio: 'Complete o capítulo Profissional', vai: 'chs', a: '#4b1fa8', b: '#ff8a1f', p: (s, t) => feitos(t, 18, 33) },
     { id: 'dourada', name: 'Chuteira dourada', premio: 'Tire 3 estrelas nos 18 gols dos Lances especiais', vai: 'lances3', a: '#eba312', b: '#fff0bd', lustro: true, p: (s, t) => [tres(t.lances), 18] },
     { id: 'quente', name: 'Pé quente', premio: 'Jogue o desafio do dia 30 dias seguidos', vai: 'dia', a: '#d8260f', b: '#ffc21f', lustro: true, p: (s, t) => [t.dia?.rec || 0, 30] },
+    { id: 'elite', name: 'Elite', premio: 'Vença 10 disputas no Profissional ou no Lendário', vai: 'pen', a: '#101018', b: '#d9b24a', lustro: true, p: (s) => [s.duras, 10] },
     { id: 'alada', name: 'Alada', premio: 'Faça 15 gols seguidos', vai: 'pen', a: '#f4f6fb', b: '#2f6bff', asa: true, p: (s) => [s.bestStreak, 15] },
   ],
   // g: grupo na loja; pren: prende enfeites; raspa: tem lateral baixa, onde cabe desenho
@@ -110,6 +111,7 @@ export const SHOP = {
     { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda', vai: 'chs', p: (s, t) => feitos(t, 33, 48) },
     { id: 'praia', name: 'Bola de praia', premio: 'Faça 40 embaixadinhas sem deixar cair', vai: 'emba', p: (s, t) => [t.emba?.v === 2 ? t.emba.rec : 0, 40] }, { id: 'lata', name: 'Lataria', premio: 'Acerte 12 no mesmo desafio do travessão', vai: 'trave', p: (s, t) => [t.trave?.rec || 0, 12] },
     { id: 'confete', name: 'Confete', premio: 'Complete as 3 fases do evento Carnaval', vai: 'evento', p: (s, t) => [t.evs?.carnaval?.f || 0, 3] }, { id: 'retalhos', name: 'Retalhos', premio: 'Complete as 3 fases do evento Arraiá', vai: 'evento', p: (s, t) => [t.evs?.arraia?.f || 0, 3] },
+    { id: 'poliglota', name: 'Poliglota', premio: 'Faça 10 gols com cada um dos 6 chutes', vai: 'tipos', p: (s) => [Object.values(s.byType).reduce((a, t) => a + Math.min(10, t.g), 0), 60] },
     { id: 'colecao', name: 'Colecionador', premio: 'Complete as 8 páginas do álbum', vai: 'album', p: (s, t) => [pagsAlbum(t), 8] },
     { id: 'realeza', name: 'Realeza', premio: 'Chegue à divisão Craque no Ranking da semana', vai: 'rank', p: (s, t) => [t.rank?.max || 0, 3] },
     { id: 'duelo', name: 'Olho no olho', premio: 'Vença 5 disputas ao vivo contra amigos', vai: 'vivo', p: (s, t) => [t.vivo?.v || 0, 5] }, { id: 'chamas', name: 'Em chamas', premio: 'Jogue o desafio do dia 7 dias seguidos', vai: 'dia', p: (s, t) => [t.dia?.rec || 0, 7] }, { id: 'milesimo', name: 'Milésimo', premio: 'Faça 1.000 gols', vai: 'serie', p: (s) => [s.goals, 1000] },
@@ -119,6 +121,7 @@ export const SHOP = {
     { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 450, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1000, level: 8, c: ['rainbow', 'rainbow'] },
     { id: 'aurora', name: 'Aurora', premio: SEMANA, c: ['#b6ffd9', '#e0359b'] }, { id: 'ouropo', name: 'Ouro em pó', premio: SEMANA, c: ['#fff6c8', '#e09a00'] },
     { id: 'fogos', name: 'Fogos de artifício', premio: 'Complete as 3 fases do evento Virada na gaveta', vai: 'evento', c: ['#ffe27a', '#ff4fa0'], brilha: true, p: (s, t) => [t.evs?.virada?.f || 0, 3] },
+    { id: 'miragem', name: 'Miragem', premio: 'Engane 15 vezes o goleiro que esperava outro chute', vai: 'pen', c: ['#c9fff4', '#ff4f9a'], brilha: true, p: (s) => [s.engana, 15] },
     { id: 'raio', name: 'Raio roxo', premio: 'Passe da rodada 10 na Sobrevivência', vai: 'sobre', c: ['#f3e2ff', '#8a2bff'], p: (s, t) => [t.sobre?.rec || 0, 10] },
     { id: 'estrelas', name: 'Poeira de estrelas', premio: 'Junte 60 estrelas nos Desafios', vai: 'chs3', c: ['#ffffff', '#ffcf4a'], brilha: true, p: (s, t) => [Object.values(t.challenges).reduce((a, v) => a + v, 0), 60] },
   ],
@@ -144,6 +147,7 @@ export const SHOP = {
     { id: 'limao', name: 'Limão', price: 200, a: '#c6f032', b: '#17171c' }, { id: 'couro', name: 'Couro antigo', price: 350, a: '#8a5a30', b: '#3b2413' }, { id: 'rosa', name: 'Rosa-choque', price: 350, a: '#ff4f9a', b: '#ffffff' },
     { id: 'brasa', name: 'Brasa', premio: SEMANA, a: '#e8331c', b: '#ffc21f' }, { id: 'cristal', name: 'Cristal', premio: SEMANA, a: '#9be8f5', b: '#6a2fd0' },
     { id: 'finalissima', name: 'Finalíssima', premio: 'Complete as 3 fases do evento Final de campeonato', vai: 'evento', a: '#1533b5', b: '#ffcf4a', p: (s, t) => [t.evs?.final?.f || 0, 3] },
+    { id: 'zerada', name: 'Rede limpa', premio: 'Vença 5 disputas sem sofrer gol', vai: 'pen', a: '#dff3ff', b: '#0d3b8a', p: (s) => [s.limpas, 5] },
     { id: 'muralha', name: 'Muralha', premio: 'Faça 100 defesas', vai: 'gol', a: '#b9502c', b: '#e9dcc6', tijolo: true, p: (s) => [s.mySaves, 100] }, { id: 'aranha', name: 'Aranha Negra', premio: 'Tire 3 estrelas nas 8 defesas históricas', vai: 'defesas3', a: '#141419', b: '#e8e8ee', teia: true, p: (s, t) => [tres(t.defesas), 8] },
   ],
   celeb: [ // `de`: o jogador que deixou a comemoração famosa
@@ -257,7 +261,7 @@ export const ACHIEVEMENTS = [
 ];
 
 // Peças com `p` não se vendem: saem sozinhas quando a conta fecha. A ordem é a da lista em Conquistas, da mais fácil para a mais difícil.
-export const PREMIOS = [['ball', 'chamas'], ['boots', 'quente'], ['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['ball', 'realeza'], ['boots', 'figurinha'], ['trail', 'fogos'], ['ball', 'confete'], ['boots', 'derbi'], ['ball', 'retalhos'], ['gloves', 'finalissima'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo'], ['ball', 'colecao']];
+export const PREMIOS = [['ball', 'chamas'], ['boots', 'quente'], ['colar', 'medalha'], ['trail', 'raio'], ['ball', 'duelo'], ['ball', 'realeza'], ['boots', 'figurinha'], ['trail', 'fogos'], ['ball', 'confete'], ['boots', 'derbi'], ['ball', 'retalhos'], ['gloves', 'finalissima'], ['boots', 'meteoro'], ['acc', 'aureola'], ['boots', 'alada'], ['ball', 'lata'], ['ball', 'praia'], ['celeb', 'erguer'], ['extra', 'dourada'], ['gloves', 'muralha'], ['trail', 'estrelas'], ['acc', 'louros'], ['gloves', 'aranha'], ['ball', 'lenda'], ['boots', 'dourada'], ['ball', 'milesimo'], ['ball', 'colecao'], ['gloves', 'zerada'], ['trail', 'miragem'], ['ball', 'poliglota'], ['boots', 'elite']];
 
 // Acessórios que se somam. O que está vestido fica num texto só, como 'wrist+captain'; 'none' é nada.
 // Dois itens com o mesmo `lugar` não cabem juntos: o que entra tira o outro.
