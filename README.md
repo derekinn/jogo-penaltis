@@ -186,13 +186,15 @@ Testes: `node test/copa-regras.mjs` e `node test/copa.mjs telas|fases|jogo|festa
 
 ## Lances especiais
 
-`src/lances.js` tem os 18 lances. O campo `ref` guarda o chute original (tipo, mira, força, efeito e ponto de contato), e a nota compara o chute da pessoa com ele: 1 estrela é gol, 2 é gol perto do lugar original, 3 é o mesmo lugar pelo mesmo caminho. As posições da bola e da barreira são aproximadas. `v` e `efe` mudam a velocidade e o efeito só naquele lance: a falta do Roberto Carlos abre mais de 3 metros antes de voltar.
+`src/lances.js` tem os 30 lances. O campo `ref` guarda o chute original (tipo, mira, força, efeito e ponto de contato), e a nota compara o chute da pessoa com ele: 1 estrela é gol, 2 é gol perto do lugar original, 3 é o mesmo lugar pelo mesmo caminho. As posições da bola e da barreira são aproximadas. `v` e `efe` mudam a velocidade e o efeito só naquele lance: a falta do Roberto Carlos abre mais de 3 metros antes de voltar.
 
 O ponto de contato vale em todo chute (`LADO` e `buildShot` em `src/shots.js`): na direita a bola abre e volta para a esquerda, na esquerda o contrário, em cima vai mais rápida e baixa, embaixo mais lenta e alta. A mira compensa, então ele muda o caminho e o tempo, não o destino.
 
+São 30 gols e 20 defesas (`src/defesas.js`). **Lance novo entra sempre no fim da lista**: o álbum guarda os 18 primeiros gols e as 8 primeiras defesas pela ordem, e os prêmios (`src/data.js`) pedem 18 e 8, quaisquer que sejam, para ninguém perder o que já ganhou. Na tela, os que chegaram depois aparecem primeiro, em "Novos". Uma defesa com `n` é falta com barreira (Ceni contra Gerrard). Em "Ver como foi", o goleiro espera a bola chegar e nunca a deixa escapar. Fato que as fontes não confirmam não entra no texto, e o goleiro sem nome certo fica como "Goleiro do ...".
+
 `src/craques.js` tem o visual de quem bateu e de quem estava no gol (pele, cabelo, barba, rosto, porte, chuteira). Vale só durante o lance; o visual da pessoa volta ao sair.
 
-Testes: `node test/lances-taxa.mjs` confere que os 18 chutes originais valem três estrelas e simula três pessoas, e que o ponto de contato muda todos os tipos de chute; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
+Testes: `node test/lances-taxa.mjs` confere que os 30 chutes originais valem três estrelas e simula três pessoas, e que o ponto de contato muda todos os tipos de chute; `node test/lances.mjs telas|mira|rostos|jogo|gesto [390x780] [ids]` testa no navegador (`rostos` fotografa os craques de frente e de costas).
 
 ## Evolução do batedor e do goleiro
 

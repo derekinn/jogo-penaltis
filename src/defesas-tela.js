@@ -4,6 +4,7 @@ import { preview, GOAL } from './physics.js';
 import { timeDe } from './lances.js';
 import { store } from './store.js';
 import { escudoImg } from './temporada-tela.js';
+import { grupos } from './lances-tela.js';
 
 const total = () => DEFESAS.reduce((a, d) => a + (feitas()[d.id] || 0), 0);
 // o gol visto de trás, como a pessoa joga, com o ponto aonde a bola chegou e de onde o goleiro saiu
@@ -15,8 +16,8 @@ const memo = {}, arte = (d) => (memo[d.id] ||= (() => {
 
 export const telaDefesas = {
   dfResumo() { return `${total()} de ${DEFESAS.length * 3} estrelas`; },
-  dfLista() { const M = feitas(); return `<p class="sub" style="margin:0">Oito defesas que viraram história. Agora o goleiro é você. ${this.dfResumo()}.</p>
-      <div class="chs lcs">${DEFESAS.map((d) => `<button data-act="dfAbre" data-v="${d.id}">${arte(d)}<strong>${d.nome}</strong><span>${d.quem}, ${d.ano}</span><small>${this.estrelas(M[d.id] || 0)}<img alt="${timeDe(d.eu).name}" src="${escudoImg(timeDe(d.eu), 72)}"></small></button>`).join('')}</div>`; },
+  dfLista() { const M = feitas(); return `<p class="sub" style="margin:0">${DEFESAS.length} defesas que viraram história. Agora o goleiro é você. ${this.dfResumo()}.</p>
+      ${grupos(DEFESAS, 8, (d) => `<button data-act="dfAbre" data-v="${d.id}">${arte(d)}<strong>${d.nome}</strong><span>${d.quem}, ${d.ano}</span><small>${this.estrelas(M[d.id] || 0)}<img alt="${timeDe(d.eu).name}" src="${escudoImg(timeDe(d.eu), 72)}"></small></button>`)}`; },
   dfAbre(id) { this.sel.defesa = id; this.open('defesa'); },
   dfUm() {
     this.g.menu('stadium'); const d = defesaPor(this.sel.defesa) || DEFESAS[0], n = feitas()[d.id] || 0;

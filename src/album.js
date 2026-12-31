@@ -15,8 +15,8 @@ const time = (c) => ({ k: 'time', id: c.id, nome: c.name, r: 0, clube: c });
 export const PAGINAS = [
   { id: 'gk', nome: 'Goleiros', curto: 'Goleiros', c: 200, L: KEEPERS.map((k) => ({ k: 'gk', id: k.id, nome: k.name, sub: 'Goleiro', txt: k.bio, r: 1 })) },
   { id: 'est', nome: 'Estádios', curto: 'Estádios', c: 200, L: SHOP.stadium.map((s) => ({ k: 'est', id: s.id, nome: s.name, sub: 'Estádio', txt: s.bio, r: 1 })) },
-  { id: 'lan', nome: 'Lances históricos', curto: 'Lances', c: 700, L: LANCES.map((l) => ({ k: 'lan', id: l.id, nome: l.quem, sub: `${l.nome}, ${l.ano}`, txt: l.txt, r: 2 })) },
-  { id: 'def', nome: 'Grandes defesas', curto: 'Defesas', c: 350, L: DEFESAS.map((d) => ({ k: 'def', id: d.id, nome: d.quem, sub: `${d.nome}, ${d.ano}`, txt: d.txt, r: 1 })) },
+  { id: 'lan', nome: 'Lances históricos', curto: 'Lances', c: 700, L: LANCES.slice(0, 18).map((l) => ({ k: 'lan', id: l.id, nome: l.quem, sub: `${l.nome}, ${l.ano}`, txt: l.txt, r: 2 })) },
+  { id: 'def', nome: 'Grandes defesas', curto: 'Defesas', c: 350, L: DEFESAS.slice(0, 8).map((d) => ({ k: 'def', id: d.id, nome: d.quem, sub: `${d.nome}, ${d.ano}`, txt: d.txt, r: 1 })) },
   { id: 'br', nome: 'Clubes do Brasil', curto: 'Brasil', c: 400, L: daDiv(1).map(time) },
   { id: 'mu', nome: 'Clubes do mundo', curto: 'Mundo', c: 350, L: daDiv(0).map(time) },
   { id: 'sel', nome: 'Seleções', curto: 'Seleções', c: 450, L: daDiv(SEL).map(time) },
