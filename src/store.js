@@ -81,6 +81,7 @@ export const store = {
     if (x.defesas) for (const d of DEFESAS) { const n = int(obj(x.defesas)[d.id], 0, 0, 3); if (n) (o.defesas ||= {})[d.id] = n; }
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
     if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }
+    if (x.niv) { const T = obj(x.niv); o.niv = { l: int(T.l, 1, 0, 4), q: int(T.q, 0, -99, 999) }; } if (x.dois) { const T = obj(x.dois), n = (v, d) => (typeof v === 'string' && v.trim() ? v.slice(0, 12) : d); o.dois = { a: n(T.a, 'Jogador 1'), b: n(T.b, 'Jogador 2'), t: n(T.t, '') }; }
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC', 'tutI', 'tutP']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.semanal(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },

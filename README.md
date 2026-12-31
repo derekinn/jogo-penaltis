@@ -71,6 +71,17 @@ O forte quase não muda no Normal (89% repetindo) e cai para 50% no Profissional
 
 Quatro peças novas que não se compram: chuteira Elite (10 vitórias no Profissional ou Lendário), luva Rede limpa (5 disputas sem sofrer gol), bola Poliglota (10 gols com cada um dos 6 chutes) e rastro Miragem (enganar 15 vezes o goleiro que esperava outro chute). As contas `duras`, `limpas` e `engana` começam do zero. No fim do jogo, `raroFim` (`src/raros.js`) mostra a peça que andou naquela partida e já passou da metade; se nada andou, não aparece. Testes: `node test/raros.mjs` e `node test/premios.mjs`.
 
+## Dois no mesmo celular
+
+`src/dois.js`, em Jogar > Mais modos. Um bate e o chute fica guardado, sem mostrar nada; passa o aparelho, e o outro defende aquele mesmo chute. Quem defendeu bate em seguida, então o celular troca de mão uma vez por cobrança. Cinco para cada lado e morte súbita; na revanche, começa o outro.
+
+- O primeiro joga com o craque e o time da pessoa. O segundo escolhe nome e time, e o rosto sai do nome.
+- A sessão (`kind: 'dois'`) é sempre vista por quem está com o aparelho. `dsTroca` vira os dois lados, e por isso placar, narração e lance decisivo servem sem mudança. O placar da tela fica fixo: o primeiro jogador à esquerda.
+- Não conta em números, experiência, missões nem atributos. Conta só para o pacotinho do álbum.
+- A ajuda na defesa fica entre a do Difícil e a do Profissional (`nivDef` 2,5). Pela simulação de `aovivo-taxa.mjs`, entre duas pessoas comuns entram de 37% (nível 2) a 52% (nível 3) dos chutes.
+
+Teste: `node test/dois.mjs [LxA]`.
+
 ## O passo entre os lances
 
 Quanto se espera depois que o lance acabou (`src/passo.js`). Lance comum anda depressa; a festa inteira fica para o primeiro gol da partida, golaço, bola na gaveta, defesaça, virada, lance que decide e comemoração escolhida nos botões.

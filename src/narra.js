@@ -34,7 +34,7 @@ const IRMA = { viradaT: F.virada, frenteT: F.frente, acabouT: F.acabou, caiuT: F
 export const vozDe = (t) => irmas.get(t) || t;
 const ditas = new Map(); let vez = 0; const diz = (k, nomes = {}) => { const L = F[k].filter((t) => !/\{t\}/.test(t) || nomes.t), u = L.map((t) => [ditas.get(t) || -Math.random(), t]).sort((a, b) => a[0] - b[0]).slice(0, Math.ceil(L.length / 2)), f = u[(Math.random() * u.length) | 0][1]; ditas.set(f, ++vez); if (!f.includes('{')) return f; const t = f.replace(/\{(\w)\}/g, (_, c) => nomes[c]), i = IRMA[k]; if (i) { if (irmas.size > 40) irmas.clear(); irmas.set(t, i[(Math.random() * i.length) | 0]); } return t; };
 // só diz o nome do time se a pessoa escolheu um
-const nomes = (g) => ({ t: g.time().name || '', r: g.ses.vv?.nome || g.ses.team?.name || 'Adversário' }), disputam = (s) => s.kind === 'pen' || s.kind === 'vivo', comNome = (k, N) => diz(N.t ? k + 'T' : k, N);
+const nomes = (g) => g.ses.J ? { t: g.ses.J[g.ses.vez].n, r: g.ses.J[1 - g.ses.vez].n } : ({ t: g.time().name || '', r: g.ses.vv?.nome || g.ses.team?.name || 'Adversário' }), disputam = (s) => ['pen', 'vivo', 'dois'].includes(s.kind), comNome = (k, N) => diz(N.t ? k + 'T' : k, N);
 // O número só aparece no quinto e no décimo: dito a cada acerto, cansava. No meio do caminho, metade das vezes fala do embalo e metade do lance
 const POR = { 5: 'Cinco', 10: 'Dez' }, embalado = (seq) => seq >= 3 && Math.random() < 0.5;
 // tudo o que o narrador pode dizer: usado para montar o pacote de voz (voz/monta.mjs)
@@ -68,7 +68,7 @@ export function momento(g) {
   if (s.lan) { const J = s.cr, d = J && J.a - J.b; if (s.lan.dec) { t = g.defTurn ? 'dGanha' : 'ganha'; decisivo = true; } else if (J && s.lan.m >= 78 && Math.abs(d) < 2) decisivo = true; }
   if (s.kind === 'dia' && s.eu.length === 4) t = 'ultima';
   if (s.kind === 'livre' && s.kicks === 4) t = 'ultima';
-  if (['pen', 'vivo', 'amigo'].includes(s.kind) || s.lan) pressao = decisivo; else if (s.kind === 'desafio') pressao = decisivo && s.left === 1;
+  if (['pen', 'vivo', 'dois', 'amigo'].includes(s.kind) || s.lan) pressao = decisivo; else if (s.kind === 'desafio') pressao = decisivo && s.left === 1;
   return { t, decisivo, pressao, seq, seco };
 }
 export function antes(g, m) {

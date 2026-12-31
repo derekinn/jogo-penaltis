@@ -18,6 +18,7 @@ const ICONE = {
   evento: svg('<path d="M6 29V4M6 5h19l-5 6 5 6H6"/>'),
   rank: svg('<path d="M4 28V18h8v10M12 28V9h8v19M20 28V14h8v14M3 28h26"/>'),
   trave: svg('<path d="M4 28V10h24v18"/>' + BOLA(16, 5, 3)), emba: svg('<path d="M16 30c-1-5 4-6 9-7M10 24c1-5 6-7 9-6"/>' + BOLA(14, 8, 4.5)), amigo: svg('<circle cx="11" cy="11" r="4.500"/><path d="M3 27c0-6 3-9 8-9s8 3 8 9"/><path d="M20 7a4.500 4.500 0 0 1 0 9M23 19c4 1 6 4 6 8"/>'),
+  dois: svg('<path d="M11 4h10v24H11zM15 24h2"/><path d="M7 11l-4 5 4 5M25 11l4 5-4 5"/>'),
   caderno: svg('<path d="M7 4h17v24H7zM12 4v24M16 11h5M16 16h5"/>'),
   tuto: svg('<path d="M3 12l13-6 13 6-13 6zM8 15v7c4 4 12 4 16 0v-7M29 12v8"/>'),
 };
@@ -42,7 +43,7 @@ export const telaJogar = {
   jgAtalho(v, t, act = 'open') { return `<button class="modo at" data-act="${act}" data-v="${v}"><i>${ICONE[v]}</i><span><b>${t}${v === 'chs' ? this.chSelo() : v === 'amigo' ? this.amSelo() : ''}</b>${this.jgTem(v) ? `<small>${this.jgDiz[v].call(this)}</small>` : ''}</span></button>`; },
   // quatro modos em destaque e o resto em atalhos curtos: com dezesseis cartões iguais, quem chegava não sabia por onde começar. Campeonato em andamento sobe para o destaque
   jogarScreen() {
-    this.g.menu('stadium'); const novo = store.s.st.kicks < 10, ev = this.tpFaixa(), meio = !!this.jgTem('temp'), A = [...(meio ? [] : [['temp', 'Copa e liga']]), ['dia', 'Desafio do dia'], ['chs', 'Desafios'], ['rank', 'Ranking da semana'], ['trave', 'Travessão'], ['emba', 'Embaixadinhas'], ['train', 'Treino'], ['amigo', 'Amigos'], ['caderno', 'Caderno dos goleiros'], ...(ev ? [] : [['evento', 'Eventos']])].map((x) => this.jgAtalho(...x)), T = this.jgAtalho('tuto', 'Tutorial', 'aulaComeca');
+    this.g.menu('stadium'); const novo = store.s.st.kicks < 10, ev = this.tpFaixa(), meio = !!this.jgTem('temp'), A = [...(meio ? [] : [['temp', 'Copa e liga']]), ['dia', 'Desafio do dia'], ['chs', 'Desafios'], ['rank', 'Ranking da semana'], ['trave', 'Travessão'], ['emba', 'Embaixadinhas'], ['dois', 'Dois no mesmo celular'], ['train', 'Treino'], ['amigo', 'Amigos'], ['caderno', 'Caderno dos goleiros'], ...(ev ? [] : [['evento', 'Eventos']])].map((x) => this.jgAtalho(...x)), T = this.jgAtalho('tuto', 'Tutorial', 'aulaComeca');
     this.panel('Jogar', `${novo ? `<div class="modos um">${T}</div>` : ''}<div class="modos">${[['pen', 'Pênaltis'], ['fk', 'Faltas'], ['gol', 'Goleiro'], ['carr', 'Modo carreira']].map((x) => this.jgBotao(...x)).join('')}${meio ? `<div class="todo">${this.jgBotao('temp', 'Copa e liga')}</div>` : ''}</div>${ev}<div><h3>Mais modos</h3><div class="modos ats">${A.join('')}${novo ? '' : T}</div></div>`); $('.modo', $('#panel'))?.focus({ preventScroll: true });
   },
 };

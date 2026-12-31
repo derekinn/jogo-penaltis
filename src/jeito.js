@@ -14,4 +14,4 @@ export const ladoDe = lado;
 export const PROVAS = 2, PREMIO_FRACO = 100;   // gols no ponto fraco até ele ir para o caderno, e as moedas da descoberta
 export const curtoDe = (J, fk) => (fk && J.curtoF) || J.curto;
 // Onde o jeito não entra: quem está no gol é uma pessoa ou o craque dela, o lance é ensaiado (históricos e jogadas) ou é a hora de aprender
-export const comJeito = (s) => s.kind !== 'amigo' && s.kind !== 'vivo' && s.kind !== 'jogada' && !s.lance && s.aula == null;
+export const comJeito = (s) => s.kind !== 'amigo' && s.kind !== 'vivo' && s.kind !== 'dois' && s.kind !== 'jogada' && !s.lance && s.aula == null;

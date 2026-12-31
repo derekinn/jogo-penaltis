@@ -40,7 +40,7 @@ const precisa = (n) => 100 + (n - 1) * 6;
 export const nivelDe = (xp) => { let n = 1; while (n < 999 && xp >= precisa(n)) { xp -= precisa(n); n++; } return { n, x: xp, falta: precisa(n) }; };
 
 // onde os atributos valem: o que vai para o ranking e os lances históricos são iguais para todo mundo
-const IGUAIS = ['amigo', 'dia', 'trave', 'sobre', 'gol', 'jogada', 'lance', 'defesa', 'vivo'];
+const IGUAIS = ['amigo', 'dia', 'trave', 'sobre', 'gol', 'jogada', 'lance', 'defesa', 'vivo', 'dois'];
 export const evoVale = (ses) => !!ses && !IGUAIS.includes(ses.kind);
 const NEUTRO = { b: efeitoB(Array(6).fill(BASE)), g: efeitoG(Array(6).fill(BASE)) };
 
