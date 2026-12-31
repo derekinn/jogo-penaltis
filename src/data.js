@@ -135,6 +135,10 @@ export const SHOP = {
     { id: 'orla', name: 'Camp Nou', price: 1500, level: 7, bio: 'Barcelona. Um dos maiores do mundo, aberto para a cidade e o mar.' },
     { id: 'wembley', name: 'Wembley', price: 2100, level: 9, bio: 'Londres. Cadeiras vermelhas e o arco que se vê de longe.' },
   ],
+  defesa: [ // o que o meu goleiro faz depois de pegar. O id é o nome do movimento em MOODS; `jeito` varia sozinho, como sempre foi
+    { id: 'jeito', name: 'Do jeito dele', price: 0 }, { id: 'kahn', name: 'Punhos cerrados', de: 'Oliver Kahn', price: 0 }, { id: 'urro', name: 'Grito para a torcida', de: 'Pickford', price: 200 },
+    { id: 'ceu', name: 'Aponta para o céu', de: 'Alisson', price: 250 }, { id: 'taffa', name: 'Ajoelha e ergue os braços', de: 'Taffarel', price: 300 }, { id: 'desliza', name: 'Escorrega de joelhos', price: 350 }, { id: 'dibu', name: 'Dancinha dos ombros', de: 'Dibu Martínez', price: 500 },
+  ],
   gloves: [
     { id: 'classica', name: 'Branca', price: 0, a: '#f2f2ee', b: '#1d3fc4' }, { id: 'laranja', name: 'Laranja', price: 120, a: '#ff7a1f', b: '#17171c' },
     { id: 'limao', name: 'Limão', price: 200, a: '#c6f032', b: '#17171c' }, { id: 'couro', name: 'Couro antigo', price: 350, a: '#8a5a30', b: '#3b2413' }, { id: 'rosa', name: 'Rosa-choque', price: 350, a: '#ff4f9a', b: '#ffffff' },

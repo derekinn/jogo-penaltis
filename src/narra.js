@@ -52,6 +52,7 @@ export function momento(g) {
     const def = g.defTurn, tenta = (v) => { const so = { me: [...s.so.me], op: [...s.so.op] }; so[def ? 'op' : 'me'].push(v); return g.soOver(so); };
     if (tenta(!def) === 'win') t = def ? 'dGanha' : 'ganha'; else if (tenta(def) === 'lose') t = def ? 'dPerde' : 'perde'; decisivo = !!t;
   }
+  let pressao = false;   // só o lance que decide de verdade aperta a câmera e bate o coração; a última vida, que pode durar dez cobranças, fica nos tambores calados
   if (s.kind === 'serie' || g.vidas3) { const b = g.recorde(), n = g.vidas3 ? s.goals : s.stage; if (s.lives === 1) { t = s.kind === 'gol' ? 'dPerde' : 'perde'; decisivo = true; } else if (b > 1 && n === b) t = 'recorde'; }
   if (s.kind === 'sobre') { const b = g.recorde(); if (s.lives === 1) { t = 'perde'; decisivo = true; } else if (s.ch?.chefe) decisivo = true; else if (b > 1 && s.stage - 1 === b) t = 'recorde'; }
   if (s.kind === 'desafio' && !s.ch.tempo) { const f = s.ch.need - s.got; if (s.left === f) { t = f === 1 && s.left === 1 ? 'ultima' : 'perde'; decisivo = true; } else if (f === 1 && s.ch.need > 1) t = 'falta1'; }
@@ -62,7 +63,8 @@ export function momento(g) {
   if (s.lan) { const J = s.cr, d = J && J.a - J.b; if (s.lan.dec) { t = g.defTurn ? 'dGanha' : 'ganha'; decisivo = true; } else if (J && s.lan.m >= 78 && Math.abs(d) < 2) decisivo = true; }
   if (s.kind === 'dia' && s.eu.length === 4) t = 'ultima';
   if (s.kind === 'livre' && s.kicks === 4) t = 'ultima';
-  return { t, decisivo, seq, seco };
+  if (['pen', 'vivo', 'amigo'].includes(s.kind) || s.lan) pressao = decisivo; else if (s.kind === 'desafio') pressao = decisivo && s.left === 1;
+  return { t, decisivo, pressao, seq, seco };
 }
 export function antes(g, m) {
   const s = g.ses, w = s.windV || 0, novo = s.falado !== g.spot; s.falado = g.spot; if (s.lance || (s.lan && s.lan.tipo !== 'falta' && !m.t)) return ''; if (m.t) return diz(m.t); if (disputam(s)) { const N = nomes(g), n = s.so.me.length; if (!n && !s.so.op.length) return diz(s.fora ? 'abreFora' : 'abre', N); if (n === 5 && s.so.op.length === 5) return diz('subita'); } if (s.cob?.craque) return diz('craque'); if (s.kind === 'jogada') return m.seq >= 3 && m.seq % 2 ? diz('quente') : ''; if (g.defTurn) return s.cob?.falta && novo ? diz('dFalta') : ''; if (s.trave) return m.seq >= 3 && m.seq % 2 ? diz('tQuente') : novo && g.dist > 27 ? diz('longe') : '';

@@ -16,7 +16,7 @@ import { mulberry, clamp } from './util.js';
 const KEY = 'folha-seca-v1';   // nome antigo do jogo: não mudar, ou o progresso salvo se perde
 const fresh = () => ({
   v: 1, coins: 150, xp: 0, seen: 0, owned: {}, challenges: {}, done: {}, history: [], tend: [1, 1, 1],
-  equip: { pat: 'stripes', a: '#ffd21f', b: '#0f8a56', shorts: '#1d3fc4', socks: '#ffffff', boots: 'preta', number: 10, name: 'Craque', skin: 3, hair: 'short', hairC: '#17100d', beard: 'none', acc: 'none', accC: '#ffffff', extra: 'none', foot: 'R', ball: 'classica', trail: 'vento', grass: 'listrado', stadium: 'maraca', time: 'dia', weather: 'limpo', celeb: 'bracos', keeper: 'tiao', gkPat: 'solid', gkA: '#e8622c', gkB: '#25262b', gloves: 'classica',
+  equip: { pat: 'stripes', a: '#ffd21f', b: '#0f8a56', shorts: '#1d3fc4', socks: '#ffffff', boots: 'preta', number: 10, name: 'Craque', skin: 3, hair: 'short', hairC: '#17100d', beard: 'none', acc: 'none', accC: '#ffffff', extra: 'none', foot: 'R', ball: 'classica', trail: 'vento', grass: 'listrado', stadium: 'maraca', time: 'dia', weather: 'limpo', celeb: 'bracos', celeb2: 'biquinho', celeb3: 'aberto', defesa: 'jeito', keeper: 'tiao', gkPat: 'solid', gkA: '#e8622c', gkB: '#25262b', gloves: 'classica',
     face: 'oval', traco: 'natural', nose: 'medio', mouth: 'medio', brow: 'normal', eye: '', size: 'medio', build: 'medio', stance: 'cintura', corrida: 'normal', tat: 'none', tatE: 'none', armC: '', ear: 'none', tinta: 'none', tintaC: '#e6c66e', beardC: '', browC: '', enf: 'none', enfC: '#e8b71c', risco: 'none', pint: 'none', pintC: '', colar: 'none', perna: 'none', meiaH: 'alto', meia: 'lisa', marca: 'none', meiaA: '', meiaB: '', marcaC: '', collar: 'redonda', slv: 'curta', slvP: 'auto', lace: '', bootA: '#1d3fc4', bootB: '#ffd21f',
     clube: '', club: '', sig: '', cForma: 'classico', cDiv: 'faixa', cSimb: 'bola', cA: '#1533b5', cB: '#ffd21f', cS: '#ffffff' },
   set: { master: 0.9, sfx: 0.9, crowd: 0.7, music: 0.45, musicOn: true, mute: false, quality: 'auto', assist: 'full', replay: 'best', defend: true, shake: true, silent: true, vib: true, narra: true, voz: true, vozVol: 0.9, inst: false, fps: false, teto: 0, av: {} },
@@ -26,7 +26,8 @@ const fresh = () => ({
 const DIAMS = 864e5, SEM_MOEDAS = 1500;   // moedas para quem já tem todos os prêmios da semana
 const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
 // chaves de equip que usam o catálogo de outra: a tatuagem do braço esquerdo
-const CATDE = { gkPat: 'pat', tatE: 'tat' };
+export const FESTAS = ['celeb', 'celeb2', 'celeb3'];
+const CATDE = { gkPat: 'pat', tatE: 'tat', celeb2: 'celeb', celeb3: 'celeb' };
 // a primeira versão guardava uma tatuagem só e o lado dela
 // e o meião baixo era um item das pernas
 const antigo = (e) => { if (e && /(^|\+)baixo(\+|$)/.test(e.perna)) e = { ...e, meiaH: 'baixo', perna: String(e.perna).split('+').filter((x) => x !== 'baixo').join('+') || 'none' }; if (!e || !e.tatP) return e; const { tatP, ...o } = e; return { ...o, tatE: tatP === 'R' ? 'none' : o.tat, tat: tatP === 'L' ? 'none' : o.tat }; };
@@ -90,6 +91,8 @@ export const store = {
   // aviso de nível novo do batedor ou do goleiro. n: o nível de antes
   evoluiu(q, n) { const d = evolucao.nivel(q).n - n; return d > 0 ? [{ kind: 'info', t: `${EVO[q].nome} no nível ${n + d}: ${d * POR_NIVEL} pontos para evoluir` }] : []; },
   // loja
+  // as três comemorações levadas para o jogo, sem repetir: a repetida dá lugar à primeira grátis que sobrar
+  festas() { const e = this.s.equip, u = []; for (const k of FESTAS) { if (u.includes(e[k])) e[k] = SHOP.celeb.find((i) => i.price === 0 && !FESTAS.some((q) => e[q] === i.id)).id; u.push(e[k]); } return u; },
   item(cat, id) { return cat === 'keeper' ? keeperById(id) : SHOP[cat].find((i) => i.id === id); },
   has(cat, id) { const i = this.item(cat, id); return !!i && ((!i.price && !i.premio) || (this.s.owned[cat] || []).includes(id)); },
   buy(cat, id) { const i = this.item(cat, id); if (!i || this.has(cat, id)) return 'has'; if (i.premio) return 'premio'; if (i.level && this.level().l < i.level) return 'level'; if (this.s.coins < i.price) return 'coins'; this.s.coins -= i.price; (this.s.owned[cat] ||= []).push(id); this.save(); return 'ok'; },
