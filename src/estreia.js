@@ -36,7 +36,7 @@ export const telaEstreia = {
     this.modal(`<h2>${E.def ? 'Um gol e uma defesa!' : 'Você já sabe jogar'}</h2><p>É isso: você bate, depois defende. Numa disputa são cinco para cada lado.${s.coins ? ` Você já ganhou <strong>${fmt(s.coins)} moedas</strong>.` : ''}</p><div class="acts"><button class="btn" data-act="esJoga">Jogar uma disputa</button><button class="btn alt" data-act="esAula">Aprender curva e outros modos</button><button class="btn alt" data-act="quit">Ver o menu</button></div>`, () => this.quit());
   },
   // a primeira disputa é no Fácil: perder feio logo de cara espanta mais do que a facilidade
-  esJoga() { this.resume(); this.stack = []; this.sel.mode = 'amistoso'; this.sel.level = 0; this.playPen(); },
+  esJoga() { this.resume(); this.stack = []; this.sel.mode = 'amistoso'; this.sel.level = 0; this.nvGuarda(0); this.playPen(); },
   esAula() { this.resume(); this.aulaAbre(2); },   // chutar e defender já foram: o tutorial segue da falta com curva
   esPula() { this.aulaVisto(); this.quit(); this.toasts([{ kind: 'info', t: 'O tutorial fica em Jogar, se precisar' }]); },
   esConta() { this.aulaVisto(); this.wipe(() => { this.g.quit(); this.home(); this.ctEntra(); }); },

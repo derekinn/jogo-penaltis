@@ -52,6 +52,7 @@ import { telaCaderno } from './caderno-tela.js';
 import { JEITOS, PROVAS, comJeito, curtoDe } from './jeito.js';
 import { telaTutorial, AULAS } from './tutorial.js';
 import { telaEstreia } from './estreia.js';
+import { telaSubir } from './subir.js';
 import { SEL, ABAS, clubePor, daDiv } from './clubes.js';
 
 const STAR = '<path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/>';
@@ -68,7 +69,7 @@ const LABEL = { gol: 'Gol', defesa: 'Defendida', barreira: 'Barreira', trave: 'T
 const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 export class UI {
   constructor() {
-    this.stack = []; this.panelOpen = false; this.sel = { opp: 0, level: 1, mode: 'amistoso', fmode: 'serie' }; this.tab = 'uniforme'; this.ctab = 'evolucao'; this.busy = false;
+    this.stack = []; this.panelOpen = false; this.sel = { opp: 0, level: store.s.niv.l, mode: 'amistoso', fmode: 'serie' }; this.tab = 'uniforme'; this.ctab = 'evolucao'; this.busy = false;
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; unlock(); const a = b.dataset.act; if (!['buy', 'claim', 'shot'].includes(a)) a === 'back' ? sfx.back() : sfx.click(); vibra.faz('toque'); this[a]?.(b.dataset.v, b); });
     document.addEventListener('keydown', (e) => this.key(e));
     $('#shots').innerHTML = SHOT_IDS.map((k, i) => `<button role="radio" data-act="shot" data-v="${k}" title="Tecla ${i + 1}">${icon(k)}${SHOTS[k].name}</button>`).join('');
@@ -120,7 +121,7 @@ export class UI {
   cupTeam() {
     const r = (store.s.cup || { r: 0 }).r, eu = store.s.equip.clube, fila = (d) => daDiv(d).filter((x) => x.id !== eu).sort((a, b) => a.f - b.f), F = clubePor(eu)?.div === SEL ? fila(SEL) : null, q = F || fila(r < 2 ? 1 : 0), m = F ? 4 : 2, i = F ? r : r % 2, l = q.slice(Math.floor(i * q.length / m), Math.floor((i + 1) * q.length / m)), n = store.s.st.cups; return l[(n * 5 + r * 3 + 1) % l.length];
   }
-  setLevel(v) { this.sel.level = +v; if (this.cfg) { this.cfg.level = +v; this.saveCfg(); } this.render(); } setMode(v) { this.sel.mode = v; this.render(); } setOpp(v) { this.sel.opp = +v; this.render(); } setOdiv(v) { this.sel.odiv = +v; this.sel.opp = TEAMS.findIndex((x) => x.div === +v && x.id !== store.s.equip.clube); this.render(); } setDef(v) { store.s.set.defend = !!+v; store.save(); this.render(); }
+  setLevel(v) { this.sel.level = +v; this.nvGuarda(+v); if (this.cfg) { this.cfg.level = +v; this.saveCfg(); } this.render(); } setMode(v) { this.sel.mode = v; this.render(); } setOpp(v) { this.sel.opp = +v; this.render(); } setOdiv(v) { this.sel.odiv = +v; this.sel.opp = TEAMS.findIndex((x) => x.div === +v && x.id !== store.s.equip.clube); this.render(); } setDef(v) { store.s.set.defend = !!+v; store.save(); this.render(); }
   playPen() { const s = this.sel; if (s.mode === 'copa') { const r = (store.s.cup ||= { r: 0 }).r, t = this.cupTeam(); this.play({ kind: 'pen', team: t, keeper: t.k, level: r, cup: r }); } else this.play({ kind: 'pen', team: TEAMS[s.opp], keeper: TEAMS[s.opp].k, level: s.level }); }
   play(cfg) { this.emFecha(); this.revert(); this.wipe(() => { this.visFim(); $('#panel').hidden = true; $('#menu').classList.add('off'); $('#wallet').hidden = true; $('#modal').hidden = true; $('#hud').hidden = false; $('#splash').innerHTML = ''; this.panelOpen = false; this.g.fresh = true; this.g.start(cfg); }); }
 
@@ -420,7 +421,8 @@ export class UI {
     if (s.kind === 'vivo') return setTimeout(() => { if (g.phase !== 'over' || g.ses !== s) return; this.modal(`${this.vvFim(s, win)}${s.coins || store.s.xp > s.xp0 ? gain : ''}${this.vvBotoes()}<div class="acts">${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); if (aovivo.s) this.vvPede(aovivo.s); }, 900);
     if (s.kind === 'amigo') return setTimeout(() => { if (g.phase === 'over') this.amOver(g, gain); }, 900);
     if (s.kind === 'dia') return setTimeout(() => { if (g.phase === 'over') this.diaOver(g, gain); }, 900);
-    const again = s.lig || s.kind === 'carr' ? '' : s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' && (s.kind !== 'desafio' || win) ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}${this.alvoFim()}<div class="acts">${s.kind === 'trave' || (s.kind === 'desafio' && !win) ? again + next : next + again}${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, s.fimLig?.campeao || s.campeao ? 5200 : 900);   // a festa aparece inteira antes do resultado
+    const [nvT, nvB] = this.nvFim(s, win); if (nvB) next = nvB;
+    const again = s.lig || s.kind === 'carr' ? '' : s.cup != null ? (win ? '' : '<button class="btn" data-act="nextCup">Tentar de novo</button>') : `<button class="btn ${next && s.kind !== 'trave' && (s.kind !== 'desafio' || win) ? 'alt' : ''}" data-act="again">${s.kind === 'pen' ? 'Revanche' : 'Jogar de novo'}</button>`; setTimeout(() => { if (g.phase === 'over') this.modal(`${h}${gain}${nvT}${this.alvoFim()}<div class="acts">${s.kind === 'trave' || (s.kind === 'desafio' && !win) ? again + next : next + again}${this.vdBotao()}<button class="btn alt" data-act="quit">Voltar ao menu</button></div>`, () => this.quit(), true); }, s.fimLig?.campeao || s.campeao ? 5200 : 900);   // a festa aparece inteira antes do resultado
   }
   again() { this.wipe(() => { this.hudOn(); this.g.fresh = true; this.g.restart(); }); } nextCup() { this.sel.mode = 'copa'; this.playPen(); }
 
@@ -514,4 +516,4 @@ export class UI {
     const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bd = 1e9; for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, al = x * D[0] + y * D[1], gx = Math.max(0, r.left - c.right, c.left - r.right), gy = Math.max(0, r.top - c.bottom, c.top - r.bottom), cr = gx * Math.abs(D[1]) + gy * Math.abs(D[0]) + (Math.abs(x * D[1]) + Math.abs(y * D[0])) * 0.04; if (al < 6) continue; const s = al + cr * 2.2; if (s < bd) { bd = s; best = b; } } if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); sfx.tick(0.6); }
   }
 }
-Object.assign(UI.prototype, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir, telaAvancado, telaJogar, telaTutorial, telaEstreia, telaCaderno, telaRanking, telaEventos, telaAlbum, telaCopaTurma, telaAvisos);
+Object.assign(UI.prototype, telaSubir, telaAtalhos, telaAmigo, telaDia, telaTravessao, telaGoleiro, telaJogadas, telaDesafios, telaTurma, telaConta, telaGente, telaConversa, telaEmba, telaVideo, telaTemporada, telaCopa, telaLances, telaDefesas, telaEvolucao, telaCarreira, telaAoVivo, telaMedir, telaAvancado, telaJogar, telaTutorial, telaEstreia, telaCaderno, telaRanking, telaEventos, telaAlbum, telaCopaTurma, telaAvisos);

@@ -36,7 +36,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 ## Testes
 
 - Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
-- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`, `subir`.
 - Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
 - Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
 - Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
@@ -79,7 +79,8 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - **Espera entre os lances** (31/12/2026), pedida por quem joga: `src/passo.js`. Lance comum anda cerca de 40% mais depressa, e a festa inteira fica para o que merece. No ar desde 31/12/2026. **Falta a opinião de quem joga**, principalmente se o gol comum ficou seco.
 - **Lista da análise** (31/12/2026): quem joga pediu para fazer todos os itens e **publicar um por vez, sem parar para perguntar**, e revisar depois. Ordem: câmera da defesa, goleiro certo em cada time, subir de nível, goleiro que aprende o seu chute, recompensa por feito, dois no mesmo celular.
 - **Câmera da defesa** (31/12/2026): com o celular em pé, na arquibancada atrás do gol. No ar desde 31/12/2026. **Falta a opinião de quem joga.**
-- **Goleiro certo em cada time** (31/12/2026): `src/goleiros.js`, 47 goleiros reais com rosto próprio e a mesma força de antes. No ar desde 31/12/2026. **Falta a opinião de quem joga** sobre os nomes escolhidos.
+- **Goleiro certo em cada time** (31/12/2026): `src/goleiros.js`, 51 times com goleiro real com rosto próprio e a mesma força de antes. No ar desde 31/12/2026. **Falta a opinião de quem joga** sobre os nomes escolhidos.
+- **Convite para subir de nível** (31/12/2026): `src/subir.js`. O nível escolhido agora fica guardado. No ar desde 31/12/2026. **Falta a opinião de quem joga.**
 - Ideias oferecidas e ainda não pedidas: companheiros que comemoram junto, dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.

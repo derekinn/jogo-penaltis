@@ -38,6 +38,7 @@ nav button em{font-style:normal;font-size:15px;font-weight:700;background:var(--
 .bar{height:6px;background:#dce2dd;border-radius:3px;overflow:hidden;grid-column:1/-1}.bar i{display:block;height:100%;background:var(--cob);border-radius:3px;transition:width .5s}
 .mis button{min-height:36px;padding:0 12px;background:var(--can);border-radius:4px;font-weight:800;font-size:15px}.mis button.mv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;width:100%;padding:9px 11px 10px;background:#e8ede9;text-align:left;font-size:15.5px;font-weight:600;transition:transform .15s}.mis .mv span+span,.mis .mv em{justify-self:end}.mis .mv:hover{transform:translateY(-2px)}.mis .mv small{font-size:14.5px;font-weight:550;line-height:1.25;color:#46507d}.mis .mv em{font-style:normal;background:var(--can);border-radius:4px;font-weight:800;padding:5px 11px}
 #mInfo .mv{padding:0;background:none}#mInfo .mv small,#mInfo .mv em{display:none}
+.nv{background:#e3e9ff;border-left:4px solid #1533b5;border-radius:4px;padding:10px 12px;margin:0;font-weight:600}
 .mfim{display:grid;grid-template-columns:1fr auto;gap:6px 12px;width:100%;text-align:left;background:#e8ede9;border-radius:4px;padding:10px 12px 12px;font-size:16px;font-weight:600;min-height:44px}.mfim b{font-weight:800}
 .mis .got{color:var(--ok);font-weight:750}
 
