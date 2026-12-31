@@ -36,7 +36,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 ## Testes
 
 - Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
-- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`.
 - Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
 - Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
 - Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
@@ -77,6 +77,8 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - **Peso do chute e menu enxuto** (31/12/2026), pedidos por quem joga depois de uma opinião sincera sobre o que faltava: `src/impacto.js` (parada no contato, bola que estica, câmera que corre atrás, tranco na rede), sons novos de batida e rede, e a tela Jogar com quatro modos em destaque. Corrigido um defeito antigo: a rede "tocava" na linha do gol, antes da hora. No ar desde 31/12/2026. **Falta a opinião de quem joga**, no iPhone, sobre a parada no contato e a câmera. A ordem combinada depois disso é dois no mesmo celular; modo novo, só depois.
 - **Primeiro minuto** (31/12/2026), pedido por quem joga depois de uma análise do jogo com o uso real: quem é novo já abre num pênalti, defende um e só então escolhe (`src/estreia.js`). No ar desde 31/12/2026. **Falta ver** se quem chega fica mais. Ordem combinada depois: cortar a espera entre os lances, câmera da defesa mais perto e dois no mesmo celular. Outros achados da análise: em pênalti fácil para quem já sabe, moedas sobrando, curva e forte são 70% dos chutes, Yashin no Flamengo e Neuer no Palmeiras quebram o clima, e copa da turma, trocas e avisos têm zero uso.
 - **Espera entre os lances** (31/12/2026), pedida por quem joga: `src/passo.js`. Lance comum anda cerca de 40% mais depressa, e a festa inteira fica para o que merece. No ar desde 31/12/2026. **Falta a opinião de quem joga**, principalmente se o gol comum ficou seco.
+- **Lista da análise** (31/12/2026): quem joga pediu para fazer todos os itens e **publicar um por vez, sem parar para perguntar**, e revisar depois. Ordem: câmera da defesa, goleiro certo em cada time, subir de nível, goleiro que aprende o seu chute, recompensa por feito, dois no mesmo celular.
+- **Câmera da defesa** (31/12/2026): com o celular em pé, na arquibancada atrás do gol. No ar desde 31/12/2026. **Falta a opinião de quem joga.**
 - Ideias oferecidas e ainda não pedidas: companheiros que comemoram junto, dois no mesmo celular, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.

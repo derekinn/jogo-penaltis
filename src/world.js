@@ -330,17 +330,19 @@ export class World {
       for (let k = 0; k < 3; k++) { const Q = []; for (let i = 0; i <= 160; i++) { const p = C.getPoint(i / 160), a = i / 160 * Math.PI * 34 + k * 2.09, n = Math.atan2(p.y, p.x); Q.push(new THREE.Vector3(p.x + Math.cos(n) * Math.cos(a) * 1.9, p.y + Math.sin(n) * Math.cos(a) * 1.9, p.z + Math.sin(a) * 1.9)); } G.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Q), 320, 0.16, 4)); }
       S.add(new THREE.Mesh(mergeGeometries(G), am));
     }
-    if (colors.esc) this.bandeirao(S, seats, colors);
+    this.pano = null; if (colors.esc) this.bandeirao(S, seats, colors);
     this.buildBackdrop(S, cfg.back, r);
     this.buildLamps(S);
   }
+  // Até onde a câmera da defesa pode recuar sem um torcedor na frente: arquibancada íngreme (Bombonera) chega à altura dela antes; na várzea são só cinco degraus
+  vistaDoFundo() { const c = this.cfg; return 8.9 + Math.min(4.7, (3.55 - c.front) / c.rise * c.dep, c.rows * c.dep - 0.3); }
   // Bandeirão do clube aberto sobre a torcida, atrás do gol. Balança mais quando a torcida pula.
   bandeirao(S, seats, colors) {
     const a = seats[1], b = seats[Math.min(9, seats.length - 1)], dz = b.o - a.o, dy = b.h - a.h, L = Math.hypot(dz, dy), w = Math.min(17, L * 2), c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * L / w); const g = c.getContext('2d', { willReadFrequently: true }), H = c.height;
     for (const [i, k] of [colors.a, colors.b, colors.a].entries()) { g.fillStyle = k; g.fillRect(0, i * H / 3 - 1, 1024, H / 3 + 2); } escudo(g, 512, H / 2, H * 0.4, colors.esc);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const pg = new THREE.PlaneGeometry(w, L, 26, 14); pg.rotateX(-Math.atan2(dz, dy)); pg.translate(12.5, (a.h + b.h) / 2 + 1.5, -(HZ - CZ) - (a.o + b.o) / 2);
     const m = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uT: this.uT, uEx: this.uEx }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uEx;').replace('#include <begin_vertex>', 'vec3 transformed=position;transformed.y+=(sin(position.x*.9+uT*2.2)*.12+sin(position.x*.37-uT*1.3+position.y)*.14)*(1.+uEx*1.6);'); };
-    S.add(new THREE.Mesh(pg, m)); m.addEventListener('dispose', () => t.dispose());
+    S.add(this.pano = new THREE.Mesh(pg, m)); m.addEventListener('dispose', () => t.dispose());
   }
   // cada setor troca de molde conforme a distância do seu torcedor mais perto
   pintaGrama() {
@@ -399,11 +401,11 @@ export class World {
     const N = 260, p = [], sd = []; for (let i = 0; i < N; i++) { const m = M[(r() * M.length) | 0]; if (!m) break; p.push(m.elements[12], m.elements[13] + 1.1, m.elements[14]); sd.push(r()); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); fg.setAttribute('aS', new THREE.Float32BufferAttribute(sd, 1));
     S.add(new THREE.Points(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT, e: this.uPt, k: this.uFl, m: { value: this.glow } }, vertexShader: 'attribute float aS;uniform float uT,k,e;varying float a;void main(){float f=floor(uT*9.+aS*9.);a=step(1.-.05*k,fract(sin(f*12.9898+aS*78.233)*43758.5453));vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=e*a*900./-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'uniform sampler2D m;varying float a;void main(){if(a<.5)discard;gl_FragColor=vec4(1.,1.,1.,texture2D(m,gl_PointCoord).r);}' })));
-    // bandeiras
+    // bandeiras (nenhuma no meio do fundo, por onde a câmera da defesa olha)
     const nf = Math.round(26 * q.crowd + 6), fgx = new THREE.PlaneGeometry(1.5, 0.95, 8, 3); fgx.translate(0.75, 2.6, 0); const pole = new THREE.CylinderGeometry(0.02, 0.02, 2.6, 4); pole.translate(0, 1.95, 0); const fgm = mergeGeometries([fgx.toNonIndexed(), pole.toNonIndexed()]);
     const fs = []; for (let i = 0; i < nf; i++) fs.push(r()); fgm.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from(fs), 1));
     const fm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); fm.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uT, uEx }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS;uniform float uT,uEx;').replace('#include <begin_vertex>', 'vec3 transformed=position;float sp=2.+uEx*3.;transformed.z+=sin(position.x*3.-uT*sp*2.+aS*20.)*.16*min(1.,position.x);float an=sin(uT*sp*.6+aS*30.)*(.25+.35*uEx);transformed.xy=mat2(cos(an),sin(an),-sin(an),cos(an))*transformed.xy;'); };
-    const fi = new THREE.InstancedMesh(fgm, fm, nf); for (let i = 0; i < nf; i++) { const cand = M.filter((_, k) => k % 7 === 0), m = cand[(r() * cand.length) | 0]; let mm = m; for (let t = 0; t < 8 && mm.elements[14] > 5; t++) mm = cand[(r() * cand.length) | 0]; fi.setMatrixAt(i, mm); fi.setColorAt(i, c.set(i % 5 === 4 ? '#ffffff' : i % 2 ? colors.a : colors.b)); } fi.frustumCulled = false; S.add(fi);
+    const fi = new THREE.InstancedMesh(fgm, fm, nf); for (let i = 0; i < nf; i++) { const cand = M.filter((e, k) => k % 7 === 0 && !(Math.abs(e.elements[12]) < 11 && e.elements[14] < 0 && e.elements[14] > -18)), m = cand[(r() * cand.length) | 0]; let mm = m; for (let t = 0; t < 8 && mm.elements[14] > 5; t++) mm = cand[(r() * cand.length) | 0]; fi.setMatrixAt(i, mm); fi.setColorAt(i, c.set(i % 5 === 4 ? '#ffffff' : i % 2 ? colors.a : colors.b)); } fi.frustumCulled = false; S.add(fi);
   }
   buildTowers(S, H) {
     const m = new THREE.MeshLambertMaterial({ color: '#8d959e' }), G = [], o = this.outO + 3;

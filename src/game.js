@@ -163,7 +163,7 @@ export class Game {
   samba() { const S = this.ses?.ch?.samba, W = this.wall; if (!S || W.length < 2) return; const a = W[0], z = W[W.length - 1], l = Math.hypot(z.x - a.x, z.z - a.z) || 1, d = Math.sin(this.clock * Math.PI * 2 / S.per) * S.amp; for (const m of W) { m.x0 ??= m.x; m.z0 ??= m.z; m.x = m.x0 + (z.x - a.x) / l * d; m.z = m.z0 + (z.z - a.z) / l * d; m.ginga = this.clock * Math.PI * 4 / S.per; } }
   show() { // quem aparece em cada fase
     const rd = this.phase === 'replay' && !!this.rep?.def, d = rd || this.phase.startsWith('def'), menu = this.phase === 'menu', s = this.ses; const cf = menu && this.menuCam === 'cfg'; const gol = this.soGol; if (this.me) this.me.group.visible = !d && !gol; if (this.opp) this.opp.group.visible = d && !!s;
-    if (this.myK) this.myK.group.visible = d || gol || (menu && this.menuCam === 'keeper'); if (this.opK) this.opK.group.visible = cf ? !!this.cfgv && comGoleiro(this.cfgv) : !d && !menu && !!s && s.keeperOn !== false; this.world.backBoard.visible = !d || rd; this.bm.visible = true; this.men.forEach((m, i) => { m.group.visible = (cf || !menu) && i < this.wall.length; }); this.jgMostra(menu);
+    if (this.myK) this.myK.group.visible = d || gol || (menu && this.menuCam === 'keeper'); if (this.opK) this.opK.group.visible = cf ? !!this.cfgv && comGoleiro(this.cfgv) : !d && !menu && !!s && s.keeperOn !== false; this.world.backBoard.visible = !d || rd; if (this.world.pano) this.world.pano.visible = !(d && !rd && this.w < this.h && this.defLado() > 1);   /* com a câmera nesse lado, o bandeirão ficaria na frente dela */ this.bm.visible = true; this.men.forEach((m, i) => { m.group.visible = (cf || !menu) && i < this.wall.length; }); this.jgMostra(menu);
   }
   // modos em que a pessoa só defende
   get soGol() { return ['gol', 'defesa'].includes(this.ses?.kind); }
@@ -303,7 +303,15 @@ export class Game {
   costas() { this.me.update(this.clock, null, null); const a = this.me.group.position, d = this.dist, g = this.me.group.rotation.y, ux = lerp(-Math.sin(g), this.bp.x / d, 0.25), uz = lerp(-Math.cos(g), this.bp.z / d, 0.25); this.cut(V(a.x + ux * 2.5, 1.6, a.z + uz * 2.5), V(a.x, 1.2, a.z), this.w > this.h ? 38 : 50); }
   fimIntro() { this.intro = 0; this.t = 0; this.aimCam(); this.ui.phase('aim'); }
   aimCam(cut, fly) { const a = this.aimPose(); this.aimP = a; if (fly) { this.cs = { p: a.p.clone().add(V(this.bp.x > 0 ? 5 : -5, 3.2, 4)), l: a.l.clone(), f: a.f + 12 }; this.move(a.p, a.l, a.f, 3); } else if (cut) this.cut(a.p, a.l, a.f); else this.move(a.p, a.l, a.f, 5); this.fresh = false; if (this.phase === 'aim') this.seeKicker(); }
-  defCam(cut) { const asp = this.w / this.h, f = clamp(2 * Math.atan(Math.tan(0.5) / asp) * 57.3, 33, 88), p = this.fk ? V(0, 4.1, -8.6) : V(0, 3.3, -8.35), l = V(0, this.fk ? 1.3 : 1.15, 0); cut ? this.cut(p, l, f) : this.move(p, l, f); }
+  // Com o celular em pé, a câmera sobe para a arquibancada atrás do gol e fecha o zoom: o batedor fica bem maior perto do goleiro, dá para ler o corpo dele, e a torcida ocupa o que era grama vazia.
+  // Na falta de lado ela vai para o lado oposto, para a bola, a barreira e o gol caberem juntos
+  defLado() { return this.fk ? clamp(-this.bp.x / this.bp.z * 10.2, -5.5, 5.5) : 0; }
+  defCam(cut) {
+    const asp = this.w / this.h, pe = asp < 1; let p, l, f;
+    if (pe) { const lado = this.defLado(), z = this.world.vistaDoFundo(), meia = 4 + Math.abs(lado) * 0.07; p = V(lado, 5.8, -z); l = V(-lado * 0.04, 3.5 - (13.6 - z) * 0.18, 0); f = clamp(2 * Math.atan(meia / (z + 0.2) / asp) * 57.3, 28, 88); }
+    else { f = clamp(2 * Math.atan(Math.tan(0.5) / asp) * 57.3, 33, 88); p = this.fk ? V(0, 4.1, -8.6) : V(0, 3.3, -8.35); l = V(0, this.fk ? 1.3 : 1.15, 0); }
+    cut ? this.cut(p, l, f) : this.move(p, l, f);
+  }
   // fim do modo goleiro: o goleiro de frente, ao lado (ou acima) da janela
   golCam(cut) { const W = this.w > this.h, x = this.keeper.hip.x, a = [V(x + 0.6 + (W ? 1.3 : 0), W ? 1.3 : 1, 5.4), V(x + (W ? 1.3 : 0), W ? 0.95 : 0.42, 0.2), W ? 40 : 46]; cut ? this.cut(...a, 2.4) : this.move(...a, 2.4); }
   // Cenas do menu e do vestiário

@@ -40,6 +40,10 @@ Quem abre o jogo pela primeira vez já cai num pênalti (`src/estreia.js`): uma 
 - Por baixo são as duas primeiras aulas do tutorial, com `est` na sessão. `#debug&novo` no endereço abre a estreia com o console à mão.
 - `node test/estreia.mjs caminho|erros|saidas|app [393x852]` testa com gestos de verdade.
 
+## Câmera da defesa
+
+Com o celular em pé, a câmera fica na arquibancada atrás do gol (`defCam` em `src/game.js`), mais longe e com zoom: o batedor aparece perto do dobro do tamanho e dá para ler a corrida dele. Na falta de lado ela vai para o lado oposto (`defLado`). `vistaDoFundo`, em `src/world.js`, diz até onde recuar em cada estádio sem torcedor na frente. As bandeiras não ficam nesse trecho e o bandeirão some quando a câmera está do lado dele. Deitado, nada mudou. Teste: `node test/defcam.mjs`.
+
 ## O passo entre os lances
 
 Quanto se espera depois que o lance acabou (`src/passo.js`). Lance comum anda depressa; a festa inteira fica para o primeiro gol da partida, golaço, bola na gaveta, defesaça, virada, lance que decide e comemoração escolhida nos botões.
