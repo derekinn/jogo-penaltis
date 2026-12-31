@@ -1,0 +1,21 @@
+// O passo entre os lances: mede a espera de cada desfecho pelo relógio do jogo e confere quem ganha a festa inteira. Uso: node test/passo.mjs [regras|toque]
+import { open } from './lib.mjs';
+const PARTE = process.argv[2] || 'regras', T = await open({ w: 393, h: 852, touch: true }), { p } = T; let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok   ' : 'FALHA', n, v ? '' : JSON.stringify(x)); };
+await p.evaluate(() => { store.s.tut = 9; store.s.tutD = 9; store.s.set.replay = 'never'; ui.sel.level = 1; ui.playPen(); }); await T.wait('aim');
+if (PARTE === 'regras') {
+  // sem desenhar: só as contas, com o desfecho posto à mão
+  const r = await p.evaluate(() => {
+    const g = game, s = g.ses, t = (def, done, k, x = {}) => { g.pulou = false; g.grande = false; g.festaId = null; s.mom = ''; s.goals = 3; g.kmood = null; g.rec = []; g.defTurn = def; g.done = done; g.k = { x: 1, y: 1, kmh: 70, goal: done === 'goal', saved: done === 'save', corner: 0, ...k }; g.kmood = def && done !== 'out' ? { id: 'ruge' } : null; Object.assign(s, x.s || {}); Object.assign(g, x.g || {}); return +(g.pBola(def) + g.pCena(def)).toFixed(2); };
+    const o = { gol: t(false, 'goal'), fora: t(false, 'out'), pego: t(false, 'save'), sofri: t(true, 'goal'), peguei: t(true, 'save'), foraDeles: t(true, 'out'), golaco: t(false, 'goal', { big: true }), gaveta: t(false, 'goal', { gaveta: true }), primeiro: t(false, 'goal', {}, { s: { goals: 1 } }), decide: t(false, 'goal', {}, { s: { mom: 'ganha' } }), festa: t(false, 'goal', {}, { g: { festaId: 'bracos' } }), defesaca: t(true, 'save', { kmh: 120 }), virada: t(false, 'goal', {}, { g: { grande: true } }) }; s.lance = {}; o.historico = t(false, 'goal'); delete s.lance; s.mom = ''; return o;
+  });
+  console.log('     ', JSON.stringify(r)); const ANTES = { gol: 3.75, fora: 2.5, pego: 2.5, sofri: 3, peguei: 3, foraDeles: 2.2 };
+  for (const k in ANTES) ok(`${k}: de ${ANTES[k]} para ${r[k]} s`, r[k] <= ANTES[k] * 0.7, r[k]); for (const k of ['golaco', 'gaveta', 'primeiro', 'decide', 'virada', 'historico']) ok(`${k}: festa inteira`, r[k] === 3.75, r[k]); ok('comemoração escolhida: mais tempo ainda', r.festa === 4.85, r.festa); ok('defesaça: inteira', r.defesaca === 3, r.defesaca);
+  ok('dica nova não conta como progresso e volta da nuvem', await p.evaluate(() => { const a = store.marca(); store.s.tutP = 2; return store.marca() === a && store.limpo({ tutP: 2 }).tutP === 2; }));
+  ok('frase da vez espera a anterior', await p.evaluate(async () => { const { voz } = window, n = performance.now(); voz.fim = n + 900; const a = voz.resta(); voz.fim = 0; return a > 700 && a <= 900 && voz.resta() === 0; }));
+}
+if (PARTE === 'toque') {
+  await p.evaluate(() => { store.s.tutP = 0; }); await T.drag(6, 1.2); await p.waitForFunction(() => game.phase === 'fly' && game.done, null, { timeout: 40000 }); await p.evaluate(() => { game.k.goal = game.k.serve = false; });   /* o desfecho sai do acaso: aqui interessa o aviso de quem não fez o gol */ await p.waitForFunction(() => game.phase === 'result', null, { timeout: 40000 }); ok('avisa que dá para seguir', await p.evaluate(() => !document.querySelector('#segue').hidden && /Toque/.test(document.querySelector('#segue').textContent))); await p.screenshot({ path: 'shots/ps_segue.png' });
+  await p.waitForFunction(() => game.phase === 'defFly' && game.done, null, { timeout: 60000 }); ok('aviso some fora da espera', await p.evaluate(() => document.querySelector('#segue').hidden));
+  const L = await p.evaluate(() => { const c = document.querySelector('#c'), up = () => c.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 700, pointerId: 7, bubbles: true })); game.endT = 0.2; up(); const cedo = !!game.pulou; game.endT = 0.7; up(); return { cedo, tarde: !!game.pulou, tutP: store.s.tutP }; }); ok('toque colado na defesa não pula', !L.cedo); ok('toque depois pula', L.tarde, L); await p.waitForFunction(() => game.phase === 'aim' && !ui.busy, null, { timeout: 30000 }); ok('e a próxima cobrança chega limpa', await p.evaluate(() => !game.pulou && !game.grande && game.ses.so.me.length === 1 && game.ses.so.op.length === 1));
+}
+console.log(PARTE, bad ? `${bad} FALHAS` : 'tudo certo', 'erros', T.errs.length); await T.b.close(); process.exit(bad || T.errs.length ? 1 : 0);

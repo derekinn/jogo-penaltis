@@ -167,7 +167,7 @@ output.cod{background:var(--ink);color:var(--can);border-radius:4px;padding:11px
  .sp{bottom:15%}.sp strong{font-size:min(17vw,11vh)}.sp em{font-size:16.5px;gap:6px}#toasts{top:calc(var(--st) + 100px)}#modal.side{place-items:end center}#modal.side .box{margin:0 0 var(--sb)}.kv{grid-template-columns:1fr}
 }
 @media(max-width:400px){.ib{width:42px;height:42px}#corner{gap:5px}}
-@media(prefers-reduced-motion:reduce){#wipe.go i{animation-duration:.2s}.sp strong,.box,#panel{animation:none}}
+@media(prefers-reduced-motion:reduce){#wipe.go i,#wipe.go.ja i{animation-duration:.2s}.sp strong,.box,#panel{animation:none}}
 
 @media(pointer:coarse){.kb{display:none}}
 @media(max-aspect-ratio:21/20){#wallet{flex-direction:column;height:auto;font-size:16px}#wallet>*{height:34px;padding:0 11px}}
@@ -413,3 +413,6 @@ a.btn{display:grid;place-items:center;text-decoration:none}.vd{background:var(--
 /* estreia: só o campo, a frase e a mão */
 #hud.estreia #bottom,#hud.estreia #chips,#hud.estreia #corner,#hud.estreia #meter,#hud.estreia #tip{display:none}#hud.estreia #score{max-width:100%}.esT{background:var(--cob);color:#fff;font-weight:900;font-size:clamp(25px,7.4vw,38px);font-stretch:72%;line-height:1.05;padding:9px 16px 10px}
 #esB{position:absolute;left:0;right:0;bottom:var(--sb);display:flex;justify-content:center;gap:8px;padding:0 var(--sr) 0 var(--sl)}#esB[hidden]{display:none}#esB button{min-height:46px;padding:0 18px;background:#0b1445d9;color:#fff;font-weight:700;font-size:17px;font-stretch:78%;border-radius:4px}
+/* entre um lance e outro, a troca de cena é mais curta */
+#wipe.go.ja i{animation:wpj .43s cubic-bezier(.6,0,.3,1)}#wipe.go.ja i+i{animation-delay:.02s}@keyframes wpj{0%{transform:translateX(-140%) skewX(-14deg)}40%,62%{transform:translateX(0) skewX(-14deg)}100%{transform:translateX(140%) skewX(-14deg)}}
+#segue{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,var(--sb));margin:0;background:#0b1445d9;color:#fff;font-weight:700;font-size:16px;font-stretch:78%;padding:6px 16px;border-radius:4px;pointer-events:none;white-space:nowrap}#segue[hidden]{display:none}

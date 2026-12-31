@@ -40,6 +40,25 @@ Quem abre o jogo pela primeira vez já cai num pênalti (`src/estreia.js`): uma 
 - Por baixo são as duas primeiras aulas do tutorial, com `est` na sessão. `#debug&novo` no endereço abre a estreia com o console à mão.
 - `node test/estreia.mjs caminho|erros|saidas|app [393x852]` testa com gestos de verdade.
 
+## O passo entre os lances
+
+Quanto se espera depois que o lance acabou (`src/passo.js`). Lance comum anda depressa; a festa inteira fica para o primeiro gol da partida, golaço, bola na gaveta, defesaça, virada, lance que decide e comemoração escolhida nos botões.
+
+| Desfecho comum | Antes | Agora |
+|---|---|---|
+| Gol | 3,75 s | 2,15 s |
+| Para fora | 2,5 s | 1,45 s |
+| Goleiro pegou | 2,5 s | 1,65 s |
+| Sofri o gol | 3 s | 1,65 s |
+| Defendi | 3 s | 1,95 s |
+
+- Numa partida inteira, a espera por lance caiu de 3,7 para 2,5 s, já contando a troca de cena e os lances com festa. Medido pelo relógio do jogo, aqui, e não no iPhone.
+- Um toque com o lance resolvido pula direto (`pPula`). O aviso "Toque para seguir" aparece até quatro vezes. O toque colado na defesa não pula.
+- Os adversários também partem mais cedo para a bola, menos no lance que decide.
+- A frase da vez seguinte espera a do lance anterior acabar (`voz.resta`); sem isso o passo novo cortaria o narrador.
+- Ao vivo, lances históricos e estreia ficam com o tempo antigo.
+- `node test/passo.mjs regras|toque` testa.
+
 ## Menu, tela Jogar e tutorial
 
 O menu tem o botão Jogar, que abre a tela com todos os modos (`src/jogar-tela.js`). Quatro ficam em destaque: Pênaltis, Faltas, Goleiro e Modo carreira, com o recorde ou o que está em andamento. O resto são atalhos curtos em "Mais modos", que só ganham uma segunda linha quando há algo da pessoa para mostrar. Copa ou liga em andamento sobe para o destaque. O evento aparece uma vez só, na faixa. Antes eram dezesseis cartões iguais: modo novo entra em "Mais modos", não no destaque.

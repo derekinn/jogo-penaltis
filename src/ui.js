@@ -444,10 +444,12 @@ export class UI {
     if (aim) { this.camTip = !store.s.tutC && (store.s.tut || 0) >= 2; if (this.camTip) $('#tip').textContent = matchMedia('(pointer:coarse)').matches ? 'Arraste o campo para girar a câmera. Dois dedos aproximam.' : 'Arraste o campo para girar a câmera. A roda do mouse aproxima.'; else this.lock(this.g.lock); }
     const d = p === 'defAim' || p === 'defRun'; const hint = $('#hint'); this.hintOn = (aim && ((store.s.tut || 0) < 2 || s?.aula != null)) || (d && (store.s.tutD || 0) < 4); hint.hidden = !this.hintOn; $('#tip').hidden = this.hintOn; if (d && p === 'defRun') store.s.tutD = (store.s.tutD || 0) + 1; this.crToque(p); this.hintDef = d; if (d) $('span', hint).textContent = 'Toque no círculo vermelho para defender'; else $('span', hint).textContent = s?.trave ? 'Arraste a bola até o travessão' : 'Arraste a bola até o gol'; if (s?.aula != null && this.hintOn) $('span', hint).textContent = AULAS[s.aula].faz; this.jogFase(p); this.esFase(s, p);
   }
+  // aviso de que dá para pular a espera: só nas primeiras vezes, ou até a pessoa pular sozinha. No gol, os botões de comemoração ocupam o lugar
+  psAviso() { const g = this.g, s = g.ses, k = g.k, e = $('#segue'), on = g.phase === 'result' && !!s && !g.aoVivo && !s.est && (!e.hidden || (store.s.tutP || 0) < 4) && (g.defTurn || !(k?.goal || k?.serve)); if (on === !e.hidden) return; if (on) { store.s.tutP = (store.s.tutP || 0) + 1; e.textContent = matchMedia('(pointer:coarse)').matches ? 'Toque para seguir' : 'Clique para seguir'; } e.hidden = !on; }
   // contador de quadros: a média de cada meio segundo
   conta(now) { const F = (this.cq ||= { n: 0, t: now, e: $('#fps') }), on = !!store.s.set.fps; if (F.on !== on) { F.on = on; F.e.hidden = !on; F.n = 0; F.t = now; } if (!on) return; F.n++; if (now - F.t >= 500) { F.e.textContent = Math.round(F.n * 1000 / (now - F.t)) + ' fps'; F.n = 0; F.t = now; } }
   tick(now) { // mão que ensina o gesto
-    this.conta(now);
+    this.conta(now); this.psAviso();
     if (!this.hintOn || $('#hud').hidden) return; const g = this.g, h = $('#hint'), i = $('i', h), s = $('span', h); if (g.g) { h.style.opacity = 0; return; } h.style.opacity = 1;
     if (this.hintDef) { const p = g.proj({ x: 0, y: 1.2, z: 0 }); i.style.opacity = 0; s.style.left = g.w / 2 + 'px'; s.style.top = Math.min(g.h - 60, p.y + g.h * 0.2) + 'px'; return; }
     const T = g.ses?.trave, a = g.proj(g.bp), b = g.proj(T ? { x: 0, y: GOAL.h, z: 0 } : { x: 2.6, y: 1.5, z: 0 }), k = (now / 1900) % 1, e = k < 0.6 ? 1 - Math.pow(1 - k / 0.6, 2.5) : 1, arco = Math.sin(e * Math.PI) * (AULAS[g.ses?.aula]?.arco || 0);
@@ -483,7 +485,7 @@ export class UI {
     clearTimeout(this.nT); const n = $('#narra'); n.classList.remove('on'); if (!t) return voz.cala();
     this.nT = setTimeout(() => { if ($('#hud').hidden || this.g.phase === 'replay') return; voz.fala(t); if (!store.s.set.narra) return; n.textContent = t; n.classList.toggle('forte', !!forte); n.style.top = this.hudBottom() + 8 + 'px'; n.classList.add('on'); this.nT = setTimeout(() => n.classList.remove('on'), forte ? 3400 : 2600); }, espera);
   }
-  wipe(cb) { const w = $('#wipe'); if (this.busy) { this.busyQ = cb; return; } this.busy = true; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(() => { cb(); const q = this.busyQ; this.busyQ = null; q?.(); }, 300); setTimeout(() => { w.classList.remove('go'); this.busy = false; const q = this.busyQ; this.busyQ = null; if (q) this.wipe(q); }, 700); }   // toque no fim da transição não se perde
+  wipe(cb, ja) { const w = $('#wipe'); if (this.busy) { this.busyQ = cb; return; } this.busy = true; w.classList.remove('go', 'ja'); void w.offsetWidth; w.classList.add('go'); if (ja) w.classList.add('ja'); setTimeout(() => { cb(); const q = this.busyQ; this.busyQ = null; q?.(); }, ja ? 200 : 300); setTimeout(() => { w.classList.remove('go'); this.busy = false; const q = this.busyQ; this.busyQ = null; if (q) this.wipe(q); }, ja ? 450 : 700); }   // toque no fim da transição não se perde
   replay() { if (this.g.phase === 'aim' && this.g.last && !this.g.lastDef) this.g.startReplay(); }
   resized() { if ($('#ed')) this.edDraw(); const m = $('#map'); if (m) this.map(m); }
 

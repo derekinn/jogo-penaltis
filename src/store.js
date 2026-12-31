@@ -47,7 +47,7 @@ export const store = {
   // ───── nuvem: o que viaja, sem os ajustes do aparelho ─────
   pacote() { const { set, cfg, ...d } = this.s; return JSON.parse(JSON.stringify(d)); },
   // assinatura do que importa: missões sorteadas e dicas já vistas mudam sozinhas e não contam como progresso novo
-  marca() { const { set, cfg, daily, sem, tut, tutD, tutC, tutI, tend, ...d } = this.s; return resumo(ordenado(d)); },
+  marca() { const { set, cfg, daily, sem, tut, tutD, tutC, tutI, tutP, tend, ...d } = this.s; return resumo(ordenado(d)); },
   temProgresso(s = this.s) { return s.st.kicks > 0 || s.st.mySaves > 0 || s.coins !== 150 || Object.values(s.owned).some((l) => l.length); },
   // tudo que vem de fora é remontado campo a campo: nada desconhecido entra no jogo
   limpo(x) {
@@ -80,7 +80,7 @@ export const store = {
     if (x.defesas) for (const d of DEFESAS) { const n = int(obj(x.defesas)[d.id], 0, 0, 3); if (n) (o.defesas ||= {})[d.id] = n; }
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
     if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }
-    if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC', 'tutI']) if (x[k]) o[k] = int(x[k]); return o;
+    if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC', 'tutI', 'tutP']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.semanal(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
   // itens apenas experimentados na loja não ficam equipados

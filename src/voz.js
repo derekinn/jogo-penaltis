@@ -3,7 +3,7 @@ import { locutor } from './audio.js';
 import { vozDe } from './narra.js';
 const VERSAO = typeof __VOZ__ === 'undefined' ? '' : __VOZ__, GUARDA = 'voz-gaveta', PRONTAS = 14, ESPERA = 2600;
 export const voz = {
-  ligada: true, idx: null, dados: null, pedido: null, prontas: new Map(), fila: null, vez: 0, ate: 0, dita: '', ultGrito: '',
+  ligada: true, idx: null, dados: null, pedido: null, prontas: new Map(), fila: null, vez: 0, ate: 0, fim: 0, dita: '', ultGrito: '',
   // o pacote fica guardado no aparelho, separado do jogo: uma versão nova do jogo não baixa as falas de novo
   baixa() {
     if (this.idx || !this.ligada || !/^http/.test(location.protocol)) return this.pedido || Promise.resolve(!!this.idx);
@@ -24,13 +24,14 @@ export const voz = {
   async fala(texto) {
     const t = vozDe(texto), eu = ++this.vez; clearTimeout(this.fila); if (!this.ligada || !this.idx?.[t]) return; const t0 = performance.now(), b = await this.prepara(t); if (!b || eu !== this.vez) return;
     const falta = this.ate - performance.now(); if (performance.now() - t0 + Math.max(0, falta) > ESPERA) return;
-    this.fila = setTimeout(() => { if (eu === this.vez && this.ligada && locutor.toca(b)) this.dita = t; }, Math.max(0, falta));
+    this.fila = setTimeout(() => { if (eu === this.vez && this.ligada && locutor.toca(b)) { this.dita = t; this.fim = performance.now() + b.duration * 1000; } }, Math.max(0, falta));
   },
   async grito(...opcoes) {
     if (!this.ligada || !this.idx) return; const l = opcoes.filter((t) => this.idx[t]), o = l.filter((t) => t !== this.ultGrito), t = (o.length ? o : l)[(Math.random() * (o.length || l.length)) | 0], t0 = performance.now(), b = t && (await this.prepara(t)); if (!b || performance.now() - t0 > 400) return;
-    if (locutor.toca(b)) { this.ultGrito = this.dita = t; this.ate = performance.now() + b.duration * 1000 + 60; }
+    if (locutor.toca(b)) { this.ultGrito = this.dita = t; this.fim = this.ate = performance.now() + b.duration * 1000 + 60; }
   },
+  resta() { return this.ligada ? Math.max(0, this.fim - performance.now()) : 0; },   // quanto falta, em ms, para a fala que está no ar
   // sem `ja`, a fala em curso termina, mas nada novo entra
-  cala(ja) { this.vez++; clearTimeout(this.fila); if (ja) { this.ate = 0; locutor.para(); } },
+  cala(ja) { this.vez++; clearTimeout(this.fila); if (ja) { this.ate = this.fim = 0; locutor.para(); } },
   liga(v) { this.ligada = v; if (v) return this.baixa(); this.cala(true); return Promise.resolve(false); },
 };
