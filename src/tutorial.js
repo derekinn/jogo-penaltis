@@ -1,7 +1,6 @@
 // Tutorial: uma aula curta em cada modo, com o jogo de verdade por baixo. Entra na interface por Object.assign em ui.js.
 // Cada aula é uma sessão comum com `aula` preenchido. Em game.js, after() devolve a vez para cá: nada de placar final, recorde ou fim de vidas.
 import { store } from './store.js';
-import { nuvem } from './nuvem.js';
 import { TEAMS } from './data.js';
 import { autoWall } from './physics.js';
 import { sfx } from './audio.js';
@@ -23,15 +22,7 @@ export const AULAS = [
 const OUTROS = [['carr', 'Modo carreira', 'Comece num clube, evolua o jogador e receba propostas.'], ['temp', 'Copa e liga', 'Escolha um time e jogue rodada por rodada, ou a Copa do Mundo.'], ['chs', 'Desafios', 'Fases com objetivo, gols históricos e a Sobrevivência.'], ['dia', 'Desafio do dia', 'Cinco cobranças iguais para todo mundo. Jogar todo dia dá prêmio.'], ['amigo', 'Amigos', 'Dispute ao vivo ou mande um desafio por link.'], ['train', 'Treino', 'Bata quantas quiser, de onde quiser.']];
 
 export const telaTutorial = {
-  // só para quem nunca jogou e abriu o jogo direto, sem ser por um link de desafio
-  aulaNovato() { return !store.s.tutI && !store.temProgresso() && !store.s.carr && !this.g.ses && /^(#debug&novo)?$/.test(location.hash) && $('#modal').hidden; },
-  aulaPergunta() {
-    if (!this.aulaNovato()) return;
-    this.modal(`<h2>Primeira vez no jogo?</h2><p>Em uns três minutos você aprende a chutar, a defender e passa por cada modo. No fim, ganha ${fmt(PREMIO_TUTORIAL)} moedas.</p><div class="acts"><button class="btn" data-act="aulaComeca">Sim, quero aprender</button><button class="btn alt" data-act="aulaNao">Já sei jogar</button>${nuvem.ligada ? '<button class="btn alt" data-act="aulaConta">Já tenho conta</button>' : ''}</div>`, () => this.aulaNao());
-  },
   aulaVisto(n = 1) { store.s.tutI = Math.max(store.s.tutI || 0, n); store.save(); },
-  aulaNao() { this.aulaVisto(); this.closeModal(); this.toasts([{ kind: 'info', t: 'O tutorial fica em Jogar, se precisar' }]); },
-  aulaConta() { this.aulaVisto(); this.closeModal(); this.ctEntra(); },
   aulaComeca() { this.aulaVisto(); this.aulaAbre(0); },
   // entra na aula i com o jogo parado e o cartão por cima
   aulaAbre(i) {
@@ -40,7 +31,7 @@ export const telaTutorial = {
   },
   // chamado por start(): a sessão da aula acabou de ser montada
   aulaCartao(g) {
-    const s = g.ses, A = AULAS[s.aula]; s.errou = 0; this.shot(A.chute || 'colocado', null, true); this.contactSet(0, 0, true); this.phase(g.phase);
+    const s = g.ses, A = AULAS[s.aula]; s.errou = 0; this.shot(A.chute || 'colocado', null, true); this.contactSet(0, 0, true); this.phase(g.phase); if (s.est) return;   // estreia: sem cartão
     setTimeout(() => { if (g.ses !== s || g.paused) return; g.paused = true; this.modal(`<p class="aula">Aula ${s.aula + 1} de ${AULAS.length} · ${A.modo}</p><h2>${A.nome}</h2><div class="how um"><div>${A.fig}<p>${A.txt}</p></div></div><div class="acts"><button class="btn" data-act="aulaVai">Vamos lá</button><button class="btn alt" data-act="aulaPula">Pular esta aula</button><button class="btn alt" data-act="aulaSai">Sair do tutorial</button></div>`, () => this.aulaVai()); }, 420);
   },
   aulaVai() { this.resume(); },
@@ -48,6 +39,7 @@ export const telaTutorial = {
   aulaSai() { this.quit(); },
   // terminou uma cobrança da aula
   aulaPassa(g) {
+    if (g.ses.est) return this.esPassa(g);
     const s = g.ses, A = AULAS[s.aula], ok = A.ok(g); if (s.virando) return; s.virando = true;   // o motor chama a cada quadro enquanto a tela troca: uma cobrança só conta uma vez
     s.over = null; s.lives = 3; if (g.done === 'out' && g.defTurn) s.errou--;   // chute deles para fora não é erro de quem defende
     if (ok) { sfx.level(); vibra.faz('vitoria'); g.paused = true; const n = s.aula + 1, P = AULAS[n]; return this.modal(`<h2>${['Boa!', 'Isso!', 'Que curva!', 'Fechou o gol!', 'Na trave!', 'De cabeça!'][s.aula]}</h2><p>${A.bom}</p><div class="acts"><button class="btn" data-act="aulaPula">${P ? `Próxima: ${P.nome.toLowerCase()}` : 'Terminar'}</button><button class="btn alt" data-act="aulaDeNovo">Fazer mais uma</button></div>`, () => this.aulaPula()); }

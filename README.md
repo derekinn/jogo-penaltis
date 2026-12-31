@@ -31,13 +31,22 @@ Os roteiros ficam em `test/` e precisam do Playwright. Exemplo: `node test/t2.mj
 
 `node test/nuvem.mjs codigo|dois|rede|ruim|apagar` testa a nuvem com um servidor de mentira; com `real` no fim, usa o Supabase e apaga o que criou.
 
+## O primeiro minuto (estreia)
+
+Quem abre o jogo pela primeira vez já cai num pênalti (`src/estreia.js`): uma frase, a mão mostrando o gesto e mais nada. Errou, a frase diz o que mudar; errou duas vezes, o goleiro sai. Fez o gol, defende um chute, e só então escolhe entre jogar uma disputa (no Fácil), seguir o tutorial da aula de curva ou ver o menu. "Já sei jogar" e "Já tenho conta" ficam embaixo desde o primeiro instante.
+
+- O motivo: em 31/12/2026, 6 dos 9 progressos salvos tinham parado no primeiro dia, com 3 a 6 chutes, e ninguém tinha terminado o tutorial.
+- Não aparece para quem já tem progresso, para quem chegou por link de desafio ou de progresso, nem no ícone do iPhone antes da pergunta "Já jogava no Safari?".
+- Por baixo são as duas primeiras aulas do tutorial, com `est` na sessão. `#debug&novo` no endereço abre a estreia com o console à mão.
+- `node test/estreia.mjs caminho|erros|saidas|app [393x852]` testa com gestos de verdade.
+
 ## Menu, tela Jogar e tutorial
 
 O menu tem o botão Jogar, que abre a tela com todos os modos (`src/jogar-tela.js`). Quatro ficam em destaque: Pênaltis, Faltas, Goleiro e Modo carreira, com o recorde ou o que está em andamento. O resto são atalhos curtos em "Mais modos", que só ganham uma segunda linha quando há algo da pessoa para mostrar. Copa ou liga em andamento sobe para o destaque. O evento aparece uma vez só, na faixa. Antes eram dezesseis cartões iguais: modo novo entra em "Mais modos", não no destaque.
 
 O tutorial (`src/tutorial.js`) tem seis aulas em `AULAS`: chutar, defender, falta com curva, goleiro, travessão e cabeceio. Cada uma é uma sessão comum do jogo com `aula` preenchido, e `after()` devolve a vez para `aulaPassa` em vez de fechar o placar. Três erros oferecem seguir em frente. A pergunta "Primeira vez no jogo?" só aparece para quem não tem progresso e abriu o jogo sem link de desafio. O tutorial pode ser refeito em Jogar e em Ajustes, mas as moedas saem uma vez só. Com `#debug` a pergunta não aparece; com `#debug&novo`, sim.
 
-`node test/tutorial.mjs pergunta|aulas|real|menu [390x780]` testa; `real` joga as seis aulas com gestos de verdade.
+`node test/tutorial.mjs aulas|real|menu [390x780]` testa; `real` joga as seis aulas com gestos de verdade.
 
 ## Goleiros com jeito próprio
 

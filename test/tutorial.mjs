@@ -1,15 +1,8 @@
-// Tutorial e tela Jogar. Uso: node test/tutorial.mjs pergunta|aulas|real|menu [390x780]
+// Tutorial e tela Jogar. Uso: node test/tutorial.mjs aulas|real|menu [390x780]. A chegada de quem nunca jogou está em estreia.mjs
 import { open } from './lib.mjs'; import { readFileSync } from 'node:fs';
-const PARTE = process.argv[2] || 'pergunta', [w, h] = (process.argv[3] || '390x780').split('x').map(Number), T = await open({ w, h, touch: h > w || h < 480 }), { p } = T, txt = (q) => p.locator(q).first().innerText(), esp = (ms) => p.waitForTimeout(ms); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok   ' : 'FALHA', n, v ? '' : x); };
+const PARTE = process.argv[2] || 'aulas', [w, h] = (process.argv[3] || '390x780').split('x').map(Number), T = await open({ w, h, touch: h > w || h < 480 }), { p } = T, txt = (q) => p.locator(q).first().innerText(), esp = (ms) => p.waitForTimeout(ms); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok   ' : 'FALHA', n, v ? '' : x); };
 const cabe = (q) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent).filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.innerText || e.id), q), foto = (n) => p.screenshot({ path: `shots/tu_${w}_${n}.png` });
 const cartao = () => p.waitForFunction(() => game.paused && !document.querySelector('#modal').hidden && !ui.busy, null, { timeout: 30000 });
-if (PARTE === 'pergunta') {
-  ok('com #debug não pergunta', await p.evaluate(() => document.querySelector('#modal').hidden)); await p.evaluate(() => { location.hash = '#debug&novo'; ui.home(); }); await esp(500); ok('pergunta a quem nunca jogou', /Primeira vez no jogo/.test(await txt('#modal'))); await foto('pergunta'); ok('cabe', !(await cabe('#modal button')).length);
-  await T.click('[data-act=aulaNao]'); await p.evaluate(() => ui.home()); await esp(300); ok('não pergunta de novo', await p.evaluate(() => document.querySelector('#modal').hidden && store.s.tutI === 1));
-  await p.evaluate(() => { store.s.tutI = 0; store.s.st.kicks = 3; ui.home(); }); ok('quem já jogou não vê', await p.evaluate(() => document.querySelector('#modal').hidden)); await p.evaluate(() => { store.s.st.kicks = 0; location.hash = '#d=ABCDEFGH'; ui.home(); }); ok('quem veio por um desafio não vê', await p.evaluate(() => !ui.aulaNovato()));
-  ok('a resposta não conta como progresso', await p.evaluate(() => { const a = store.marca(); store.s.tutI = 1; return store.marca() === a && store.limpo({ tutI: 2 }).tutI === 2; }));
-  const T2 = await p.context().newPage(); await T2.addInitScript(() => localStorage.clear()); await T2.goto(p.url().split('#')[0]); await T2.waitForFunction(() => !document.querySelector('#load') && !document.querySelector('#modal').hidden, null, { timeout: 60000 }); ok('aparece ao abrir o jogo pela primeira vez', /Primeira vez/.test(await T2.locator('#modal').innerText())); await T2.close();
-}
 if (PARTE === 'aulas') {
   await p.addScriptTag({ content: readFileSync('test/bot.js', 'utf8') }); await p.evaluate(() => ui.aulaComeca()); const nomes = [];
   for (let i = 0; i < 6; i++) {
