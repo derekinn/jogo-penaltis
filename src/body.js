@@ -608,26 +608,27 @@ export function bodyGeo(look, kit, lod) {
     }
   }
   M.loft([[0, 0.94, 0, 0.15, 0.098, 'hips'], [0, 0.915, 0, 0.165, 0.112, 'hips'], [0, 0.88, 0, 0.158, 0.117, 'hips'], [0, 0.84, 0, 0.11, 0.1, 'hips'], [0, 0.815, 0, 0.05, 0.07, 'hips']], kit.shorts, { seg: 28, ex: 2.3, sm: 2, rough: 0.72, tint: (a, y) => 1 - 0.35 * smooth((0.89 - y) / 0.06) });
-  if (!lod && look.colar && look.colar !== 'none' && !kit.gloves) colar(M, look, fitR); void skinD; return M.geo();
+  if (look.colar && look.colar !== 'none' && !kit.gloves) colar(M, look, fitR, lod); void skinD; return M.geo();
 }
-// Corrente: contorna o pescoço por fora da gola e deita no peito, seguindo a forma da camisa
-function colar(M, look, fit) {
+// Corrente: contorna o pescoço por fora da gola e deita no peito, seguindo a forma da camisa.
+// O boneco leve também usa, com menos pontos: sem ela, a medalha sumia quando a câmera se afastava e voltava quando chegava perto
+function colar(M, look, fit, lod) {
   const T = look.colar, An = CAMISA.slice(6).map(([, y, z, rx, rz]) => { const r = fit([0, y, z, rx, rz, 'chest']); return [r[1], r[2], r[3], r[4]]; });
   const frente = (x, y) => { let i = 0; while (i < An.length - 2 && y > An[i + 1][0]) i++; const A = An[i], B = An[i + 1], t = clamp((y - A[0]) / (B[0] - A[0])), rx = lerp(A[2], B[2], t), rz = lerp(A[3], B[3], t); return lerp(A[1], B[1], t) + rz * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / rx), 2.35)), 1 / 2.35); };
-  if (T === 'medalha') return medalha(M, frente, fit);
-  const baixo = T === 'contas' ? 0.085 : 0.115, N = T === 'contas' ? 160 : 240, R = T === 'contas' ? 0.005 : T === 'ouro' ? 0.0048 : 0.0036, cor = T === 'prata' ? '#d5dae2' : T === 'contas' ? '#6b3d1e' : '#eab032', S = new Strands(), nk = fit([0, 1.51, 0, 1, 1, 'neck'])[3], pts = [];
+  if (T === 'medalha') return medalha(M, frente, fit, lod);
+  const baixo = T === 'contas' ? 0.085 : 0.115, N = lod ? 40 : T === 'contas' ? 160 : 240, R = T === 'contas' ? 0.005 : T === 'ouro' ? 0.0048 : 0.0036, cor = T === 'prata' ? '#d5dae2' : T === 'contas' ? '#6b3d1e' : '#eab032', S = new Strands(), nk = fit([0, 1.51, 0, 1, 1, 'neck'])[3], pts = [];
   for (let k = 0; k <= N; k++) { const a = k / N * PI * 2, f = Math.max(0, -Math.cos(a)), x = Math.sin(a) * 0.082 * nk * (1 - 0.1 * f), y = 1.509 - baixo * Math.pow(f, 1.7), z0 = -0.013 - Math.cos(a) * 0.076 * nk; pts.push([x, y, f > 0 ? Math.max(frente(x, y) + R * 0.9 + 0.0025, lerp(z0, frente(x, y) + R * 0.9 + 0.0025, smooth(f * 1.7))) : z0]); }
-  const elo = T === 'contas' ? 40 : 60; S.add(pts, (t) => R * (0.62 + 0.42 * Math.abs(Math.sin(t * PI * elo))), () => [1, 1, 1], { seg: 5, ref: [0, 0.35, 1] }); M.rigid(S.geo(), cor, 'chest', 0, 0, 0, 1, 1, 1, 0, 0, 0, T === 'contas' ? 0.5 : 0.22);
+  const elo = T === 'contas' ? 40 : 60; S.add(pts, lod ? () => R * 0.9 : (t) => R * (0.62 + 0.42 * Math.abs(Math.sin(t * PI * elo))), () => [1, 1, 1], { seg: lod ? 4 : 5, ref: [0, 0.35, 1] }); M.rigid(S.geo(), cor, 'chest', 0, 0, 0, 1, 1, 1, 0, 0, 0, T === 'contas' ? 0.5 : 0.22);
   const y = 1.509 - baixo, z = frente(0, y - 0.018) + 0.0055, inc = -0.22;
   if (T === 'cruz') { M.rigid(new THREE.BoxGeometry(0.0085, 0.046, 0.005), cor, 'chest', 0, y - 0.025, z, 1, 1, 1, inc, 0, 0, 0.2); M.rigid(new THREE.BoxGeometry(0.031, 0.0085, 0.005), cor, 'chest', 0, y - 0.018, z - 0.0005, 1, 1, 1, inc, 0, 0, 0.2); }
-  if (T === 'bola') { M.rigid(new THREE.IcosahedronGeometry(0.0165, 2), '#eab032', 'chest', 0, y - 0.018, z + 0.005, 1, 1, 0.8, 0, 0, 0, 0.18); for (let i = 0; i < 6; i++) { const a = i / 5 * PI * 2, k = i === 5 ? 0 : 1; M.rigid(new THREE.CircleGeometry(0.0048, 5), '#5a3a06', 'chest', Math.sin(a) * 0.0116 * k, y - 0.018 + Math.cos(a) * 0.0116 * k, z + 0.0186 - 0.0034 * k, 1, 1, 1, -Math.cos(a) * 0.62 * k, Math.sin(a) * 0.62 * k, 0, 0.35); } }
+  if (T === 'bola') { M.rigid(new THREE.IcosahedronGeometry(0.0165, lod ? 1 : 2), '#eab032', 'chest', 0, y - 0.018, z + 0.005, 1, 1, 0.8, 0, 0, 0, 0.18); if (!lod) for (let i = 0; i < 6; i++) { const a = i / 5 * PI * 2, k = i === 5 ? 0 : 1; M.rigid(new THREE.CircleGeometry(0.0048, 5), '#5a3a06', 'chest', Math.sin(a) * 0.0116 * k, y - 0.018 + Math.cos(a) * 0.0116 * k, z + 0.0186 - 0.0034 * k, 1, 1, 1, -Math.cos(a) * 0.62 * k, Math.sin(a) * 0.62 * k, 0, 0.35); } }
 }
 // Medalha: fita larga de duas cores e disco dourado com uma estrela em relevo
-function medalha(M, frente, fit) {
-  const nk = fit([0, 1.51, 0, 1, 1, 'neck'])[3], S = new Strands(), pts = [], N = 160, baixo = 0.2, a0 = rgb('#1836b8'), b0 = rgb('#ffffff');
+function medalha(M, frente, fit, lod) {
+  const nk = fit([0, 1.51, 0, 1, 1, 'neck'])[3], S = new Strands(), pts = [], N = lod ? 40 : 160, baixo = 0.2, a0 = rgb('#1836b8'), b0 = rgb('#ffffff');
   for (let k = 0; k <= N; k++) { const a = k / N * PI * 2, f = Math.max(0, -Math.cos(a)), x = Math.sin(a) * 0.082 * nk * (1 - 0.55 * f), y = 1.509 - baixo * Math.pow(f, 1.25), z0 = -0.013 - Math.cos(a) * 0.076 * nk; pts.push([x, y, f > 0 ? Math.max(frente(x, y) + 0.0065, lerp(z0, frente(x, y) + 0.0065, smooth(f * 1.7))) : z0]); }
-  S.add(pts, () => 0.003, (t, s, g) => (Math.abs(Math.cos(g)) > 0.5 ? a0 : b0), { seg: 12, flat: 3.6, rough: 0.6, ref: [0, 0.35, 1] }); M.rigid(S.geo(), null, 'chest', 0, 0, 0, 1, 1, 1, 0, 0, 0, 0.6);
-  const y = 1.509 - baixo - 0.026, z = frente(0, y) + 0.0085, i = -0.1, ouro = '#f2b52c'; M.rigid(new THREE.CylinderGeometry(0.03, 0.03, 0.0055, 40), ouro, 'chest', 0, y, z, 1, 1, 1, PI / 2 + i, 0, 0, 0.2); M.rigid(new THREE.TorusGeometry(0.0285, 0.0026, 8, 40), '#ffd56a', 'chest', 0, y, z + 0.0028, 1, 1, 1, i, 0, 0, 0.18); M.rigid(new THREE.TorusGeometry(0.0062, 0.0018, 6, 16), ouro, 'chest', 0, y + 0.0335, z + 0.001, 1, 1, 1, i, 0, 0, 0.2);
+  S.add(pts, () => 0.003, (t, s, g) => (Math.abs(Math.cos(g)) > 0.5 ? a0 : b0), { seg: lod ? 6 : 12, flat: 3.6, rough: 0.6, ref: [0, 0.35, 1] }); M.rigid(S.geo(), null, 'chest', 0, 0, 0, 1, 1, 1, 0, 0, 0, 0.6);
+  const y = 1.509 - baixo - 0.026, z = frente(0, y) + 0.0085, i = -0.1, ouro = '#f2b52c'; M.rigid(new THREE.CylinderGeometry(0.03, 0.03, 0.0055, lod ? 14 : 40), ouro, 'chest', 0, y, z, 1, 1, 1, PI / 2 + i, 0, 0, 0.2); if (lod) return; M.rigid(new THREE.TorusGeometry(0.0285, 0.0026, 8, 40), '#ffd56a', 'chest', 0, y, z + 0.0028, 1, 1, 1, i, 0, 0, 0.18); M.rigid(new THREE.TorusGeometry(0.0062, 0.0018, 6, 16), ouro, 'chest', 0, y + 0.0335, z + 0.001, 1, 1, 1, i, 0, 0, 0.2);
   for (let k = 0; k < 5; k++) { const t = k / 5 * PI * 2; M.rigid(new THREE.ConeGeometry(0.0068, 0.0165, 4), '#fff0b8', 'chest', -Math.sin(t) * 0.0088, y + Math.cos(t) * 0.0088, z + 0.0032, 1, 1, 0.4, 0, 0, t, 0.2); } M.rigid(new THREE.SphereGeometry(0.0068, 12, 8), '#fff0b8', 'chest', 0, y, z + 0.0032, 1, 1, 0.42, 0, 0, 0, 0.2);
 }
 // Golas V, polo e padre. O recorte da gola V e a carcela são pintados na textura da camisa
