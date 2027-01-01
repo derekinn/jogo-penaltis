@@ -3,7 +3,7 @@
 import { store } from './store.js';
 
 // comemoração que é uma sequência, e não uma pose: no gol que merece festa, a cena espera ela acabar. O segundo número é o gol comum, sem a turma: dá tempo de virar para a câmera
-const CENA = { biquinho: [6.8, 1.9] };
+const CENA = { biquinho: [7.5, 1.9] };
 
 export const passoJogo = {
   // lances históricos, estreia e partida ao vivo guardam o tempo antigo: os dois primeiros são espetáculo, e ao vivo os dois aparelhos contam juntos
