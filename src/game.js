@@ -11,7 +11,7 @@ import { World } from './world.js';
 import { jogoAvancado } from './avancado.js';
 import { jogoQueda, jaCaiu } from './queda.js';
 import { FX } from './fx.js';
-import { Kicker, KeeperRig, WallMan, RUN, placa, sombraLeve } from './human.js';
+import { ENTRA, Kicker, KeeperRig, WallMan, RUN, placa, sombraLeve } from './human.js';
 import { Keeper, LEVELS, DEFEND, arrival, entre } from './keeper.js';
 import { step, makeBall, preview, autoWall, regraArea, comGoleiro, foraDaArea, DT, R, GOAL } from './physics.js';
 import { vibra } from './vibra.js';
@@ -69,7 +69,7 @@ const hinoDe = (t) => [...(t.id === 'eu' ? t.name || 'eu' : t.id)].reduce((a, c)
 const DETALHES = ['tinta', 'tintaC', 'beardC', 'browC', 'enf', 'enfC', 'risco', 'pint', 'pintC', 'colar', 'perna'];
 const QUADRO = { body: [2.12, 0.96, 1.5, 6.4], acao: [2.15, 0.98, 1.5, 6.4], head: [0.52, 1.635, 0.5, 2.1], crest: [0.68, 1.33, 0.66, 2.3], arms: [1, 1.2, 1.35, 3.4], legs: [1.02, 0.5, 0.9, 3.4], meiao: [0.62, 0.27, 0.62, 2.8], neck: [0.52, 1.44, 0.6, 2.2], boots: [0.66, 0.24, 0.9, 3], ball: [0.4, 0.85, 0.4, 1.7], keeper: [2.2, 1.02, 1.7, 6.4] };
 const CALMO = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DURA = { protesto: 5.5, silencio: 5, medita: 4.5, nana: 4, samba: 4, mortal: 2.3, giro: 3, peixinho: 3, continencia: 4.2, coracao: 4, orelha: 4.5, robo: 4.8, passinho: 4.5, lua: 4.2, flexao: 5, estrelinha: 3.4, frio: 4, soco: 3.4, cruzados: 4, aberto: 4, gorila: 4, trava: 4.2, foto: 4.5, biquinho: 4.6, muque: 4.2, calma: 5.8, tempora: 4 }, PERTO = { protesto: 1, silencio: 1, biquinho: 1, tempora: 1, trava: 1, foto: 1, orelha: 1, coracao: 1, continencia: 1 };
+const DURA = { protesto: 5.5, silencio: 5, medita: 4.5, nana: 4, samba: 4, mortal: 2.3, giro: 3, peixinho: 3, continencia: 4.2, coracao: 4, orelha: 4.5, robo: 4.8, passinho: 4.5, lua: 4.2, flexao: 5, estrelinha: 3.4, frio: 4, soco: 3.4, cruzados: 4, aberto: 4, gorila: 4, trava: 4.2, foto: 4.5, biquinho: 6, muque: 4.2, calma: 5.8, tempora: 4 }, PERTO = { protesto: 1, silencio: 1, biquinho: 1, tempora: 1, trava: 1, foto: 1, orelha: 1, coracao: 1, continencia: 1 };
 export class Game {
   constructor(canvas, ui) {
     this.canvas = canvas; this.ui = ui; this.ses = null; this.phase = 'menu'; this.t = 0; this.clock = 0; this.scale = 1; this.paused = false; this.shot = 'colocado'; this.contact = { x: 0, y: 0 }; this.spinY = 0;
@@ -586,7 +586,7 @@ export class Game {
     if (s.kind === 'amigo') bonus = s.over === 'win' ? Math.round(40 * LEVELS[s.level].mult) : CONSOLO;
     if (s.kind === 'dia') bonus = s.premio;
     if (bonus) { ev.push(...store.add(bonus, bonus * 0.8)); s.coins += bonus; } s.bonus = bonus; s.pacotes = album.partida(s); s.premios = store.premios(); ev.push(...s.premios, ...store.achieve()); store.save(); const win = s.over === 'win' || !!s.record; if (s.fimLig?.fim?.pos === 1) this.dress();
-    sfx.tenso = false; if (win) { sfx.cheer(1); sfx.canto(1.4); vibra.faz('vitoria'); this.world.excite(1); this.fx.confetti([this.time().a, this.time().b, '#fff'], 300); if (!(this.ab?.w > 0.5)) this.mood = { id: this.festaId || store.s.equip.celeb, t: 0 }; } else this.abFim();
+    sfx.tenso = false; if (win) { sfx.cheer(1); sfx.canto(1.4); vibra.faz('vitoria'); this.world.excite(1); this.fx.confetti([this.time().a, this.time().b, '#fff'], 300); if (!(this.ab?.w > 0.5 || (this.ab && this.mood?.mais))) this.mood = { id: this.festaId || store.s.equip.celeb, t: 0 }; } else this.abFim();
     if (this.soGol || (s.kind === 'carr' && s.q === 'g' && !s.campeao)) { this.keeper.reset({ mode: 'pen', ball: PEN }); this.me.group.visible = false; this.keeper.home = 0; this.kmood = { id: win ? this.minhaDefesa() || 'vibra' : 'triste', t: 0 }; this.ball = makeBall({ x: 0.9, y: R, z: 1.4 }); this.setWall([]); this.phase = 'over'; this.warnOff(); this.show(); this.opp.group.visible = this.me.group.visible = false; if (this.opK) this.opK.group.visible = false; this.myK.group.visible = true; this.golCam(true); this.ui.over(this, win); if (ev.length) setTimeout(() => this.ui.toasts(ev), 700); return; }
     this.phase = 'over'; this.me.group.visible = true; if (this.opp) this.opp.group.visible = false; if (s.fimLig?.campeao || s.campeao) { this.abFim(); this.festa(); this.ui.over(this, win); setTimeout(() => this.ses === s && this.ui.toasts(ev), 5600); return; } if (win && !this.ab) this.abComeca(); const a = this.me.group.position; this.kt = this.kt > 0.6 ? this.kt : 0.9; this.move(V(a.x + 1.4, 1.35, a.z - 4.6), V(a.x, 1.05, a.z), 40, 2.4); this.ui.over(this, win); if (ev.length) setTimeout(() => this.ui.toasts(ev), 700);
   }
@@ -598,7 +598,7 @@ export class Game {
   defesaca() { const k = this.k; return this.done === 'save' && !!k && (k.corner > 0.35 || k.kmh > 108 || Math.abs((this.rec.find((r) => r.m)?.k.hip.x ?? 0) - (this.keeper.home || 0)) > 1.9); }
   // o que o goleiro faz depois do lance. No gol sofrido, o meu varia a cada vez e o adversário segue o jeito dele; com barreira, às vezes sobra para ela
   // comemoração tocada depois do gol: troca na hora, sem mudar a que está em uso no Vestiário
-  festeja(id) { if (!this.k || !(this.k.goal || this.k.serve) || this.defTurn || !store.festas().includes(id)) return; this.festaId = id; if (this.phase === 'result') { this.mood = { id, t: 0 }; this.t = 0; this.follow = 'me'; this.follow0 = true; } }
+  festeja(id) { if (!this.k || !(this.k.goal || this.k.serve) || this.defTurn || !store.festas().includes(id)) return; this.festaId = id; if (this.phase === 'result') { this.mood = { id, t: 0 }; this.t = 0; this.follow = 'me'; this.follow0 = true; if (ENTRA[id] && !this.ab) this.abComeca(); else this.abEntra(); } }
   minhaDefesa() { const id = store.s.equip.defesa; return id === 'jeito' ? null : id; }
   reage() {
     const gol = this.k.goal || this.k.serve, meu = this.defTurn || this.phase === 'defFly', n = this.ses?.kicks || 0, J = !meu && JEITOS[this.keeper.jt];
@@ -696,7 +696,7 @@ export class Game {
           if (this.done === 'goal' && !calmo && this.espR <= 0) this.move(cp, V(p.x * 0.82, lerp(0.75, p.y, 0.35), -1), this.w < this.h ? 44 : 24, 7);   // na rede: fecha na bola
           else this.move(...this.fit(cp, V(p.x * 0.7, 1.15, 0), lerp(a.f, a.f * 0.86, e), this.done ? null : p), 6);
           if (this.done) { this.endT += real; if (this.endT > this.pBola(false)) { this.defTurn = false; this.go('result'); this.scale = 1; this.slow = 0; const g = this.k.goal || this.k.serve; if (g) { this.mood = { id: this.festaId || store.s.equip.celeb, t: 0 }; this.kmood = this.reage(); this.follow = 'me'; if (this.k.goal && this.pGrande()) this.abComeca(); } else { this.mood = { id: 'triste', t: 0 }; this.kmood = this.done === 'save' ? this.reage() : null; this.follow = this.done === 'save' ? 'keeper' : 'me'; } this.follow0 = true; } } }
-        else { this.abAnda(); const m = this.me.group.position, K = this.keeper.hip, c = this.follow === 'me' ? this.mood?.id === 'protesto' ? [V(m.x + 0.55, 1.55, m.z - 2.9), V(m.x, 1.42, m.z), 34] : [V(m.x + 1.3, 1.3, m.z - 4.4), V(m.x, 1.08, m.z), 40] : [V(K.x * 0.5 + 1.5, 1.15, 5.2), V(K.x, 0.8, 0.3), 38]; if (this.w < this.h) c[2] += 10; if (this.ab) c[2] += 5 * (this.ab.abre || 0); if (this.follow0) { this.follow0 = false; this.cut(...c, 5); } else this.move(...c, 5); if (this.t > this.pCena(false)) this.after(this.pulou); } }
+        else { this.abAnda(); const m = this.me.group.position, K = this.keeper.hip, c = this.follow === 'me' ? this.mood?.id === 'protesto' ? [V(m.x + 0.55, 1.55, m.z - 2.9), V(m.x, 1.42, m.z), 34] : this.mood?.id === 'biquinho' ? (([a, b]) => [V(m.x + 0.15, 1.24, m.z - b), V(m.x, 1.4 - a * 0.16, m.z), 33 + a * 9])(this.mood.mais ? [1 - smooth(this.mood.t - 0.75), 2.9] : [0, 2.9]) : [V(m.x + 1.3, 1.3, m.z - 4.4), V(m.x, 1.08, m.z), 40] : [V(K.x * 0.5 + 1.5, 1.15, 5.2), V(K.x, 0.8, 0.3), 38]; if (this.w < this.h) c[2] += 10; if (this.ab) c[2] += 5 * (this.ab.abre || 0); if (this.follow0) { this.follow0 = false; this.cut(...c, 5); } else this.move(...c, 5); if (this.t > this.pCena(false)) this.after(this.pulou); } }
       else { this.simulate(dt, true); this.snap(); this.drawDef(dt); if (this.t > this.pCena(true)) this.after(this.pulou); }
     }
     if (ph === 'defAim') { this.keeper.update(dt, null); this.kt = null; this.drawDef(dt); this.defWait -= dt; if (this.aoVivo) this.vvDefAim(); else if (this.defWait < 0) { this.fire(this.ses.tiro ? this.ses.tiro : this.ses.dh ? chuteD(this.ses.dh, !this.ses.demo, this.ses.nv) : this.ses.cob ? chute(this.ses.cob, this.bp, this.wall, this.world.wet) : aiShot(this.ses.nivDef ?? this.ses.level, this.bp), 0); sfx.whistle(1); } }

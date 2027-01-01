@@ -662,7 +662,8 @@ function patchChar(s) { // aspereza por vértice, luz de contorno e tom quente n
       if(vR>=2.){float fq=fwidth(vR),fs=sin(vR*31.)*.5+sin(vR*13.7+1.3)*.32+sin(vR*57.+.6)*.24;diffuseColor.rgb*=1.+.75*fs*(1.-smoothstep(.04,.2,fq));}`)
     .replace('#include <normal_fragment_maps>', `vec3 nGeo=normal;
       #include <normal_fragment_maps>
-      if(!(dot(normal,normal)>.25&&dot(normal,normal)<4.))normal=nGeo; // o relevo pode dar 0/0 em pixels rasantes`)
+      if(!(dot(normal,normal)>.25&&dot(normal,normal)<4.))normal=nGeo; // o relevo pode dar 0/0 em pixels rasantes
+      if(vR<1.){vec3 vv=normalize(vViewPosition);float nv=dot(normal,vv);if(nv<0.)normal=normalize(normal-2.*nv*vv);} // com o braço erguido, o pano da axila fica com a normal virada para trás e brilhava como um remendo cinza`)
     .replace('#include <opaque_fragment>', `float fz=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=diffuseColor.rgb*fz*mix(vec3(.16,.18,.22),vec3(.26,.17,.13),isSkin)*(.35+ambientLightColor*.35);
       #if NUM_DIR_LIGHTS>0
       float wr=dot(normal,directionalLights[0].direction);outgoingLight+=isSkin*diffuseColor.rgb*directionalLights[0].color*vec3(.06,.018,.009)*smoothstep(-.45,.05,wr)*(1.-smoothstep(.05,.55,wr));
