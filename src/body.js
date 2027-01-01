@@ -517,7 +517,7 @@ export function bodyGeo(look, kit, lod) {
     }
     if (ex.includes('pulseiras') && s === 'L' && !kit.gloves && !comp) { const cs = [look.time?.[0] || '#ffd21f', '#17171c', look.time?.[1] || '#0f8a56']; for (let k = 0; k < 3; k++) { const y = 0.9205 - k * 0.0088, f = long ? 1.24 : 1.13; M.loft([[ax, y + 0.0038, 0, 0.0222 * f, 0.0287 * f, F, 0.6, H], [ax, y + 0.001, 0, 0.0242 * f, 0.0307 * f, F, 0.6, H], [ax, y - 0.0018, 0, 0.0238 * f, 0.0303 * f, F, 0.6, H], [ax, y - 0.0038, 0, 0.0214 * f, 0.0285 * f, F, 0.6, H]], cs[k], { seg: 24, sm: 2, capA: false, capB: false, rough: 0.55, def: (a) => 1 + 0.05 * Math.sin(a * 12) }); } }
     if (kit.gloves) { // luva de goleiro: punho com fecho, corpo acolchoado, palma de látex, gomos no dorso e dedos que dobram (a palma fica virada para -z)
-      const gl = kit.gloves, z = 0.004, ga = { rough: ROUGH.glove, seg: 14, sm: 2 }, P = 'thumb' + s;
+      const gl = kit.gloves, z = 0.004, ga = { rough: gl?.lustro ? 0.16 : ROUGH.glove, seg: 14, sm: 2 }, P = 'thumb' + s;
       // o látex é uma casca com a mesma forma: salta do lado da palma e some para dentro no dorso. A borda sai do encontro das duas, nítida em qualquer distância
       const casca = (k) => (a) => lerp(0.8, 1 + k, smooth((-Math.sin(a) + 0.12) / 0.3)), gomo = (k) => (a) => lerp(0.9, 1 + k, smooth((Math.sin(a) - 0.3) / 0.25)), dx = [-0.0385, -0.0128, 0.013, 0.0383], nos = (a, y) => { const x = Math.cos(a) * 0.056 * g; let v = 0; for (const d of dx) v += gs(x - d, 0.0085); return v; };
       // punho: elástico canelado, faixa e a ponta do fecho

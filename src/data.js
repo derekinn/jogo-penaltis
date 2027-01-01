@@ -59,6 +59,7 @@ export const SHOP = {
     { id: 'canario', name: 'Canário', price: 250, a: '#ffd21f', b: '#0f8a56' }, { id: 'vulcao', name: 'Vulcão', price: 350, a: '#ff4a1f', b: '#ffd21f' },
     { id: 'chiclete', name: 'Chiclete', price: 450, a: '#ff6fa8', b: '#19b3c4' },
     { id: 'mata', name: 'Mata', price: 300, a: '#0f6b45', b: '#c6f032' }, { id: 'praia', name: 'Praia', price: 300, a: '#19b3c4', b: '#ffffff' }, { id: 'medida', name: 'Sob medida', price: 550, livre: true, a: '#1d3fc4', b: '#ffd21f' }, { id: 'ouro', name: 'Pé de ouro', price: 1000, level: 8, a: '#d9a520', b: '#fff3c9' },
+    { id: 'onix', name: 'Ônix e ouro', price: 18000, luxo: true, a: '#14151b', b: '#f2b632', lustro: true },
     { id: 'relampago', name: 'Relâmpago', premio: SEMANA, a: '#f7e017', b: '#5b1fd6' }, { id: 'esmeralda', name: 'Esmeralda', premio: SEMANA, a: '#00a878', b: '#e9c46a' },
     { id: 'derbi', name: 'Dérbi', premio: 'Complete as 3 fases do evento Semana do clássico', vai: 'evento', a: '#c8102e', b: '#ffffff', lustro: true, p: (s, t) => [t.evs?.classico?.f || 0, 3] },
     { id: 'figurinha', name: 'Figurinha', premio: 'Complete 3 páginas do álbum', vai: 'album', a: '#14b8a6', b: '#ffd21f', lustro: true, p: (s, t) => [pagsAlbum(t), 3] },
@@ -107,6 +108,7 @@ export const SHOP = {
     { id: 'classica', name: 'Clássica 70', price: 0 }, { id: 'capotao', name: 'Capotão', price: 200 }, { id: 'canarinho', name: 'Canarinho', price: 300 },
     { id: 'espiral', name: 'Espiral', price: 350 }, { id: 'cobogo', name: 'Cobogó', price: 450 }, { id: 'melancia', name: 'Melancia', price: 500 },
     { id: 'neon', name: 'Vaga-lume', price: 700, level: 5 }, { id: 'galaxia', name: 'Galáxia', price: 800, level: 7 }, { id: 'ouro', name: 'Bola de ouro', price: 2400, level: 11 },
+    { id: 'diamante', name: 'Diamante', price: 30000, luxo: true },
     { id: 'vitral', name: 'Vitral', premio: SEMANA }, { id: 'onca', name: 'Onça-pintada', premio: SEMANA },
     { id: 'lenda', name: 'Lenda', premio: 'Complete o capítulo Lenda', vai: 'chs', p: (s, t) => feitos(t, 33, 48) },
     { id: 'praia', name: 'Bola de praia', premio: 'Faça 40 embaixadinhas sem deixar cair', vai: 'emba', p: (s, t) => [t.emba?.v === 2 ? t.emba.rec : 0, 40] }, { id: 'lata', name: 'Lataria', premio: 'Acerte 12 no mesmo desafio do travessão', vai: 'trave', p: (s, t) => [t.trave?.rec || 0, 12] },
@@ -119,6 +121,7 @@ export const SHOP = {
   trail: [
     { id: 'none', name: 'Sem rastro', price: 0 }, { id: 'vento', name: 'Vento', price: 0, c: ['#ffffff', '#cfe6ff'] }, { id: 'fogo', name: 'Fogo', price: 400, c: ['#ffd21f', '#ff3a12'] },
     { id: 'gelo', name: 'Gelo', price: 400, c: ['#e6fbff', '#28b7ff'] }, { id: 'bandeira', name: 'Verde e amarelo', price: 450, c: ['#ffdf20', '#11a04f'] }, { id: 'arco', name: 'Arco-íris', price: 1000, level: 8, c: ['rainbow', 'rainbow'] },
+    { id: 'cometa', name: 'Cometa', price: 15000, luxo: true, c: ['#ffffff', '#2fb4ff'], brilha: true, cauda: 1.9 },
     { id: 'aurora', name: 'Aurora', premio: SEMANA, c: ['#b6ffd9', '#e0359b'] }, { id: 'ouropo', name: 'Ouro em pó', premio: SEMANA, c: ['#fff6c8', '#e09a00'] },
     { id: 'fogos', name: 'Fogos de artifício', premio: 'Complete as 3 fases do evento Virada na gaveta', vai: 'evento', c: ['#ffe27a', '#ff4fa0'], brilha: true, p: (s, t) => [t.evs?.virada?.f || 0, 3] },
     { id: 'miragem', name: 'Miragem', premio: 'Engane 15 vezes o goleiro que esperava outro chute', vai: 'pen', c: ['#c9fff4', '#ff4f9a'], brilha: true, p: (s) => [s.engana, 15] },
@@ -128,6 +131,12 @@ export const SHOP = {
   grass: [
     { id: 'listrado', name: 'Listrado', price: 0 }, { id: 'xadrez', name: 'Xadrez', price: 200 }, { id: 'diagonal', name: 'Diagonal', price: 250 },
     { id: 'circulos', name: 'Círculos', price: 400 }, { id: 'terrao', name: 'Terrão', price: 500 }, { id: 'azul', name: 'Sintético azul', price: 700, level: 6 },
+  ],
+  rede: [ // a rede dos dois gols que aparecem é a mesma malha: muda só a cor de cada ponto
+    { id: 'branca', name: 'Branca', price: 0 }, { id: 'preta', name: 'Preta', price: 500 }, { id: 'time', name: 'Cores do time', price: 6000, luxo: true }, { id: 'ouro', name: 'Rede de ouro', price: 20000, luxo: true },
+  ],
+  gol: [ // festa do gol (efeitos.js)
+    { id: 'papel', name: 'Papel picado', price: 0 }, { id: 'ouro', name: 'Chuva de ouro', price: 10000, luxo: true }, { id: 'sinal', name: 'Sinalizadores', price: 25000, luxo: true }, { id: 'show', name: 'Show de fogos', price: 40000, luxo: true },
   ],
   stadium: [
     { id: 'maraca', name: 'Maracanã', price: 0, bio: 'Rio de Janeiro. Casa do Flamengo, redondo e com a cobertura branca.' },
@@ -145,6 +154,7 @@ export const SHOP = {
   gloves: [
     { id: 'classica', name: 'Branca', price: 0, a: '#f2f2ee', b: '#1d3fc4' }, { id: 'laranja', name: 'Laranja', price: 120, a: '#ff7a1f', b: '#17171c' },
     { id: 'limao', name: 'Limão', price: 200, a: '#c6f032', b: '#17171c' }, { id: 'couro', name: 'Couro antigo', price: 350, a: '#8a5a30', b: '#3b2413' }, { id: 'rosa', name: 'Rosa-choque', price: 350, a: '#ff4f9a', b: '#ffffff' },
+    { id: 'onix', name: 'Ônix e ouro', price: 12000, luxo: true, a: '#14151b', b: '#f2b632', lustro: true },
     { id: 'brasa', name: 'Brasa', premio: SEMANA, a: '#e8331c', b: '#ffc21f' }, { id: 'cristal', name: 'Cristal', premio: SEMANA, a: '#9be8f5', b: '#6a2fd0' },
     { id: 'finalissima', name: 'Finalíssima', premio: 'Complete as 3 fases do evento Final de campeonato', vai: 'evento', a: '#1533b5', b: '#ffcf4a', p: (s, t) => [t.evs?.final?.f || 0, 3] },
     { id: 'zerada', name: 'Rede limpa', premio: 'Vença 5 disputas sem sofrer gol', vai: 'pen', a: '#dff3ff', b: '#0d3b8a', p: (s) => [s.limpas, 5] },
@@ -162,6 +172,8 @@ export const SHOP = {
     { id: 'erguer', name: 'Ergue a taça', premio: 'Ganhe 3 títulos: copas, ligas ou carreira', vai: 'mata', p: (s, t) => [titulos(s, t), 3] },
   ],
 };
+// Coleção de luxo: para quem já tem quase tudo e não tinha no que gastar
+export const LUXO = Object.entries(SHOP).flatMap(([c, l]) => l.filter((i) => i.luxo).map((i) => [c, i.id]));
 // Saíram da loja por ficarem feias. Quem tinha comprado recebe as moedas de volta (store.limpo)
 export const APOSENTADAS = { celeb: { mascara: 350, dab: 300, arqueiro: 500 } };
 export const TIMES = [{ id: 'dia', name: 'Tarde de sol' }, { id: 'poente', name: 'Fim de tarde' }, { id: 'noite', name: 'Noite' }];

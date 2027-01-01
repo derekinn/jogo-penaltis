@@ -251,10 +251,16 @@ export class World {
     for (const s of [-1, 1]) panel((u, w) => [s * PX, w * BY, lerp(z, -dz(w), u)], 9, 12, 1.6, BY, [s, 0, 0], (u, w) => u === 0 || u === 1 || w === 0 || w === 1);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     this.net = { rest: Float32Array.from(pos), off: new Float32Array(pos.length), vel: new Float32Array(pos.length), nor, pin, nb, g, live: 0 };
-    this.netMat = new THREE.MeshBasicMaterial({ map: netTex(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.8 });
+    this.netMat = new THREE.MeshBasicMaterial({ map: netTex(), vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.8 });
     const m = new THREE.Mesh(g, this.netMat); m.renderOrder = 3; m.frustumCulled = false; G.add(m);
     const sag = this.net; for (let i = 0; i < pin.length; i++) if (pin[i]) { const y = pos[i * 3 + 1]; sag.rest[i * 3 + 2] -= Math.sin(y / BY * Math.PI) * 0.05 * (nor[i * 3] ? 0 : 1); }
-    g.attributes.position.array.set(sag.rest); this.shakeG = 0;
+    g.attributes.position.array.set(sag.rest); this.shakeG = 0; this.setRede('branca');
+  }
+  // cor da rede: branca, preta, as cores do time em faixas ou ouro, que clareia no alto
+  setRede(id, a, b) {
+    const k = [id, a, b].join(); if (this.redeK === k) return; this.redeK = k; const N = this.net, P = N.rest, n = P.length / 3, c = new Float32Array(n * 3), A = new THREE.Color(), B = new THREE.Color();
+    for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1]; if (id === 'preta') A.set('#15171c'); else if (id === 'ouro') A.set('#ffae14').lerp(B.set('#fff0b4'), clamp(0.3 + clamp(y / BY) * 0.35 + 0.35 * Math.sin(x * 2.1 + y))); else if (id === 'time') A.set(Math.floor((x + 20) / 0.9) % 2 ? a : b); else A.set('#ffffff'); A.toArray(c, i * 3); }
+    N.g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const fina = id === 'branca'; this.netMat.opacity = fina ? 0.8 : 1; this.fios ||= { f: this.netMat.map }; this.netMat.map = fina ? this.fios.f : (this.fios.g ||= netTex(id === 'preta' ? 7 : 12));   // de longe, o fio comum some na torcida: as de cor têm fio mais grosso
   }
   paraRede() { const N = this.net; N.off.fill(0); N.vel.fill(0); N.live = 0.1; }   // rede em repouso: o replay volta no tempo
   // a pancada espalha uma onda pela rede em volta de onde a bola bateu

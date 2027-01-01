@@ -149,6 +149,8 @@ const BALL = {
   cobogo: (d) => { const p = panels(d), t = p.edge; return t < 0.018 ? [30, 96, 120] : t < 0.05 ? [250, 246, 232] : t < 0.075 ? [240, 120, 60] : [250, 246, 232]; },
   melancia: (d) => { const a = Math.atan2(d[2], d[0]) * 8 + Math.sin(d[1] * 14) * 0.7 + Math.sin(d[1] * 31) * 0.3, k = Math.sin(a); return k > 0.2 ? [22, 74, 34] : k > -0.1 ? [52, 122, 52] : [128, 184, 82]; },
   neon: (d) => { const p = panels(d); return p.edge < 0.02 ? [90, 255, 170] : p.pent ? [18, 90, 80] : [12, 26, 40]; },
+  // lapidada: cada pedra é cortada em triângulos, do centro para cada vizinha, e cada corte pega a luz de um jeito
+  diamante: (d) => { let q = -1, q2 = -1, k = 0, k2 = 0; for (let i = 0; i < 270; i += 3) { const v = d[0] * PINTAS[i] + d[1] * PINTAS[i + 1] + d[2] * PINTAS[i + 2]; if (v > q) { q2 = q; k2 = k; q = v; k = i / 3; } else if (v > q2) { q2 = v; k2 = i / 3; } } const h = Math.abs(Math.sin(k * 12.9898 + k2 * 78.233) * 43758.5453) % 1, e = clamp((q - q2) / 0.006), u = h < 0.16 ? 0.05 : h > 0.72 ? 1 : 0.35 + h * 0.6, b = (1 - e) * 0.5; return [60 + 195 * u, 140 + 115 * u, 205 + 50 * u].map((v) => v + (255 - v) * b); },
   galaxia: (d) => { const n = Math.sin(d[0] * 5 + Math.sin(d[1] * 7) * 2) * Math.cos(d[2] * 6 + d[1] * 3), st = Math.sin(d[0] * 91.7) * Math.sin(d[1] * 87.1) * Math.sin(d[2] * 95.3); if (st > 0.86) return [255, 255, 255]; return [58 + 110 * clamp(n), 26 + 40 * clamp(-n), 110 + 90 * Math.abs(n)]; },
   vitral: (d) => { const p = panels(d), k = clamp((p.edge - 0.02) / 0.1), c = p.pent ? [255, 205, 60] : [[214, 40, 57], [22, 120, 200], [20, 150, 95], [120, 50, 170], [240, 120, 30]][p.i % 5]; return p.edge < 0.022 ? [22, 20, 28] : c.map((v) => v * (0.62 + 0.38 * k) + 40 * k * (0.5 + 0.5 * Math.sin(d[0] * 9 + d[1] * 7))); },
   onca: (d) => { let q = -1; for (let i = 0; i < 270; i += 3) { const k = d[0] * PINTAS[i] + d[1] * PINTAS[i + 1] + d[2] * PINTAS[i + 2]; if (k > q) q = k; } const k = Math.sqrt(Math.max(0, 2 - 2 * q)) + 0.018 * Math.sin(d[0] * 23 + d[1] * 17) * Math.cos(d[2] * 21); return k <= 0.062 ? [176, 104, 34] : k < 0.115 && Math.sin(Math.atan2(d[1], d[0]) * 3 + d[2] * 31) > -0.72 ? [34, 22, 14] : [236, 172, 72]; },
@@ -190,8 +192,8 @@ export function ballThumb(id, S = 128) {
   g.putImageData(im, 0, 0); return c.toDataURL();
 }
 
-export function netTex() {
-  const c = cv(64, 64), g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+export function netTex(fio = 5) {
+  const c = cv(64, 64), g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = fio; g.strokeRect(0, 0, 64, 64); g.fillStyle = '#fff'; for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]]) { g.beginPath(); g.arc(x, y, fio + 1, 0, 7); g.fill(); }
   const t = toTex(c, true); t.anisotropy = 16; return t;
 }
 const MARCAS = [['Café Trivela', '#5a2d14', '#ffe9c7'], ['GUARANÁ GAVETA', '#0c7a3d', '#ffe11f'], ['Chuteiras Canhota', '#ffffff', '#1d3fc4'], ['Banco Travessão', '#101a4a', '#ffffff'], ['RÁDIO RESENHA 98,7', '#e8402f', '#ffffff'], ['Pastel da Arquibancada', '#ffd21f', '#8d1f1f'], ['Na gaveta', '#1533b5', '#ffd21f'], ['Ótica do Bandeirinha', '#19b3c4', '#0b1445']];

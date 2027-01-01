@@ -4,7 +4,7 @@ import { glowTex, targetTex, caraTex } from './tex.js';
 import { GOAL, BY, PX } from './physics.js';
 import { rand, pick, clamp, lerp } from './util.js';
 
-const N = 520, NC = 420;
+const N = 760, NC = 420;
 export class FX {
   constructor(scene) {
     this.scene = scene; this.p = []; this.c = [];
@@ -40,7 +40,8 @@ export class FX {
   poeira(p, d, f, c) { const k = new THREE.Color(c), n = 5 + Math.round(f * 6); for (let i = 0; i < n; i++) { const v = rand(0.6, 2.6) * (0.5 + f), a = rand(-0.9, 0.9), x = d.x * Math.cos(a) - d.z * Math.sin(a), z = d.z * Math.cos(a) + d.x * Math.sin(a); this.spawn({ x: p.x + rand(-0.1, 0.1), y: 0.05, z: p.z + rand(-0.1, 0.1), vx: x * v, vy: rand(0.15, 0.7), vz: z * v, l: rand(0.25, 0.6), s: rand(0.1, 0.24), c: k, a: 0.12, dr: 3 }); } }
   turf(p, dir, n = 14, dirt) { for (let i = 0; i < n; i++) this.bit({ x: p.x + rand(-0.08, 0.08), y: 0.03, z: p.z, vx: dir.x * rand(0.5, 3) + rand(-1, 1), vy: rand(1, 3.4), vz: dir.z * rand(0.5, 3) + rand(-0.6, 0.6), l: rand(0.5, 0.9), s: rand(0.015, 0.045), g: 9.8, dr: 0.5, c: Math.random() < 0.35 || dirt ? '#5a4226' : pick(['#4b8f2e', '#5da33a', '#3a7a26']) }); }
   confetti(cols, n = 260, z0 = 0, dx = 13, k = 1) { for (let i = 0; i < n; i++) this.bit({ x: rand(-dx, dx), y: rand(6, 13), z: z0 + rand(-7, 6), vx: rand(-1, 1), vy: rand(-0.5, 1), vz: rand(-0.6, 1), l: rand(3, 6.5), s: rand(0.06, 0.13) * k, g: 1.8, dr: 1.1, flutter: 1, c: pick(cols) }); }
-  setTrail(c, brilha) { this.trailC = c; this.brilha = brilha; }
+  setTrail(c, brilha, cauda = 1) { this.trailC = c; this.brilha = brilha; this.cauda = cauda; }
+  cor(c) { return ((this.cores ||= {})[c] ||= new THREE.Color(c)); }   // uma cor só por nome: as festas soltam centenas de pontos
   clear() { this.hist = []; this.trail.visible = false; }
   update(dt, cam, ball, live, clock) {
     // partículas
@@ -52,7 +53,7 @@ export class FX {
     this.cm.count = i; if (i) { this.cm.instanceMatrix.needsUpdate = true; this.cm.instanceColor.needsUpdate = true; }
     // rastro
     const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) { H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (this.brilha) for (let k = 0; k < 2; k++) this.spawn({ x: ball.x + rand(-0.1, 0.1), y: ball.y + rand(-0.1, 0.1), z: ball.z + rand(-0.1, 0.1), vx: rand(-0.5, 0.5), vy: rand(-0.2, 0.7), vz: rand(-0.5, 0.5), l: rand(0.4, 0.95), s: rand(0.05, 0.15), c: new THREE.Color(pick(col)), g: 1.2 }); } if (H.length > this.TL) H.pop(); } else if (H.length) { for (this.some = Math.min(6, (this.some || 0) + dt * 120); this.some >= 1; this.some--) H.pop(); }
-    this.trail.visible = H.length > 2 && !!col; if (this.trail.visible) this.ribbon(H, this.TL, this.tp, this.tc, this.trail, cam, (u) => 0.095 * (1 - u), (u, o) => { if (col[0] === 'rainbow') C.setHSL((u * 1.2 + clock) % 1, 1, 0.55); else C.copy(A.set(col[0])).lerp(B.set(col[1]), clamp(u * 1.5)); o[0] = C.r; o[1] = C.g; o[2] = C.b; o[3] = 0.62 * Math.pow(1 - u, 1.4); });
+    this.trail.visible = H.length > 2 && !!col; if (this.trail.visible) this.ribbon(H, this.TL, this.tp, this.tc, this.trail, cam, (u) => 0.095 * (this.cauda || 1) * (1 - u), (u, o) => { if (col[0] === 'rainbow') C.setHSL((u * 1.2 + clock) % 1, 1, 0.55); else C.copy(A.set(col[0])).lerp(B.set(col[1]), clamp(u * 1.5)); o[0] = C.r; o[1] = C.g; o[2] = C.b; o[3] = 0.62 * Math.pow(1 - u, 1.4); });
     if (this.bar.visible) { this.barF = Math.max(0, this.barF - dt * 1.6); this.bar.material.opacity = 0.62 + 0.2 * Math.sin(clock * 3.4) + 0.2 * this.barF; const s = 1 + this.barF * 1.3; this.bar.scale.set(s, 1, s); }
     for (const t of this.targets) { if (t.amp && !t.hit) t.m.position.x = t.x = t.x0 + Math.sin(clock * Math.PI * 2 / t.per) * t.amp; if (t.cara === 'peixe') t.m.rotation.y = Math.cos(clock * Math.PI * 2 / t.per) < 0 ? Math.PI : 0; /* nada para onde vai */ else if (t.cara === 'balao') t.m.rotation.z = Math.sin(clock * 1.7) * 0.12; else t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }
   }
