@@ -44,6 +44,8 @@ Quem abre o jogo pela primeira vez já cai num pênalti (`src/estreia.js`): uma 
 
 Com o celular em pé, a câmera fica na arquibancada atrás do gol (`defCam` em `src/game.js`), mais longe e com zoom: o batedor aparece perto do dobro do tamanho e dá para ler a corrida dele. Na falta de lado ela vai para o lado oposto (`defLado`). `vistaDoFundo`, em `src/world.js`, diz até onde recuar em cada estádio sem torcedor na frente. As bandeiras não ficam nesse trecho e o bandeirão some quando a câmera está do lado dele. Deitado, nada mudou. Teste: `node test/defcam.mjs`.
 
+Nem todo toque é para o goleiro. O gesto de sair do iPhone começa na borda de baixo, a Central de Controle na de cima, e o dedo às vezes erra a pausa por pouco. `toqueAlheio` (`src/game.js`) ignora essas faixas e os 250 ms depois de Continuar, e um toque que o aparelho toma para ele devolve a aposta anterior. Teste: `node test/pausa.mjs`.
+
 ## O goleiro de cada time
 
 `src/goleiros.js` dá nome, rosto e uniforme ao goleiro de cada time: Marcos no Palmeiras, Rogério Ceni no São Paulo, Dibu na Argentina. O jeito de jogar e a força continuam vindo de um dos seis goleiros do jogo (o `k` do time em `clubes.js`), então a dificuldade não muda e o caderno segue valendo; ele diz quem mais joga daquele jeito. Vale em disputa, copa, temporada, carreira e cobrança livre contra um time. Desafio, dia, série e o botão do caderno (`puro`) usam o goleiro do jogo. Teste: `node test/goleiros.mjs`, e `folha` para ver todos os rostos.

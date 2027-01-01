@@ -36,7 +36,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 ## Testes
 
 - Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
-- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`, `subir`, `estudo`, `raros`, `dois`, `colar`, `visuais`, `luxo compra`, `luxo campo`, `abraco regras`.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`, `subir`, `estudo`, `raros`, `dois`, `colar`, `visuais`, `luxo compra`, `luxo campo`, `abraco regras`, `pausa`, `pausa 852x393`.
 - Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
 - Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
 - Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
@@ -88,6 +88,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - **Mais lances históricos** (31/12/2026), pedidos por quem joga: 12 gols (30 no total) e 12 defesas (20), com datas e placares conferidos na internet. Lance novo entra no fim de `LANCES` e de `DEFESAS`, porque o álbum guarda os primeiros pela ordem. A falta de Gerrard é a primeira defesa com barreira. Corrigido: "Ver como foi" às vezes terminava em gol. No ar desde 01/01/2027. **Falta a opinião de quem joga** sobre a escolha e a dificuldade.
 - **Visuais salvos, coleção de luxo e companheiros na comemoração** (01/01/2027), pedidos por quem joga: `src/visuais-tela.js`, `src/efeitos.js` com a aba Luxo, e `src/abraco.js`. No ar desde 01/01/2027. **Falta a opinião de quem joga** e a velocidade no iPhone na hora do abraço.
 - **Biquinho igual ao vídeo** (01/01/2027), pedido por quem joga com um vídeo do Enzo Fernández: a cena inteira, com o aperto de mão, o tranco e o empurrão dos companheiros, e as mãos que fecham em concha (`abEnzo` em `src/abraco.js`). Corrigido junto um remendo cinza na axila com o braço erguido. No ar desde 01/01/2027. **Falta a opinião de quem joga.**
+- **Goleiro que pulava ao sair do jogo** (01/01/2027), visto por quem joga: o gesto de sair do iPhone começa na borda de baixo e valia como toque no gol. `toqueAlheio` em `src/game.js` ignora as bordas de cima e de baixo, a volta do botão de pausa e o toque dobrado em Continuar (teste `test/pausa.mjs`). Na branch de trabalho, **falta a autorização para publicar**.
 - Ideias oferecidas e ainda não pedidas: vida fora do campo e seleção na carreira, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.
