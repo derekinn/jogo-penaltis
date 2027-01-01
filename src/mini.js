@@ -2,7 +2,8 @@
 // Uma por vez, só das que estão à vista, e guardada enquanto o visual não muda.
 import * as THREE from 'three';
 import { headGeo, charMats } from './body.js';
-import { alterna, SOMA } from './data.js';
+import { Kicker } from './human.js';
+import { alterna, SOMA, SHOP } from './data.js';
 
 // de onde olhar: [giro, altura do centro, tamanho do quadro, desvio para o lado]. O giro é da cabeça, em radianos
 const FRENTE = [0.35, 0.135, 0.34], VISTA = { hair: [0.6, 0.145, 0.39], tinta: [0.75, 0.145, 0.39], enf: [1.1, 0.12, 0.36], risco: [1.25, 0.16, 0.27], brow: [0, 0.155, 0.15], pint: [-0.3, 0.118, 0.19], beard: [0.3, 0.075, 0.22], nose: [0.5, 0.122, 0.15], mouth: [0.2, 0.077, 0.13], face: [0.2, 0.12, 0.3], traco: [0.35, 0.115, 0.27], ear: [1.15, 0.105, 0.13, -0.034], acc: FRENTE };
@@ -18,7 +19,9 @@ export class Mini {
     if (cat === 'hair') { L.acc = 'none'; L.enf = 'none'; L.risco = 'none'; } if (['tinta', 'risco', 'enf'].includes(cat)) L.acc = 'none'; if (cat === 'risco') L.enf = 'none'; if (['brow', 'pint', 'nose', 'face', 'traco', 'beard', 'mouth'].includes(cat)) L.acc = 'none'; if (cat === 'brow') { L.hair = 'buzz'; L.tinta = 'none'; L.risco = 'none'; }
     return L;
   }
-  chave(cat, id) { const L = this.olhar(cat, id); return cat + CAMPOS.map((k) => L[k]).join('|'); }
+  // visual salvo: o corpo inteiro
+  veste(i) { return this.g.ui.vsVeste(this.g.ui.vsLista()[i] || {}); }
+  chave(cat, id) { if (cat === 'corpo') return cat + JSON.stringify([this.g.ui.vsLista()[id], this.g.detail]); const L = this.olhar(cat, id); return cat + CAMPOS.map((k) => L[k]).join('|'); }
   // já tem foto? devolve; senão devolve vazio e ela aparece quando ficar pronta
   de(cat, id) { return this.fotos.get(this.chave(cat, id)) || ''; }
   // por tempo, não por quadro: em 120 Hz o ritmo é o mesmo, e depois de uma foto demorada o jogo respira antes da próxima
@@ -35,12 +38,13 @@ export class Mini {
   // monta o desenho da miniatura com antecedência, para a primeira não travar a abertura do vestiário
   aquece() { this.estudio(); const g = this.g, geo = headGeo(this.olhar('nose', 'none'), 2), m = new THREE.Mesh(geo, this.mat); this.sc.environment = g.scene.environment; this.sc.add(m); g.r.setRenderTarget(null); g.r.compile(this.sc, this.cam); this.sc.remove(m); geo.dispose(); }
   tira(cat, id) {
-    this.estudio(); const g = this.g, r = g.r, C = r.domElement, T = Math.min(200, C.width, C.height); g.pintou = 0;
-    const geo = headGeo(this.olhar(cat, id), 0), m = new THREE.Mesh(geo, this.mat), [gi, cy, S, cx = 0] = VISTA[cat]; m.rotation.y = cat === 'hair' ? ATRAS[id] ?? gi : gi; this.sc.add(m); this.sc.environment = g.scene.environment;
+    this.estudio(); const g = this.g, r = g.r, C = r.domElement, corpo = cat === 'corpo', T = Math.min(corpo ? 360 : 200, C.width, C.height); g.pintou = 0;
+    let geo, m, boneco; const [gi, cy, S, cx = 0] = corpo ? [0.38, 0.93, 2.06] : VISTA[cat];
+    if (corpo) { const e = this.veste(id), k = e.build && SHOP.size.find((x) => x.id === e.size)?.k || 1; boneco = new Kicker(g.myLook(e), g.myKit(e)); m = boneco.group; this.sc.add(m); boneco.posa(0.4, 0, 0, gi); boneco.h.blob.visible = false; m.scale.setScalar(1 / Math.max(1, k)); m.updateMatrixWorld(true); } else { geo = headGeo(this.olhar(cat, id), 0); m = new THREE.Mesh(geo, this.mat); m.rotation.y = cat === 'hair' ? ATRAS[id] ?? gi : gi; this.sc.add(m); } this.sc.environment = g.scene.environment;
     const d = S / 2 / Math.tan(Math.PI * 8 / 180); this.cam.position.set(cx, cy + d * 0.09, d); this.cam.lookAt(cx, cy, 0); this.cam.updateMatrixWorld();
     const pr = r.getPixelRatio(), luz = r.toneMappingExposure, corte = r.getScissorTest(), rt = r.getRenderTarget(), a0 = r.getClearAlpha(); r.getViewport(this.vp); r.getScissor(this.sci); r.getClearColor(this.cor);
-    r.setRenderTarget(null); r.setViewport(0, 0, T / pr, T / pr); r.setScissor(0, 0, T / pr, T / pr); r.setScissorTest(true); r.setClearColor('#dfe8ee', 1); r.toneMappingExposure = 1; r.clear(); r.render(this.sc, this.cam);
+    r.setRenderTarget(null); r.setViewport(0, 0, T / pr, T / pr); r.setScissor(0, 0, T / pr, T / pr); r.setScissorTest(true); r.setClearColor(corpo ? '#aebfce' : '#dfe8ee', 1); r.toneMappingExposure = 1; r.clear(); r.render(this.sc, this.cam);
     this.cv.width = this.cv.height = T; this.cv.getContext('2d').drawImage(C, 0, C.height - T, T, T, 0, 0, T, T);
-    r.setRenderTarget(rt); r.setViewport(this.vp); r.setScissor(this.sci); r.setScissorTest(corte); r.setClearColor(this.cor, a0); r.toneMappingExposure = luz; this.sc.remove(m); geo.dispose(); return this.cv.toDataURL('image/jpeg', 0.86);
+    r.setRenderTarget(rt); r.setViewport(this.vp); r.setScissor(this.sci); r.setScissorTest(corte); r.setClearColor(this.cor, a0); r.toneMappingExposure = luz; this.sc.remove(m); geo?.dispose(); boneco?.h.dispose(); return this.cv.toDataURL('image/jpeg', 0.86);
   }
 }

@@ -34,6 +34,9 @@ const CATDE = { gkPat: 'pat', tatE: 'tat', celeb2: 'celeb', celeb3: 'celeb' };
 const antigo = (e) => { if (e && /(^|\+)baixo(\+|$)/.test(e.perna)) e = { ...e, meiaH: 'baixo', perna: String(e.perna).split('+').filter((x) => x !== 'baixo').join('+') || 'none' }; if (!e || !e.tatP) return e; const { tatP, ...o } = e; return { ...o, tatE: tatP === 'R' ? 'none' : o.tat, tat: tatP === 'L' ? 'none' : o.tat }; };
 // peça aposentada: devolve as moedas a quem comprou e troca a que estava em uso pela primeira da lista
 const aposenta = (x) => { for (const [c, P] of Object.entries(APOSENTADAS)) { const L = x.owned?.[c]; if (Array.isArray(L)) { for (const id of Object.keys(P)) if (L.includes(id)) x.coins = (Number(x.coins) || 0) + P[id]; x.owned[c] = L.filter((i) => !(i in P)); } if (x.equip?.[c] in P) x.equip[c] = SHOP[c][0].id; } return x; };
+// o que um visual salvo guarda: só o que se vê no batedor. Nome, pé, goleiro, bola, estádio e jeito de jogar ficam como estão
+const NAO_VISUAL = ['name', 'foot', 'ball', 'trail', 'grass', 'stadium', 'time', 'weather', 'celeb', 'celeb2', 'celeb3', 'defesa', 'keeper', 'gkPat', 'gkA', 'gkB', 'gloves', 'stance', 'corrida'];
+export const recorte = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => !NAO_VISUAL.includes(k)));
 const listaDe = (c) => (c === 'keeper' ? KEEPERS : SHOP[c] || []);
 const ordenado = (v) => (Array.isArray(v) ? v.map(ordenado) : v && typeof v === 'object' ? Object.keys(v).sort().map((k) => [k, ordenado(v[k])]) : v);   // o banco devolve as chaves em outra ordem
 const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31 + c) | 0; } return t.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36); };
@@ -41,7 +44,7 @@ const resumo = (v) => { const t = JSON.stringify(v); let a = 5381, b = 52711; fo
 export const store = {
   s: fresh(), ok: true, listeners: [],
   // aberto como arquivo, o navegador às vezes lê vazio por engano: abrir o jogo sem jogar nunca grava por cima do que existe
-  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); aposenta(x); this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.alb) this.s.alb = album.limpo(this.s.alb); if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); if (this.s.carr) this.s.carr = carreira.limpa(this.s.carr) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
+  load() { let t = null; try { t = localStorage.getItem(KEY); if (t) { const x = JSON.parse(t); if (x.equip) x.equip = antigo(x.equip); aposenta(x); if (Array.isArray(x.looks)) x.looks = this.limpo({ looks: x.looks }).looks || []; this.s = merge(fresh(), x); if (!clubePor(this.s.equip.clube)) this.s.equip.clube = ''; if (this.s.temp) this.s.temp = temporada.limpa(this.s.temp) || undefined; if (this.s.copa) this.s.copa = copa.limpa(this.s.copa) || undefined; if (this.s.alb) this.s.alb = album.limpo(this.s.alb); if (this.s.evo) this.s.evo = evolucao.limpa(this.s.evo, this.s.st); if (this.s.carr) this.s.carr = carreira.limpa(this.s.carr) || undefined; } } catch { this.ok = false; } this.daily(); this.semanal(); if (!t) { clearTimeout(this.tm); this.dirty = false; } return this.s; },
   save() { this.dirty = true; clearTimeout(this.tm); this.tm = setTimeout(() => this.flush(), 250); },
   flush() { if (!this.dirty) return; try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.ok = true; } catch { this.ok = false; } this.aoGravar?.(); },
   reset() { this.s = fresh(); this.daily(); this.semanal(); this.dirty = true; this.flush(); },
@@ -82,6 +85,7 @@ export const store = {
     if (x.evo) { const T = evolucao.limpa(x.evo, o.st); if (T) o.evo = T; }
     if (x.carr) { const T = carreira.limpa(x.carr); if (T) o.carr = T; }
     if (x.niv) { const T = obj(x.niv); o.niv = { l: int(T.l, 1, 0, 4), q: int(T.q, 0, -99, 999) }; } if (x.dois) { const T = obj(x.dois), n = (v, d) => (typeof v === 'string' && v.trim() ? v.slice(0, 12) : d); o.dois = { a: n(T.a, 'Jogador 1'), b: n(T.b, 'Jogador 2'), t: n(T.t, '') }; }
+    if (Array.isArray(x.looks) && x.looks.some(Boolean)) o.looks = x.looks.slice(0, 4).map((v) => (v && typeof v === 'object' ? recorte(this.limpo({ equip: v }).equip) : null));
     if (x.cup) o.cup = { r: int(x.cup.r, 0, 0, 3) }; for (const k of ['tut', 'tutD', 'tutC', 'tutI', 'tutP']) if (x[k]) o[k] = int(x[k]); return o;
   },
   trocar(d) { const { set, cfg } = this.s; this.s = Object.assign(d, { set }, cfg && { cfg }); this.daily(); this.semanal(); this.vestir(); clearTimeout(this.tm); this.dirty = true; const f = this.aoGravar; this.aoGravar = null; this.flush(); this.aoGravar = f; },
