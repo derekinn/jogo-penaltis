@@ -1,7 +1,7 @@
 // Companheiros na comemoração: depois do gol que merece festa, eles vêm correndo de trás e abraçam quem marcou.
 // São os mesmos três das jogadas de falta (jgPar). A câmera olha de frente para o batedor, então o gol e a arquibancada do fundo ficam fora da imagem, e cabem mais bonecos na conta.
 // Entra no Game por Object.assign em game.js.
-import { ENTRA, MOODS, runPose } from './human.js';
+import { APERTO, ENTRA, MOODS, runPose } from './human.js';
 import { clamp, lerp, smooth } from './util.js';
 import * as THREE from 'three';
 
@@ -23,9 +23,9 @@ const GRITO = [0.8, 0.75, -0.1, 0.35];
 
 // Os companheiros no biquinho, em volta de onde a cena começa: [tempo, lado (+ é a esquerda dele, direita de quem vê), frente, giro]
 const CENA = [
-  [[-1.1, -0.72, 0.02, 1.15], [-0.64, -0.49, 0.1, 1.35], [-0.3, -0.52, 0.06, 1.3], [0.35, -0.62, -0.6, 0.9], [1.4, -0.5, -1.75, 0.2]],
-  [[-1.1, 0.72, 0, -1.05], [-0.78, 0.74, -0.1, -1.1], [-0.52, 0.34, -0.5, -0.3], [-0.28, -0.13, -0.1, 0.8], [0, 0.09, 0.13, 1.3], [0.25, 0.02, 0.08, 1.3], [0.6, -0.05, -0.5, 0.9], [1.5, -0.04, -1.95, 0.1]],
-  [[-1.1, 1.9, -9, -0.1], [1, 1.5, -1.8, -0.2]],
+  [[-1.8, -0.74, 0.16, 1.75], [-0.95, -0.68, 0.44, 1.75], [-0.64, -0.5, 0.2, 1.4], [-0.3, -0.52, 0.06, 1.3], [0.35, -0.62, -0.6, 0.9], [1.4, -0.5, -1.75, 0.2]],
+  [[-1.8, 1, -0.9, -0.4], [-1.1, 0.72, 0.1, -1.05], [-0.78, 0.74, -0.05, -1.1], [-0.52, 0.34, -0.5, -0.3], [-0.28, -0.13, -0.1, 0.8], [0, 0.09, 0.13, 1.3], [0.25, 0.02, 0.08, 1.3], [0.6, -0.05, -0.5, 0.9], [1.5, -0.04, -1.95, 0.1]],
+  [[-1.8, 2, -11, -0.1], [1, 1.5, -1.8, -0.2]],
 ];
 const onde = (K, t) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], k = smooth((t - a[0]) / (b[0] - a[0])); return [1, 2, 3].map((j) => lerp(a[j], b[j], k)); };
 const pulso = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
@@ -33,7 +33,7 @@ const pulso = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c)
 export const abraco = {
   // comemoração com entrada própria: recua o relógio dela para caber a chegada dos companheiros
   abEntra() { const M = this.mood; if (this.ab && M && ENTRA[M.id]) M.mais = ENTRA[M.id]; },
-  // Biquinho: um dá o tranco no ombro, o outro passa por trás e empurra pelas costas; depois os dois festejam abraçados lá atrás e o terceiro chega correndo
+  // Biquinho: um aperta a mão dele e dá o tranco no ombro, o outro passa por trás e empurra pelas costas; depois os dois festejam abraçados lá atrás e o terceiro chega correndo
   abEnzo(t) {
     const A = this.ab, g = this.me.group, h = this.me.h, sc = h.scale, m = MOODS.biquinho(t, this.clock), yaw = g.rotation.y - m.spin, c = Math.cos(yaw), s = Math.sin(yaw), ex = m.entra.x, ef = m.entra.f, ox = g.position.x - c * ex - s * ef, oz = g.position.z + s * ex - c * ef, at = (r, f, y) => V(ox + c * r + s * f, y, oz - s * r + c * f); A.w = A.abre = 0;
     const costa = [-Math.sin(m.spin), -Math.cos(m.spin)], lado = [Math.cos(m.spin), -Math.sin(m.spin)], festa = smooth((t - 1.1) / 0.4), P = A.k.map((k, i) => onde(CENA[i], t)), pu = A.k.map((k, i) => pulo(t - i * 0.07) * festa * 0.13);
@@ -42,9 +42,12 @@ export const abraco = {
       k.group.visible = true; k.cab = null; k.flip = k.roll = 0; hk.root.position.set(0, 0, 0); hk.root.rotation.set(0, 0, 0); k.group.position.set(a.x, pu[i], a.z); k.group.rotation.set(0, yaw + v, 0); k.group.updateMatrixWorld(true);
       const toca = 1 - smooth((t - 0.15) / 0.4), corre = runPose(t * 9 + i * 2, 0.25 + 0.6 * anda), pes = perna(pulo(t - i * 0.07)), p = { ...corre, punho: 0.15, cara: ri, armL: lerp3(corre.armL, [-0.95, 0, 0.3], toca), armR: lerp3(corre.armR, [-0.95, 0, -0.3], toca), foreL: lerp3(corre.foreL, [-0.7, 0, 0], toca), foreR: lerp3(corre.foreR, [-0.7, 0, 0], toca) };
       if (i > 1) { p.armL = corre.armL; p.armR = corre.armR; p.foreL = corre.foreL; p.foreR = corre.foreR; }
+      if (!i && t < -0.6) { const q = 1 - smooth((t + 0.88) / 0.24); for (const [l, e] of [['L', 1], ['R', -1]]) { p['arm' + l] = lerp3(p['arm' + l], [-0.25, 0, e * 0.25], q); p['fore' + l] = lerp3(p['fore' + l], [-0.45, 0, 0], q); } }   // entre o aperto e o tranco os braços baixam: esticados, atravessavam o peito de quem marcou
       for (const o of ['thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR']) p[o] = lerp3(corre[o] || [0, 0, 0], pes[o], festa); p.hy = lerp(corre.hy, pes.hy, festa);
       const b = Math.sin(t * 8 + i), alto = (l, e) => { p['arm' + l] = lerp3(p['arm' + l], [-0.4, 0, e * (2.3 + b * 0.25)], festa); p['fore' + l] = lerp3(p['fore' + l], [-0.5 - b * 0.25, 0, 0], festa); }; if (i !== 0) alto('L', 1); if (i !== 1) alto('R', -1); if (festa > 0) p.head = lerp3(p.head, [-0.1, 0.2 * (i ? -1 : 1), 0], festa);
       hk.set(p);
+      // aperta a mão de quem marcou, com a outra no ombro dele
+      if (i === 0 && t < -0.7) { const w = APERTO.w(t); if (w > 0) { hk.leva(g, 'R', ...APERTO.outro(APERTO.y(t)), w); hk.dedos('R', 0.4, 0.45, 0.5, 0.1, w, -0.4); hk.ik('arm', 'L', at(ex - 0.2, ef - 0.06, 1.36 * sc), at(r, f - 0.6, 1.1), w); } }
       // as mãos no ombro e no braço de quem marcou
       if (i === 0) { const w = pulso(t, -0.92, -0.68, -0.44, -0.2), e = pulso(t, -0.68, -0.58, -0.5, -0.3) * 0.07; if (w > 0) for (const [l, q] of [['L', 1], ['R', -1]]) hk.ik('arm', l, at(ex + costa[0] * 0.05 - lado[0] * 0.21 + e, ef + costa[1] * 0.05 - lado[1] * 0.21 + q * 0.07, (1.33 - q * 0.05) * sc), at(r - 0.1, f + q * 0.5, 1.0), w); }
       if (i === 1) { const w = pulso(t, -0.46, -0.28, -0.04, 0.16); if (w > 0) for (const [l, q] of [['L', 1], ['R', -1]]) hk.ik('arm', l, at(ex + costa[0] * 0.16 + lado[0] * q * 0.1, ef + costa[1] * 0.16 + lado[1] * q * 0.1, 1.27 * sc), at(r + lado[0] * q * 0.6, f + lado[1] * q * 0.6, 0.95), w); }
