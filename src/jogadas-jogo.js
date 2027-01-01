@@ -32,7 +32,7 @@ export const jogoJogadas = {
   },
   jgLimpa() { this.jgFx(); if (this.me !== this.eu) this.me = this.eu; if (this.eu) { this.eu.yaw0 = null; this.eu.cab = null; } this.jg = null; this.par?.forEach((k) => { k.group.visible = false; }); this.ui.jogFora?.(); },
   jgFx() { const f = this.fx; f.marcas.forEach((m) => { m.visible = false; }); f.hora.visible = f.hora2.visible = false; },
-  jgMostra(menu) { this.par?.forEach((k) => { k.group.visible = !menu && (!!this.fest?.on || (!!this.jg && this.jg.op.some((o) => o.k === k))); }); if (this.jg && !menu) this.eu.group.visible = true; },
+  jgMostra(menu) { this.par?.forEach((k) => { k.group.visible = !menu && (!!this.fest?.on || (!!this.ab && ['result', 'over'].includes(this.phase)) || (!!this.jg && this.jg.op.some((o) => o.k === k))); }); if (this.jg && !menu) this.eu.group.visible = true; },
   jgMarca() { const g = this.jg; this.fx.marcas.forEach((m, i) => { const o = g.op[i]; m.visible = !!o; if (!o) return; const on = i === g.sel; m.position.set(o.x, 0.03, o.z); m.scale.setScalar(on ? 1.35 + Math.sin(this.clock * 9) * 0.1 : 1); m.material.color.set(on ? '#ffd21f' : '#ffffff'); }); },
   jgDesenha(dt, kt) {
     const g = this.jg, gol = this.mood && this.k?.goal ? this.mood : null, rep = this.phase === 'replay', c = g.o?.tipo === 'cruza';

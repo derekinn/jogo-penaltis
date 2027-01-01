@@ -12,7 +12,7 @@ export const passoJogo = {
   // segundos da reação de quem bateu ou defendeu, depois do corte
   pCena(def) {
     if (this.pulou) return 0; const g = this.k.goal || this.k.serve, minha = this.kmood && this.kmood.id === this.minhaDefesa();
-    if (this.pCalmo() || this.pGrande()) return def ? (this.kmood && !this.aoVivo ? (this.kmood.id === 'segura' ? 1.5 : minha ? 3 : 2) : 1.2) : g ? (this.festaId ? 3.6 : 2.5) : 1.5;
+    if (this.pCalmo() || this.pGrande()) return def ? (this.kmood && !this.aoVivo ? (this.kmood.id === 'segura' ? 1.5 : minha ? 3 : 2) : 1.2) : g ? (this.festaId ? (this.ab ? 4 : 3.6) : this.ab ? 3 : 2.5) : 1.5;
     return def ? (this.done === 'save' ? (minha ? 1.9 : 1.2) : g ? 0.9 : 0.5) : g ? 1.2 : this.done === 'save' ? 0.9 : 0.7;
   },
   // toque na tela com o lance já resolvido: vai direto para a próxima cobrança. A folga evita que o toque da defesa pule a própria defesa

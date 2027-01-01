@@ -36,7 +36,7 @@ node build.mjs site       # gera dist/, igual ao que o Vercel monta
 ## Testes
 
 - Precisam do Playwright. Cada arquivo em `test/` diz no topo como usar.
-- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`, `subir`, `estudo`, `raros`, `dois`, `colar`.
+- Básicos depois de qualquer mudança: `fps`, `menus 393x852`, `tela 393x852`, `goleiro jogo`, `travessao jogo`, `jogadas jogo`, `lances jogo`, `treino campo`, `copa telas`, `video`, `embaixada pausa`, `personaliza uso`, `nan`, `avancado`, `tutorial aulas`, `nomes`, `eventos`, `album`, `voz`, `meiao`, `festa`, `impacto`, `estreia caminho`, `estreia erros`, `estreia saidas`, `passo regras`, `passo toque`, `defcam`, `goleiros`, `subir`, `estudo`, `raros`, `dois`, `colar`, `visuais`, `luxo compra`, `luxo campo`, `abraco regras`.
 - Rode no máximo três ao mesmo tempo. Mais que isso atrasa os quadros e gera falha falsa.
 - Os `*-taxa.mjs` medem dificuldade: rode ao mexer em física, goleiro, chute ou força dos times.
 - Testes com regras do banco usam um Postgres local: `test/banco-local.sh`.
@@ -86,6 +86,7 @@ Medido no iPhone com Ajustes > Avançado > Testar desempenho:
 - **Dois no mesmo celular** (31/12/2026): `src/dois.js`, o último item da lista da análise. No ar desde 31/12/2026. **Falta jogar com duas pessoas de verdade**: aqui só foi testado por programa.
 - **Medalha que sumia** (31/12/2026), vista por quem joga: de longe o jogo usa um boneco leve, montado sem colar, então a medalha sumia no replay e voltava de perto. O leve agora leva todos os colares (`colar` em `src/body.js`, teste `test/colar.mjs`). O brinco ainda fica de fora do leve. No ar desde 31/12/2026. **Falta a confirmação de quem joga.**
 - **Mais lances históricos** (31/12/2026), pedidos por quem joga: 12 gols (30 no total) e 12 defesas (20), com datas e placares conferidos na internet. Lance novo entra no fim de `LANCES` e de `DEFESAS`, porque o álbum guarda os primeiros pela ordem. A falta de Gerrard é a primeira defesa com barreira. Corrigido: "Ver como foi" às vezes terminava em gol. No ar desde 01/01/2027. **Falta a opinião de quem joga** sobre a escolha e a dificuldade.
-- Ideias oferecidas e ainda não pedidas: companheiros que comemoram junto, vida fora do campo e seleção na carreira, visuais salvos, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
+- **Visuais salvos, coleção de luxo e companheiros na comemoração** (01/01/2027), pedidos por quem joga: `src/visuais-tela.js`, `src/efeitos.js` com a aba Luxo, e `src/abraco.js`. Prontos na branch de trabalho, **falta a autorização para publicar**. Depois, falta a opinião de quem joga e a velocidade no iPhone na hora do abraço.
+- Ideias oferecidas e ainda não pedidas: vida fora do campo e seleção na carreira, cartão para compartilhar e mais clima. Não comece nenhuma sem pedido.
 
 Mantenha esta última parte em dia ao terminar um trabalho.

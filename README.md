@@ -82,6 +82,32 @@ Quatro peças novas que não se compram: chuteira Elite (10 vitórias no Profiss
 
 Teste: `node test/dois.mjs [LxA]`.
 
+## Visuais salvos
+
+Aba Visuais do Vestiário (`src/visuais-tela.js`): quatro vagas com a combinação completa do batedor, trocadas com um toque. Ficam em `store.s.looks` e viajam com o progresso. `recorte()` em `src/store.js` diz o que entra: tudo o que se vê no jogador. Nome, pé, goleiro, bola, rede e estádio ficam de fora. Ao vestir, peça que a pessoa não tem volta para a padrão. A foto é de corpo inteiro, tirada por `src/mini.js`. Trocar, apagar e vestir podem ser desfeitos enquanto a aba está aberta.
+
+Teste: `node test/visuais.mjs [LxA]`.
+
+## Coleção de luxo
+
+Para quem já tem quase tudo. Nove peças de 6 a 40 mil moedas, 176 mil no total, marcadas com `luxo: true` em `src/data.js` e juntas na aba Luxo: duas redes, três festas do gol, bola, rastro, chuteira e luva.
+
+- **Rede** (`setRede` em `src/world.js`): a malha é a mesma, só muda a cor de cada ponto. As de cor têm fio mais grosso, porque de longe o fio comum some na torcida.
+- **Festa do gol** (`src/efeitos.js`): chuva de ouro, sinalizadores e show de fogos usam as partículas que já existiam. O teto subiu de 520 para 760 pontos. O que sai é contado pelo tempo, e a cobrança seguinte começa limpa.
+- No Vestiário, rede, festa e rastro aparecem com uma bola indo para o gol (`mostraFesta`), antes de comprar.
+
+Teste: `node test/luxo.mjs compra` e `node test/luxo.mjs campo`.
+
+## Companheiros na comemoração
+
+No gol que já tinha a festa inteira (`pGrande`: o primeiro da partida, golaço, o que decide, comemoração escolhida) e na vitória, companheiros vêm correndo de trás e abraçam quem marcou (`src/abraco.js`). São três no Alto e dois nos outros níveis ou com a nitidez baixa. São montados um por vez enquanto a pessoa mira, para não travar na hora do gol.
+
+`abracaEm` descobre sozinho quando cada comemoração deixa abraçar: em pé, parado e sem girar. Peixinho, joelhos, flexão, meditação, aviãozinho e passinho nunca deixam, e aí a turma festeja em volta. Não aparecem em gol comum, disputa ao vivo, jogadas de falta, dois no mesmo celular, tutorial nem replay.
+
+Peso, no Alto: 364 mil triângulos na cena do abraço, contra 268 mil sem a turma e 244 mil na mira. Falta medir no iPhone.
+
+Teste: `node test/abraco.mjs regras`; fotos com `node test/abraco.mjs fotos <prefixo> <comemorações> <segundos> [LxA]`.
+
 ## O passo entre os lances
 
 Quanto se espera depois que o lance acabou (`src/passo.js`). Lance comum anda depressa; a festa inteira fica para o primeiro gol da partida, golaço, bola na gaveta, defesaça, virada, lance que decide e comemoração escolhida nos botões.
