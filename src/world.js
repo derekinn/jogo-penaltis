@@ -26,7 +26,7 @@ const SKY = {
   noite: { top: '#050a24', hor: '#1a2a5c', sun: '#000000', dir: [-0.5, 0.78, 0.5], key: '#eef4ff', ki: 2.7, hs: '#6f86cc', hg: '#1d3419', hi: 0.6, fill: 1.0, fog: '#121c40', exp: 1.08 },
 };
 const GRASS = {
-  listrado: ['#4b8f2e', '#3a7a26', 0], xadrez: ['#4c9130', '#3a7826', 1], diagonal: ['#50932f', '#3b7a28', 2], circulos: ['#4a9034', '#387829', 3], terrao: ['#6d8a3c', '#a9774a', 4], azul: ['#2a6fc4', '#1f5caa', 0],
+  listrado: ['#4b8f2e', '#3a7a26', 0], xadrez: ['#4c9130', '#3a7826', 1], diagonal: ['#50932f', '#3b7a28', 2], circulos: ['#4a9034', '#387829', 3], terrao: ['#6d8a3c', '#a9774a', 4], raios: ['#5da335', '#2b6d2b', 5], azul: ['#2a6fc4', '#1f5caa', 0],
 };
 
 // Funções GLSL compartilhadas entre o solo e as folhas de grama
@@ -56,9 +56,10 @@ vec3 turf(vec2 p,float aa){
   else if(uPat<1.5)s=abs(SQ(p.y/5.5)-SQ(p.x/5.5));
   else if(uPat<2.5)s=SQ((p.x+p.y)/7.);
   else if(uPat<3.5)s=SQ(length(p-vec2(0.,52.5))/5.5);
+  else if(uPat>4.5)s=SQ(atan(p.x,p.y+3.)*7.+.5);   // raios que saem do gol
   float big=vn(p*.35)*.6+vn(p*1.3)*.4;
   vec3 c;
-  if(uPat>3.5){float m=vn(p*.16)*.6+vn(p*.6)*.28+vn(p*2.4)*.16;m+=.32*exp(-dot(p*vec2(.22,.3),p*vec2(.22,.3)));m+=.3*exp(-length(p-vec2(0.,11.))*.9);c=mix(uGA,uGB,smoothstep(.46,.68,m));}
+  if(uPat>3.5&&uPat<4.5){float m=vn(p*.16)*.6+vn(p*.6)*.28+vn(p*2.4)*.16;m+=.32*exp(-dot(p*vec2(.22,.3),p*vec2(.22,.3)));m+=.3*exp(-length(p-vec2(0.,11.))*.9);c=mix(uGA,uGB,smoothstep(.46,.68,m));}
   else{c=mix(uGA,uGB,s);
     float worn=.5*exp(-dot((p-vec2(0.,.6))*vec2(.32,.8),(p-vec2(0.,.6))*vec2(.32,.8)))+.35*exp(-length(p-vec2(0.,11.))*2.2);
     c=mix(c,vec3(.23,.19,.09)*(uGA.b>.3?vec3(.5,.8,1.8):vec3(1.)),worn*smoothstep(.25,.8,vn(p*5.)));}
@@ -259,8 +260,13 @@ export class World {
   // cor da rede: branca, preta, as cores do time em faixas ou ouro, que clareia no alto
   setRede(id, a, b) {
     const k = [id, a, b].join(); if (this.redeK === k) return; this.redeK = k; const N = this.net, P = N.rest, n = P.length / 3, c = new Float32Array(n * 3), A = new THREE.Color(), B = new THREE.Color();
-    for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1]; if (id === 'preta') A.set('#15171c'); else if (id === 'ouro') A.set('#ffae14').lerp(B.set('#fff0b4'), clamp(0.3 + clamp(y / BY) * 0.35 + 0.35 * Math.sin(x * 2.1 + y))); else if (id === 'time') A.set(Math.floor((x + 20) / 0.9) % 2 ? a : b); else A.set('#ffffff'); A.toArray(c, i * 3); }
+    for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1]; if (id === 'preta') A.set('#15171c'); else if (id === 'ouro') A.set('#ffae14').lerp(B.set('#fff0b4'), clamp(0.3 + clamp(y / BY) * 0.35 + 0.35 * Math.sin(x * 2.1 + y))); else if (id === 'time') A.set(Math.floor((x + 20) / 0.9) % 2 ? a : b); else if (id === 'led') A.setHSL((((x * 0.045 + y * 0.03) % 1) + 1) % 1, 1, 0.56); else A.set('#ffffff'); A.toArray(c, i * 3); }
     N.g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const fina = id === 'branca'; this.netMat.opacity = fina ? 0.8 : 1; this.fios ||= { f: this.netMat.map }; this.netMat.map = fina ? this.fios.f : (this.fios.g ||= netTex(id === 'preta' ? 7 : 12));   // de longe, o fio comum some na torcida: as de cor têm fio mais grosso
+  }
+  // rede de LED: uma onda de cor que anda de um lado ao outro. São 890 pontos, refeitos 20 vezes por segundo
+  acendeRede(dt) {
+    if (this.redeK?.slice(0, 3) !== 'led') return; this.ledT = (this.ledT || 0) + dt; if (this.ledT - (this.ledU ?? -1) < 0.05 && this.ledT >= (this.ledU || 0)) return; this.ledU = this.ledT;
+    const N = this.net, P = N.rest, c = N.g.attributes.color, A = new THREE.Color(), t = this.ledT; for (let i = 0; i < c.count; i++) { const x = P[i * 3], y = P[i * 3 + 1]; A.setHSL((((x * 0.045 + y * 0.03 - t * 0.16) % 1) + 1) % 1, 1, 0.56).multiplyScalar(1.15 + 0.65 * Math.sin(x * 1.1 - y * 0.8 - t * 3.2)); A.toArray(c.array, i * 3); } c.needsUpdate = true;
   }
   paraRede() { const N = this.net; N.off.fill(0); N.vel.fill(0); N.live = 0.1; }   // rede em repouso: o replay volta no tempo
   // a pancada espalha uma onda pela rede em volta de onde a bola bateu
@@ -268,7 +274,7 @@ export class World {
     const { rest, vel, nor, pin } = this.net, f = Math.min(hit, 28) * 0.42; this.net.live = 2.5;
     for (let i = 0; i < pin.length; i++) { if (!pin[i]) continue; const k = i * 3, l2 = (p.x - rest[k]) ** 2 + (p.y - rest[k + 1]) ** 2 + (p.z - rest[k + 2]) ** 2, w = f * Math.exp(-l2 * 1.1); if (w > 0.05) { vel[k] += nor[k] * w; vel[k + 1] += nor[k + 1] * w; vel[k + 2] += nor[k + 2] * w; } }
   }
-  updateNet(dt, ball, scored) {
+  updateNet(dt, ball, scored) { this.acendeRede(dt);
     const N = this.net, { rest, off, vel, nor, pin, nb } = N, cnt = pin.length;
     const near = ball && ball.z < 0.1 && ball.z > -3.4 && Math.abs(ball.x) < PX + 0.9 && ball.y < BY + 0.8;
     if (near) N.live = 2.5; if (N.live <= 0) return; N.live -= dt;

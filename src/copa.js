@@ -7,7 +7,7 @@ import { mulberry, lerp } from './util.js';
 
 export const JOGOS = 7, LETRA = 'ABCDEF', FASES = ['Grupos', 'Oitavas', 'Quartas', 'Semifinal', 'Final'];
 export const NA_FASE = ['na fase de grupos', 'nas oitavas', 'nas quartas', 'na semifinal', 'na final'];
-export const VITORIA = [120, 180, 260, 380, 600], TACA = 5000;
+export const VITORIA = [120, 180, 260, 380, 600], TACA = 2000;   // com 5.000, ganhar a Copa pagava três vezes mais por minuto que o resto do jogo
 // rodadas do grupo, pela posição no sorteio
 const RODADA = [[[0, 1], [2, 3]], [[2, 0], [1, 3]], [[0, 3], [1, 2]]];
 // oitavas: [grupo, colocação] ou, no lugar do terceiro, os grupos de onde ele pode vir

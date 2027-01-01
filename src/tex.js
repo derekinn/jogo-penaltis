@@ -169,6 +169,8 @@ const BALL = {
   duelo: (d) => { const k = d[0] + 0.17 * (Math.abs(((d[1] * 3.2 + 9) % 1) * 2 - 1) - 0.5) * 2; if (Math.abs(k) < 0.075) return [250, 250, 250]; const p = panels(d), s = clamp(p.edge / 0.012); return (k > 0 ? (p.pent ? [255, 208, 40] : [214, 30, 46]) : p.pent ? [255, 208, 40] : [22, 66, 196]).map((v) => v * (0.55 + 0.45 * s)); },
   milesimo: (d) => { const p = panels(d), s = clamp(p.edge / 0.016); return p.edge < 0.012 ? [214, 158, 30] : p.pent ? [246, 190, 48].map((v) => v * (0.72 + 0.28 * s)) : [252, 251, 246].map((v) => v * (0.86 + 0.14 * s)); },
   chamas: (d) => { const a = Math.atan2(d[2], d[0]), h = d[1] + 0.2 * Math.sin(a * 5 + 1.3 * Math.sin(a * 2)) + 0.09 * Math.sin(a * 11 + 2), p = panels(d), s = 0.6 + 0.4 * clamp(p.edge / 0.013); return (h < -0.42 ? [255, 236, 140] : h < -0.12 ? [255, 190, 34] : h < 0.2 ? [244, 104, 22] : h < 0.4 ? [206, 30, 30] : [22, 22, 40]).map((v) => v * s); },
+  // pedra escura rachada, com o fogo aparecendo nas fendas (game.js acende o desenho)
+  magma: (d) => { const o = 0.05 * Math.sin(d[0] * 13 + d[2] * 9) + 0.04 * Math.sin(d[1] * 19 + d[0] * 7); let q = -1, q2 = -1; for (let i = 0; i < 270; i += 3) { const v = (d[0] + o) * PINTAS[i] + (d[1] - o) * PINTAS[i + 1] + (d[2] + o * 0.6) * PINTAS[i + 2]; if (v > q) { q2 = q; q = v; } else if (v > q2) q2 = v; } const e = (q - q2) / 0.05, n = 8 * Math.sin(d[0] * 31) * Math.sin(d[1] * 27) * Math.sin(d[2] * 29); return e < 0.1 ? [255, 206, 84] : e < 0.24 ? [255, 116, 18] : e < 0.42 ? [170, 30, 8] : [46 + n, 30 + n, 32 + n]; },
   ouro: (d) => { const p = panels(d), s = clamp(p.edge / 0.014); return (p.pent ? [170, 112, 14] : [250, 196, 52]).map((v) => v * (0.5 + 0.5 * s)); },
 };
 const ballCache = {};

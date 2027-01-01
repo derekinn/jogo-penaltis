@@ -5,6 +5,7 @@ import { R } from './physics.js';
 import { rand, pick, lerp } from './util.js';
 import { lum, mix } from './tex.js';
 
+const FOGO = ['#ffc23a', '#ff7a12', '#e03208'];
 const OURO = ['#ffcf3f', '#fff0b0', '#e39a10', '#ffe27a'];
 // a luz se soma ao fundo: cor escura sumiria, então clareia até aparecer
 const acesa = (c) => { let k = 0; while (lum(mix(c, '#ffffff', k)) < 0.3 && k < 0.6) k += 0.1; return mix(c, '#ffffff', k); };
@@ -17,15 +18,19 @@ export const efeitosGol = {
     if (id === 'ouro') { this.fx.confetti(OURO, big ? 400 : 300, 0, 9, 1.15); this.jatos.push({ tipo: 'chuva', t: 2.6, c: OURO }); if (fogos) estoura(2, 300, 420, OURO); return; }
     if (id === 'sinal') { this.fx.confetti(c, big ? 260 : 130); const a = acesa(c[0]), b = lum(c[1]) < 0.06 ? a : acesa(c[1]);   /* fumaça preta não existe em luz: fica tudo na cor principal */ for (const [x, k] of [[-6.2, a], [-4.6, b], [4.6, a], [6.2, b]]) this.jatos.push({ tipo: 'sinal', x, y: 0.5, z: -3.4, t: 4.2, c: [k] }); if (fogos) estoura(2, 300, 420, c); return; }
     if (id === 'show') { this.fx.confetti(c, big ? 300 : 150); for (const x of [-7.4, -4.9, 4.9, 7.4]) this.jatos.push({ tipo: 'fonte', x, y: 0.1, z: -2.6, t: 3.2, c: OURO }); estoura(5, 150, 430, [...c.map(acesa), ...OURO]); return; }
+    const chamas = (t) => { for (const x of [-4.5, -1.7, 1.7, 4.5]) this.jatos.push({ tipo: 'chama', x, y: 0.1, z: -3.2, t, c: FOGO, f: Math.abs(x) < 3 ? 0.5 : 0 }); };
+    if (id === 'labareda') { this.fx.confetti(c, big ? 260 : 130); chamas(4.2); if (fogos) estoura(2, 300, 420, c); return; }
+    if (id === 'titulo') { this.fx.confetti([...OURO, ...c], 400, 0, 9, 1.15); this.jatos.push({ tipo: 'chuva', t: 3.4, c: OURO }); chamas(4.6); for (const x of [-9, 9]) this.jatos.push({ tipo: 'fonte', x, y: 0.1, z: -2.6, t: 3.8, c: OURO }); estoura(6, 200, 620, [...c.map(acesa), ...OURO]); return; }
     this.fx.confetti(c, big ? 300 : 150); if (fogos) estoura(3, 300, 420, c);
   },
   // solta um pouco a cada quadro, pela conta do tempo: em 60 ou 120 quadros por segundo sai a mesma quantidade
   andaFesta(dt) {
     if (!this.jatos?.length) return; const F = this.fx;
     for (const j of this.jatos) {
-      j.t -= dt; j.n = (j.n || 0) + dt * { chuva: 150, sinal: 22, fonte: 68 }[j.tipo];
+      j.t -= dt; j.n = (j.n || 0) + dt * ({ chuva: 150, sinal: 22, fonte: 68 }[j.tipo] ?? ((j.t + j.f) % 1 > 0.36 ? 170 : 12));   // a chama vem em rajadas, as de dentro e as de fora alternadas
       for (; j.n >= 1; j.n--) {
         if (j.tipo === 'chuva') F.spawn({ x: rand(-6.5, 6.5), y: rand(3, 7.5), z: rand(-3, 2.5), vx: rand(-0.3, 0.3), vy: -0.8, vz: 0, l: rand(1, 1.9), s: rand(0.05, 0.17), c: F.cor(pick(j.c)), g: 1.6, dr: 0.5 });
+        else if (j.tipo === 'chama') { const h = rand(0, 1) * rand(0.35, 1), q = 1 - h; F.spawn({ x: j.x + rand(-0.3, 0.3) * q + 0.22 * h * Math.sin(j.t * 9 + j.x), y: j.y + h * 2.7, z: j.z + rand(-0.2, 0.2) * q, vx: rand(-0.2, 0.2), vy: rand(1.6, 3.2), vz: 0, l: rand(0.16, 0.34), s: 0.26 + 0.6 * q, c: F.cor(j.c[h < 0.16 ? 0 : h < 0.45 ? 1 : 2]), a: 0.5, g: -1, dr: 0.6, cobre: 1 }); }   // larga e amarela embaixo, fina e vermelha em cima
         else if (j.tipo === 'fonte') F.spawn({ x: j.x, y: j.y, z: j.z, vx: rand(-0.8, 0.8), vy: rand(6.4, 9.6), vz: rand(-0.6, 0.6), l: rand(0.8, 1.45), s: rand(0.07, 0.19), c: F.cor(pick(j.c)), g: 7 });
         else { F.spawn({ x: j.x, y: j.y, z: j.z, vx: rand(-0.35, 0.35), vy: rand(1, 1.9), vz: rand(-0.3, 0.3), l: rand(1.5, 2.6), s: rand(0.9, 2.2), c: F.cor(j.c[0]), a: 0.17, g: -0.3, dr: 0.35 }); F.spawn({ x: j.x, y: j.y, z: j.z, vx: 0, vy: 0, vz: 0, l: 0.1, s: 0.5, c: F.cor(mix(j.c[0], '#ffffff', 0.45)), a: 0.8 }); }
       }

@@ -24,6 +24,7 @@ const fresh = () => ({
   niv: { l: 1, q: 0 },
   daily: { day: '', list: [] }, sem: { w: '', list: [], p: null, got: false },
 });
+const MOEDA = 20;   // pontos por moeda numa cobrança. Fora os prêmios de uma vez só, os modos pagam de 70 a 140 por minuto (test/economia.mjs)
 const DIAMS = 864e5, SEM_MOEDAS = 1500;   // moedas para quem já tem todos os prêmios da semana
 const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
 // chaves de equip que usam o catálogo de outra: a tatuagem do braço esquerdo
@@ -145,7 +146,7 @@ export const store = {
     if (k.target) { S.targets++; add(80, 'Alvo'); ev.push(...this.track('target')); }
     ev.push(...this.track('kick'));
     const combo = k.goal ? 1 + Math.min(S.streak - 1, 10) * 0.1 : 1; pts = Math.round(pts * mult * combo); S.points += pts;
-    const coins = Math.max(1, Math.round(pts / 12)); ev.push(...this.add(coins, pts / 5 + 3));
+    const coins = Math.max(1, Math.round(pts / MOEDA)); ev.push(...this.add(coins, pts / 5 + 3));
     if (Math.abs(k.aimX) > 0.01) { const i = k.aimX < -1.1 ? 0 : k.aimX > 1.1 ? 2 : 1; this.s.tend = this.s.tend.map((v) => v * 0.85); this.s.tend[i] += 0.6; }
     this.s.history.unshift({ d: Date.now(), t: k.type, r: k.goal ? 'gol' : k.saved ? 'defesa' : k.wall ? 'barreira' : k.post ? 'trave' : 'fora', m: Math.round(k.dist * 10) / 10, v: Math.round(k.kmh), fk: fk ? 1 : 0, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100 }); this.s.history.length = Math.min(this.s.history.length, 60);
     ev.push(...this.achieve(), ...this.evoluiu('b', nb)); this.save(); return { pts, coins, parts, combo, ev };

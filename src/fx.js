@@ -4,15 +4,16 @@ import { glowTex, targetTex, caraTex } from './tex.js';
 import { GOAL, BY, PX } from './physics.js';
 import { rand, pick, clamp, lerp } from './util.js';
 
-const N = 760, NC = 420;
+const N = 760, NC = 420, ARCO = ['#ff4d5a', '#ff9a2b', '#ffe03a', '#35e07a', '#2fa8ff', '#b45cff'];
 export class FX {
   constructor(scene) {
     this.scene = scene; this.p = []; this.c = [];
     // faíscas e poeira
     const g = new THREE.BufferGeometry(); this.pos = new Float32Array(N * 3); this.col = new Float32Array(N * 4); this.siz = new Float32Array(N);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aC', new THREE.BufferAttribute(this.col, 4)); g.setAttribute('aS', new THREE.BufferAttribute(this.siz, 1));
-    const mk = (blending) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending, uniforms: { m: { value: glowTex() }, h: { value: 720 } }, vertexShader: 'attribute vec4 aC;attribute float aS;uniform float h;varying vec4 c;void main(){c=aC;vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=aS*h/-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'uniform sampler2D m;varying vec4 c;void main(){float a=texture2D(m,gl_PointCoord).r;gl_FragColor=vec4(c.rgb,c.a*a);}' });
-    this.pts = new THREE.Points(g, mk(THREE.AdditiveBlending)); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts); this.pg = g;
+    // luz que soma. Com o tamanho negativo (`cobre`), o ponto tapa o fundo: fogo somado a uma placa branca some
+    const mk = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { m: { value: glowTex() }, h: { value: 720 } }, vertexShader: 'attribute vec4 aC;attribute float aS;uniform float h;varying vec4 c;varying float k;void main(){c=aC;k=step(aS,0.);vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=abs(aS)*h/-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'uniform sampler2D m;varying vec4 c;varying float k;void main(){float a=texture2D(m,gl_PointCoord).r*c.a;gl_FragColor=vec4(c.rgb*a,a*k);}' });
+    this.pts = new THREE.Points(g, mk()); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts); this.pg = g;
     // confete e torrões de grama
     this.cm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), NC); this.cm.frustumCulled = false; this.cm.count = 0; this.cm.setColorAt(0, new THREE.Color('#fff')); scene.add(this.cm);
     // rastro
@@ -46,13 +47,13 @@ export class FX {
   update(dt, cam, ball, live, clock) {
     // partículas
     let i = 0; for (let k = this.p.length - 1; k >= 0; k--) { const o = this.p[k]; o.l -= dt; if (o.l <= 0) { this.p.splice(k, 1); continue; } const d = Math.exp(-o.dr * dt); o.vx *= d; o.vy = o.vy * d - o.g * dt; o.vz *= d; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < 0.02) { o.y = 0.02; o.vy *= -0.4; } }
-    for (const o of this.p) { this.pos[i * 3] = o.x; this.pos[i * 3 + 1] = o.y; this.pos[i * 3 + 2] = o.z; const a = clamp(o.l / o.l0) * o.a; this.col[i * 4] = o.c.r; this.col[i * 4 + 1] = o.c.g; this.col[i * 4 + 2] = o.c.b; this.col[i * 4 + 3] = a; this.siz[i] = o.s; i++; }
+    for (const o of this.p) { this.pos[i * 3] = o.x; this.pos[i * 3 + 1] = o.y; this.pos[i * 3 + 2] = o.z; const a = clamp(o.l / o.l0) * o.a; this.col[i * 4] = o.c.r; this.col[i * 4 + 1] = o.c.g; this.col[i * 4 + 2] = o.c.b; this.col[i * 4 + 3] = a; this.siz[i] = o.cobre ? -o.s : o.s; i++; }
     this.pg.setDrawRange(0, i); for (const n of ['position', 'aC', 'aS']) this.pg.attributes[n].needsUpdate = true;
     i = 0; for (let k = this.c.length - 1; k >= 0; k--) { const o = this.c[k]; o.l -= dt; if (o.l <= 0) { this.c.splice(k, 1); continue; } const d = Math.exp(-o.dr * dt); o.vx *= d; o.vy = o.vy * d - o.g * dt; o.vz *= d; if (o.flutter) o.vx += Math.sin(clock * 5 + o.q) * dt * 2; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < 0.015) { o.y = 0.015; o.vy = o.vx = o.vz = 0; o.w = o.aw = 0; o.ax = -Math.PI / 2; } o.q += o.w * dt; o.ax += o.aw * dt; }
     for (const o of this.c) { E.set(o.ax, o.q, 0); Q.setFromEuler(E); const s = o.s * clamp(o.l * 3); M.compose(P.set(o.x, o.y, o.z), Q, S.set(s, s * 0.7, s)); this.cm.setMatrixAt(i, M); this.cm.setColorAt(i, o.col); i++; }
     this.cm.count = i; if (i) { this.cm.instanceMatrix.needsUpdate = true; this.cm.instanceColor.needsUpdate = true; }
     // rastro
-    const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) { H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (this.brilha) for (let k = 0; k < 2; k++) this.spawn({ x: ball.x + rand(-0.1, 0.1), y: ball.y + rand(-0.1, 0.1), z: ball.z + rand(-0.1, 0.1), vx: rand(-0.5, 0.5), vy: rand(-0.2, 0.7), vz: rand(-0.5, 0.5), l: rand(0.4, 0.95), s: rand(0.05, 0.15), c: new THREE.Color(pick(col)), g: 1.2 }); } if (H.length > this.TL) H.pop(); } else if (H.length) { for (this.some = Math.min(6, (this.some || 0) + dt * 120); this.some >= 1; this.some--) H.pop(); }
+    const H = this.hist, col = this.trailC; if (live && col) { const l = H[0]; if (!l || Math.hypot(l.x - ball.x, l.y - ball.y, l.z - ball.z) > 0.12) { H.unshift({ x: ball.x, y: ball.y, z: ball.z }); if (this.brilha) for (let k = 0; k < 2; k++) this.spawn({ x: ball.x + rand(-0.1, 0.1), y: ball.y + rand(-0.1, 0.1), z: ball.z + rand(-0.1, 0.1), vx: rand(-0.5, 0.5), vy: rand(-0.2, 0.7), vz: rand(-0.5, 0.5), l: rand(0.4, 0.95), s: rand(0.05, 0.15), c: new THREE.Color(pick(col[0] === 'rainbow' ? ARCO : col)), g: 1.2 }); } if (H.length > this.TL) H.pop(); } else if (H.length) { for (this.some = Math.min(6, (this.some || 0) + dt * 120); this.some >= 1; this.some--) H.pop(); }
     this.trail.visible = H.length > 2 && !!col; if (this.trail.visible) this.ribbon(H, this.TL, this.tp, this.tc, this.trail, cam, (u) => 0.095 * (this.cauda || 1) * (1 - u), (u, o) => { if (col[0] === 'rainbow') C.setHSL((u * 1.2 + clock) % 1, 1, 0.55); else C.copy(A.set(col[0])).lerp(B.set(col[1]), clamp(u * 1.5)); o[0] = C.r; o[1] = C.g; o[2] = C.b; o[3] = 0.62 * Math.pow(1 - u, 1.4); });
     if (this.bar.visible) { this.barF = Math.max(0, this.barF - dt * 1.6); this.bar.material.opacity = 0.62 + 0.2 * Math.sin(clock * 3.4) + 0.2 * this.barF; const s = 1 + this.barF * 1.3; this.bar.scale.set(s, 1, s); }
     for (const t of this.targets) { if (t.amp && !t.hit) t.m.position.x = t.x = t.x0 + Math.sin(clock * Math.PI * 2 / t.per) * t.amp; if (t.cara === 'peixe') t.m.rotation.y = Math.cos(clock * Math.PI * 2 / t.per) < 0 ? Math.PI : 0; /* nada para onde vai */ else if (t.cara === 'balao') t.m.rotation.z = Math.sin(clock * 1.7) * 0.12; else t.m.rotation.z += dt * 0.5; const s = t.r * (t.hit ? Math.max(0, 1 - (t.hit += dt * 4) + 1) : 1 + Math.sin(clock * 3 + t.x) * 0.03); t.m.scale.setScalar(Math.max(0.001, s)); }

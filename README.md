@@ -92,10 +92,13 @@ Teste: `node test/visuais.mjs [LxA]`.
 
 ## Coleção de luxo
 
-Para quem já tem quase tudo. Nove peças de 6 a 40 mil moedas, 176 mil no total, marcadas com `luxo: true` em `src/data.js` e juntas na aba Luxo: duas redes, três festas do gol, bola, rastro, chuteira e luva.
+Para quem já tem quase tudo. Vinte e uma peças de 12 a 150 mil moedas, 937 mil no total, marcadas com `luxo: true` em `src/data.js` e juntas na aba Luxo: festas do gol, redes, gramado, coroa, corrente, relógio, brinco, bolas, rastros, chuteiras e luvas. Nenhuma muda o chute nem a defesa: o ranking e os desafios entre amigos continuam justos.
 
 - **Rede** (`setRede` em `src/world.js`): a malha é a mesma, só muda a cor de cada ponto. As de cor têm fio mais grosso, porque de longe o fio comum some na torcida.
 - **Festa do gol** (`src/efeitos.js`): chuva de ouro, sinalizadores e show de fogos usam as partículas que já existiam. O teto subiu de 520 para 760 pontos. O que sai é contado pelo tempo, e a cobrança seguinte começa limpa.
+- **Rede de LED** (`acendeRede`): a cor de cada ponto é refeita 20 vezes por segundo, só com essa rede em uso.
+- **Fogo** (Labaredas e Noite de título): partícula com `cobre` tapa o que está atrás. As outras só somam luz, e fogo somado a uma placa branca some.
+- **Gramado Raios de sol**: desenho 5 em `PITCH`, igual no chão e nas folhas.
 - No Vestiário, rede, festa e rastro aparecem com uma bola indo para o gol (`mostraFesta`), antes de comprar.
 
 Teste: `node test/luxo.mjs compra` e `node test/luxo.mjs campo`.
@@ -165,7 +168,9 @@ Os cinco níveis do goleiro estão em `LEVELS` e a ajuda para defender em `DEFEN
 
 ## Economia
 
-Todo modo paga perto de 130 a 250 moedas por minuto, sem contar missões, conquistas e níveis. `node test/economia.mjs [segundos] [modo ou loja]` mede isso com um jogador que erra como gente. Rode ao mexer em preço, prêmio ou pontuação.
+Refeita em 01/01/2027, porque era fácil demais juntar dinheiro: só os prêmios de uma vez (conquistas, desafios, álbum, eventos) somam mais de 65 mil moedas e pagavam a loja comum inteira, que custava 60 mil. Agora ela custa 239 mil (a peça do meio sai por 800), a coleção de luxo 937 mil e os goleiros de 2 a 25 mil. Os prêmios de uma vez ficaram como estavam, as missões do dia pagam metade a mais, e saíram os exageros: cobrança (`MOEDA` em `src/store.js`) e título da Copa (`TACA`). Quem já tinha peças e moedas não perdeu nada. Preço de peça aposentada (`APOSENTADAS`) é o que foi pago na época: não mexa.
+
+Todo modo paga perto de 70 a 140 moedas por minuto, sem contar missões, conquistas, pontos fracos e níveis. No começo esses prêmios dobram ou triplicam o ganho, então a primeira compra sai logo. `node test/economia.mjs [segundos] [modo ou loja]` mede isso com um jogador que erra como gente. Rode ao mexer em preço, prêmio ou pontuação.
 
 ## Personalização
 
@@ -444,6 +449,8 @@ Até 31/12/2026 a física dava "bateu na rede" na própria linha do gol, e o som
 A defesa do meu goleiro também passa: em "Só os melhores" só as difíceis (`defesaca()`: canto, chute forte ou voo longo, perto de metade delas) e em "Sempre" todas. São três ângulos, frente, linha do gol e atrás da rede, e a reação no fim, perto de 7 segundos; um toque pula. Gol sofrido nunca repete. Teste: `node test/video.mjs defesa`.
 
 O replay de gol tem quatro planos (`planos` em `src/game.js`): a batida, a bola viajando, a volta no tempo para ver a rede bem devagar por outro ângulo e o goleiro reagindo. Dura uns 8 segundos, e um toque pula. Os ângulos da rede (`tomada`) se revezam: atrás dela, de cima, no canto de dentro e na linha do gol. A rede anda na mesma lentidão da bola, e `world.paraRede()` a deixa em repouso quando o tempo volta. Chute para fora segue com o replay simples. O vídeo compartilhado leva os três primeiros planos.
+
+Terminado o replay da defesa, `after()` espera a troca de cena (`ui.busy`) e `setup()` joga fora o replay antigo. Sem isso começava um segundo, que entrava na cobrança seguinte e podia travar o jogo. Teste: `node test/replay.mjs pula|inteiro|gol`.
 
 ## Compartilhar o replay
 
