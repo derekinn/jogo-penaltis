@@ -98,6 +98,7 @@ Para quem já tem quase tudo. Vinte e uma peças de 12 a 150 mil moedas, 937 mil
 - **Festa do gol** (`src/efeitos.js`): chuva de ouro, sinalizadores e show de fogos usam as partículas que já existiam. O teto subiu de 520 para 760 pontos. O que sai é contado pelo tempo, e a cobrança seguinte começa limpa.
 - **Rede de LED** (`acendeRede`): a cor de cada ponto é refeita 20 vezes por segundo, só com essa rede em uso.
 - **Fogo** (Labaredas e Noite de título): partícula com `cobre` tapa o que está atrás. As outras só somam luz, e fogo somado a uma placa branca some.
+- **Noite de título** tem fogo só dela (`coluna`): colunas mais altas que o travessão, ouro e a cor do time, em onda do meio para os lados.
 - **Gramado Raios de sol**: desenho 5 em `PITCH`, igual no chão e nas folhas.
 - No Vestiário, rede, festa e rastro aparecem com uma bola indo para o gol (`mostraFesta`), antes de comprar.
 
